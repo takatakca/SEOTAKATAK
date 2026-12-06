@@ -1,3 +1,7 @@
+## Opportunity insights
+
+`GET /v1/sites/:siteId/opportunity-insights` (seo:view) returns weighted CTR and up to 20 low-CTR candidates from bounded stored Search Console rows. No live provider measurement, period or complete coverage implied.
+
 # SEOTAKATAK — Organic SEO Operations Engine
 
 **GROUPE TAKATAK** · A tenant-scoped SEO backend built to integrate into the existing **TAKATAK V1** dashboard. TAKATAK Auth remains the identity and customer master. This service does not have a separate customer login.
