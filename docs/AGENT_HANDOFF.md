@@ -1,3 +1,12 @@
+## 2026-12-05 — FINAL VERIFIED CI AND DEPLOYMENT STATUS
+
+- **GitHub source verified before checkpoint:** `main=399fb10358d22872adf7458741769084e575b9a6`. New live A/B read-only smoke `a56e7ebac5dbe44b913ce7242409303c1996662e` passed CI `47593588441`; NPM script registration `aee0b9e8872ad2b72e5946b8541ca20a2b42f1d8` passed CI `47593612593`; docs+handoff `399fb10358d22872adf7458741769084e575b9a6` passed CI `47593662912`. These runs include Node tests, disposable PostgreSQL migrations 0001→0005 and Docker build.
+- **Latest real deployment result:** GitHub Actions `47593710056` FAILED before starting Coolify. The log explicitly reports missing `COOLIFY_API_URL`, `COOLIFY_API_TOKEN`, `COOLIFY_APP_UUID`, `SEOTAKATAK_HEALTH_URL`. GitHub production environment configuration names are given in `docs/DEPLOYMENT.md`. Previous deploy `47593651483` failed with same missing values. No running backend SHA, owner-approved production database or signed live tenant A/B tests were observed.
+- **Production status:** NOT VERIFIED / NOT LIVE. Do not mistake CI pass, closed not-planned issues #1 and #2 or merged PR #3 and V1 #196 for a successful deployment or Merchant OAuth readiness.
+- **Final handoff work:** Read-only operator smoke implemented and regression-tested, command `npm run smoke:live-tenants`; no real tenants, JWT secrets or Google Merchant accounts accessed. Google Drive living note https://docs.google.com/document/d/1P5GAckYDjLu3jZD7-RxhyW80i1II1CmglYBv7KcvZNw/edit updated for this session. This checkpoint commit advances HEAD, so its own Actions result requires reading afresh.
+- **Next exact action:** the authorized infrastructure operator supplies/verifies *existing* non-billable database and Coolify service with approved schema migrations; confirm exact image SHA, /ready, /health and anonymous 401. Then central V1 identity team issues two fresh, read-only JWTs for distinct authorized tenants with one existing site A, securely runs the new smoke and records no secret data. Merchant OAuth actual consent remains separate and not yet verified.
+
+
 ## 2026-12-05 — Live two-tenant read-only verification, V1 identity source (GPT-6)
 
 - **Source of truth at resume:** `SEOTAKATAK/main` was `6b0bbd862f89190f5f689aee1912cd3d0a14aeee`, PR #3 merged and full CI `47590209559` green. V1 PR #196 is **merged**. Old issues #1 (Coolify) and #2 (Merchant OAuth) are **closed/not_planned**: do not state they are open or that the technical requirements have disappeared.

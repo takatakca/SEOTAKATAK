@@ -1,3 +1,7 @@
+## 2026-12-05 — Dernière confirmation de déploiement
+
+GitHub CI `47593662912` **SUCCESS** pour `399fb103`, qui inclut le nouveau smoke A/B en lecture seule. Déploiement automatique `47593710056` **FAILED** sur `Missing production setting: COOLIFY_API_URL`, `COOLIFY_API_TOKEN`, `COOLIFY_APP_UUID` et `SEOTAKATAK_HEALTH_URL`, confirmés depuis le journal GitHub. Aucune validation réelle de la base client ni des jetons V1 A/B n'a été exécutée. La compilation ne prouve pas la disponibilité. Ne pas modifier les anciens tickets #1/#2 fermés « not_planned » sans décision de leurs responsables.
+
 ## 2026-12-05 — Read-only authenticated tenant A/B production smoke
 
 A new operator-only smoke script (`scripts/verify-live-tenant-isolation.mjs`) is available through `npm run smoke:live-tenants`. It makes **only GET requests**, never creates accounts, tokens, sites, feeds or other data, and is **not enabled in automatic GitHub Actions production deploy**: real authorized tenants are required and short-lived V1 tokens cannot be safely stored as durable CI secrets.

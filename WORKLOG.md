@@ -1,5 +1,8 @@
 # SEOTAKATAK Worklog
 
+2026-12-05 | GPT-6 | a56e7eba (CI 47593588441 PASS), aee0b9e8 (CI 47593612593 PASS), 399fb103 (CI 47593662912 PASS) | Read-only V1-signed two-tenant live smoke with isolated portfolios, 404 cross-tenant and separate exports, plus negative tests. Deployed run 47593710056 FAILED: missing all four Coolify values. No live tenant credentials, approved DB migrations or Merchant calls. Drive handoff synced.
+
+
 2026-12-05 | Codex pour Taktak | Reprise de 05350377. CI 40742722760 verte, déploiement 40742785904 arrêté sur COOLIFY_API_URL. Le portfolio public aboutit à la connexion V1. Vérification des réponses de production et des paramètres manquants.
 
 2026-10-28 | GPT-6 | final checkpoint | 3f81e189 CI 40742192681 PASS; Coolify 40742258184 FAIL exact Missing production setting COOLIFY_API_URL; Drive living doc updated; #2 V1 OAuth gate open, #1 production gate open. No live provider calls, migrations or deployments.
