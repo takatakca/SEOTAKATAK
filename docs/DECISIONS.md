@@ -1,3 +1,7 @@
+## 2026-12-05 — Real tenant isolation verification requires central read-only JWTs
+
+Do not mint an ad hoc token or hardcode tenant UUIDs from a GitHub pipeline to claim a TAKATAK-authenticated smoke pass. The live script must receive fresh `seo:view` JWTs issued by TAKATAK V1 for two different authorized client workspaces; the SEO backend independently verifies their cryptographic signatures on each request. Parsing untrusted JWT payloads locally is solely a preflight check of expiry, audience, scope and distinct tenancy and never an authentication decision. The smoke uses GET only (production data is never modified), HTTPS without redirect, 256 KiB streaming response bounds and no secrets in logs. It expects at least one preexisting tenant A site to prove that tenant B cannot access that specific site. An empty tenant A fixture is reported as a blocked test, not success. This process does not replace owner-approved schema migrations or Google OAuth, and it must not be wired to CI with long-lived JWT secrets.
+
 ## 2026-12-05 — Vérification de production · Codex pour Taktak
 
 Chaque lecture PostgREST attend un tableau JSON. Les lectures de disponibilité avec `limit=0` exigent un tableau vide. Le déploiement vérifie aussi les réponses HTTP du service public après le contrôle du commit Coolify.

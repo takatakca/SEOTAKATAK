@@ -1,3 +1,15 @@
+## 2026-12-05 — Read-only authenticated tenant A/B production smoke
+
+A new operator-only smoke script (`scripts/verify-live-tenant-isolation.mjs`) is available through `npm run smoke:live-tenants`. It makes **only GET requests**, never creates accounts, tokens, sites, feeds or other data, and is **not enabled in automatic GitHub Actions production deploy**: real authorized tenants are required and short-lived V1 tokens cannot be safely stored as durable CI secrets.
+
+Prerequisites, **after** owner-approved Coolify resource, authorized existing non-billable DB migrations 0001→0005 and confirmed production /ready:
+1. The centralized TAKATAK V1 identity authority issues two separate fresh, signed 60-second JWTs with **only** `seo:view` permission, for two distinct real client tenant IDs A and B; use existing permitted test users and one existing SEO site for A. Never generate SEO-client JWTs in this script or paste bearer values into GitHub issues, terminal transcripts or documents.
+2. Securely inject `SEOTAKATAK_HEALTH_URL` (exact HTTPS origin without path/port/credentials), `SEO_SMOKE_V1_VIEW_TOKEN_A`, and `SEO_SMOKE_V1_VIEW_TOKEN_B` through an operator-controlled ephemeral environment, then run `npm run smoke:live-tenants`. Tokens need more than 20 seconds left before expiry. No token values are printed. Avoid secrets in shell history.
+3. The script validates /health 200, /ready 200, anonymous /v1/sites 401, both client portfolios, owner A GET /v1/sites/{id} 200, client B GET the same site 404, and each separate /v1/workspace/export?collection=sites&offset=0. It rejects private database columns in public site responses and caps every JSON body at 256 KiB while streaming. If A has no existing site, it reports that the fixture is missing rather than falsely claiming tenant isolation.
+4. Its only success output is a minimal pass flag/check names and non-sensitive visible row counts. It does **not** prove a certified privacy erasure, complete multi-page export, Google Merchant OAuth or the exact image SHA. The operator must still inspect Coolify's matching deployment SHA and real provider consent separately. Complete the task queue/handoff only after genuine live evidence.
+
+Verified preconditions on resume: GitHub SHA `6b0bbd86` CI success `47590209559` but deploy `47590246035` failed. All four mandatory GitHub production parameters missing: repository environment vars `SEOTAKATAK_COOLIFY_API_URL`, `SEOTAKATAK_COOLIFY_APP_UUID`, `SEOTAKATAK_HEALTH_URL`; environment secret `SEOTAKATAK_COOLIFY_API_TOKEN`. No database migration, secret, DNS or Coolify resource was created or changed during this work.
+
 ## 2026-12-05 — Vérification de production · Codex pour Taktak
 
 Le script indique tous les noms des paramètres absents en une exécution. Après confirmation du SHA déployé, il exige les réponses JSON attendues à trois requêtes sur la même origine HTTPS : `/health` (200, service seotakatak), `/ready` (200, base joignable et schéma vérifié) et `/v1/sites` sans jeton (401). La validation du portfolio et des données Google exige ensuite une session client autorisée.

@@ -1,3 +1,11 @@
+## 2026-12-05 — Addendum GPT-6
+
+- [x] Validate current main `6b0bbd86` and PR #3 (merged), PR V1 #196 (merged), full CI `47590209559` succeeded; inspect deployed run `47590246035` and its four missing environment inputs.
+- [x] Implement an isolated read-only two-tenant production smoke script using genuine `seo:view` JWTs issued by TAKATAK V1; automated mocked CI for HTTPS, schema contract, 401/404, tenant portfolio/export isolation, secret protection and oversized responses. Commits `a56e7eba`, `aee0b9e8`.
+- [ ] Once Coolify/database and V1 permissions are authorized, execute the read-only live smoke with two **fresh real V1-issued** JWTs and an existing site of tenant A; record exact deployed SHA and outcome. Mock CI alone does not meet this item.
+- [ ] Re-evaluate actual Merchant OAuth work without treating closed/not-planned issue #2 as completed. No account is connected merely because backend Merchant code exists.
+- [ ] Keep old issues #1/#2 closed as per their recorded status unless their owners elect to reopen them; track unresolved infra and OAuth dependencies in handoff.
+
 ## 2026-12-05 — Vérification de production · Codex pour Taktak
 
 - [x] Vérifier la baseline et le parcours anonyme, corriger le contrôle des réponses PostgREST et du déploiement.

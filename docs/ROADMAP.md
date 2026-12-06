@@ -5,7 +5,9 @@
 - [x] Signed scoped service API; tenant-separated sites, opportunities, prospects and briefs
 - [x] PostgreSQL migration, Docker, CI and tests
 - [ ] Add TAKATAK V1 portfolio dashboard via PR (owner-coordinator merge)
-- [ ] Provision Supabase, Coolify runtime secrets and real end-to-end persistence tests
+- [ ] Provision authorized existing non-billable Supabase/PostgreSQL, Coolify runtime secrets and real end-to-end persistence tests; merged PR #3 adds deploy contract checks but production remains unverified.
+- [x] Add read-only V1-signed tenant A/B production smoke command with synthetic CI tests (2026-12-05).
+- [ ] Execute smoke on real authorized V1-issued tokens after approved production deploy; verify the actual running SHA.
 
 ## P1
 - [ ] Reuse TAKATAK V1 Google Search Console authorization and connector status

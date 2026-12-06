@@ -1,3 +1,7 @@
+## 2026-12-05 — Read-only live tenant A/B verification prepared (not executed against real users)
+
+Current main resumed at `6b0bbd86`, CI 47590209559 passed; production deploy 47590246035 FAILED because four required Coolify/health variables were missing. PR #3 merged and V1 #196 merged by coordinator. Two old issues #1/#2 are closed `not_planned`, without resolving technical prerequisites. New script `scripts/verify-live-tenant-isolation.mjs` accepts two **real fresh** `seo:view` JWTs from V1 central identity, rejects duplicate tenant or expired tokens, limits HTTPS/JSON responses and performs *only GET* health/readiness/anonymous/portfolio/site/export checks; no client mutation or provider login. Mocked regression tests are in `tests/live-smoke.test.mjs`, with command `npm run smoke:live-tenants`. Live pass is impossible to declare until owner-authorized Coolify/database configuration and real V1 tokens/sites are supplied; this is a safe independent release-preparation increment, not a production verification.
+
 ## 2026-12-05 — Vérification de production · Codex pour Taktak
 
 La branche de vérification passe 63 tests locaux. Le parcours public du portfolio atteint la connexion TAKATAK. La lecture des sites d’un client connecté, l’import Search Console, l’export et la lecture Merchant avec consentement restent à constater en production.
