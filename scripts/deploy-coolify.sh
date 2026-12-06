@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
+missing=false
 for required in COOLIFY_API_URL COOLIFY_API_TOKEN COOLIFY_APP_UUID SEOTAKATAK_HEALTH_URL EXPECTED_COMMIT_SHA; do
   if [[ -z "${!required:-}" ]]; then
     echo "::error::Missing production setting: $required"
-    exit 1
+    missing=true
   fi
 done
+if [[ "$missing" == true ]]; then exit 1; fi
 if [[ ! "$COOLIFY_API_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]] || [[ ! "$SEOTAKATAK_HEALTH_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]]; then
   echo "::error::Trusted HTTPS origins required, without credentials or paths."
   exit 1
@@ -61,13 +63,22 @@ if [[ "$complete" != true ]]; then
   echo "::error::Coolify did not complete within verification window."
   exit 1
 fi
+probe_body=$(mktemp)
+trap 'rm -f "$probe_body"' EXIT
+probe() {
+  local path=$1 expected=$2 predicate=$3 status
+  status=$(curl --silent --show-error --max-time 12 --max-filesize 8192 \
+    --output "$probe_body" --write-out '%{http_code}' "$SEOTAKATAK_HEALTH_URL$path") || return 1
+  [[ "$status" == "$expected" ]] && jq -es "length == 1 and (.[0] | $predicate)" "$probe_body" >/dev/null 2>&1
+}
 for attempt in $(seq 1 12); do
-  if curl --fail --silent --show-error --max-time 12 \
-    "$SEOTAKATAK_HEALTH_URL/ready" | jq -e '.ok == true and .status == "ready" and .database == "reachable"' >/dev/null; then
-    echo "SEOTAKATAK production ready."
+  if probe /health 200 '.ok == true and .service == "seotakatak" and .status == "ok"' &&
+     probe /ready 200 '.ok == true and .status == "ready" and .database == "reachable" and .schema == "verified"' &&
+     probe /v1/sites 401 '.ok == false and .error == "unauthorized"'; then
+    echo "SEOTAKATAK production ready. Verified /health (200), /ready (200) and anonymous /v1/sites (401)."
     exit 0
   fi
   sleep 5
 done
-echo "::error::Coolify reported completion but the database-ready health check did not pass."
+echo "::error::The production origin failed its health, database readiness or anonymous-access check."
 exit 1

@@ -1,28 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,chmodSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 const wanted='a'.repeat(40),wrong='b'.repeat(40);
-const shell=[
-'#!/usr/bin/env bash',
-'case "$*" in',
-' *"/api/v1/deployments/deployment12345"*)',
-"  printf '{\"status\":\"finished\",\"commit\":\"%s\"}\\n' \"$MOCK_COOLIFY_COMMIT\";;",
-' *"/api/v1/deploy"*)',
-"  printf '{\"deployments\":[{\"resource_uuid\":\"resource12345\",\"deployment_uuid\":\"deployment12345\"}]}\\n';;",
-' *"/ready"*)',
-"  printf '{\"ok\":true,\"status\":\"ready\",\"database\":\"reachable\"}\\n';;",
-' *) echo "Unexpected endpoint" >&2;exit 22;;',
-'esac'
-].join('\n')+'\n';
+const shell=`#!/usr/bin/env bash
+output_file=""
+endpoint=""
+while [[ $# -gt 0 ]]; do
+ case "$1" in
+  --output) output_file="$2"; shift 2 ;;
+  https://*) endpoint="$1"; shift ;;
+  *) shift ;;
+ esac
+done
+case "$endpoint" in
+ */api/v1/deploy) echo '{"deployments":[{"resource_uuid":"resource12345","deployment_uuid":"deployment12345"}]}' ;;
+ */api/v1/deployments/deployment12345) printf '{"status":"finished","commit":"%s"}' "$MOCK_COOLIFY_COMMIT" ;;
+ */health) echo '{"ok":true,"service":"seotakatak","status":"ok"}' > "$output_file"; echo 200 ;;
+ */ready) echo "$MOCK_READY_BODY" > "$output_file"; echo 200 ;;
+ */v1/sites) echo '{"ok":false,"error":"unauthorized"}' > "$output_file"; echo "$MOCK_PRIVATE_STATUS" ;;
+ *) exit 22 ;;
+esac
+`;
 function simulate(commit,settings={}){
  const tmp=mkdtempSync(join(tmpdir(),'seotakatak-ci-'));
  try{
   writeFileSync(join(tmp,'curl'),shell,{mode:0o700});
-  chmodSync(join(tmp,'curl'),0o700);
+  writeFileSync(join(tmp,'sleep'),'#!/bin/sh\nexit 0\n',{mode:0o700});
   return spawnSync('bash',['scripts/deploy-coolify.sh'],{
    cwd:process.cwd(),encoding:'utf8',timeout:15000,
    env:{...process.env,PATH:tmp+':'+process.env.PATH,
@@ -31,7 +38,8 @@ function simulate(commit,settings={}){
     COOLIFY_APP_UUID:'resource12345',
     SEOTAKATAK_HEALTH_URL:'https://seo.example.test',
     EXPECTED_COMMIT_SHA:wanted,
-    MOCK_COOLIFY_COMMIT:commit,...settings}
+    MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable","schema":"verified"}',
+    MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,...settings}
   });
  }finally{rmSync(tmp,{recursive:true,force:true});}
 }
@@ -49,4 +57,21 @@ test('missing production URL fails before network',()=>{
  const result=simulate(wanted,{COOLIFY_API_URL:''});
  assert.notEqual(result.status,0);
  assert.match(result.stdout+result.stderr,/Missing production setting/);
+});
+
+test('release rejects a partial readiness payload and an unexpected anonymous status',()=>{
+ for(const settings of [
+  {MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable"}'},
+  {MOCK_PRIVATE_STATUS:'200'},
+ ]){
+  const result=simulate(wanted,settings);
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stdout,/failed its health/);
+ }
+});
+test('preflight lists every missing setting without contacting Coolify',()=>{
+ const result=simulate(wanted,{COOLIFY_API_URL:'',COOLIFY_APP_UUID:'',COOLIFY_API_TOKEN:''});
+ assert.equal(result.status,1);
+ for(const name of ['COOLIFY_API_URL','COOLIFY_APP_UUID','COOLIFY_API_TOKEN'])
+  assert.ok(result.stdout.includes('Missing production setting: '+name));
 });

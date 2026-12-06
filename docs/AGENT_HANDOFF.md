@@ -1,3 +1,7 @@
+## 2026-12-05 — Vérification de production · Codex pour Taktak
+
+Point de départ `05350377`. [CI réussie](https://github.com/takatakca/SEOTAKATAK/actions/runs/40742722760), [déploiement échoué](https://github.com/takatakca/SEOTAKATAK/actions/runs/40742785904). Les tickets #1 et #2 sont fermés comme non planifiés. La [PR V1 #196](https://github.com/takatakca/takatak-v1/pull/196) a été fusionnée. La consultation publique du portfolio arrive à la connexion V1 avec le chemin de retour attendu. Pour poursuivre, identifier la base approuvée et la ressource Coolify du service, puis vérifier le portfolio avec un client autorisé. Les comptes et flux Merchant existants sont conservés.
+
 ## 2026-10-28 — POST-CI / POST-DEPLOY CHECKPOINT
 
 - Dernier SHA CI complètement vérifié avant cette mise à jour : `cde36e73596240cb3dad325c1a6a33f67405c38e`, GitHub `SEOTAKATAK CI` **SUCCESS** run `40742487259`. Pipeline Node 22, tests incluant Merchant API v1 et PostgreSQL 0001→0005, Docker build.
