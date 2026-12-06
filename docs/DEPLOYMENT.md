@@ -1,3 +1,7 @@
+## 2026-12-05 — Vérification de production · Codex pour Taktak
+
+Le script indique tous les noms des paramètres absents en une exécution. Après confirmation du SHA déployé, il exige les réponses JSON attendues à trois requêtes sur la même origine HTTPS : `/health` (200, service seotakatak), `/ready` (200, base joignable et schéma vérifié) et `/v1/sites` sans jeton (401). La validation du portfolio et des données Google exige ensuite une session client autorisée.
+
 ## Dernier état Coolify vérifié le 28 octobre 2026
 
 CI `40742192681` du commit `3f81e189` réussie; workflow de déploiement `40742258184` échoué avant la publication réelle: `Missing production setting: COOLIFY_API_URL`. Le nom de la variable GitHub attendue est `SEOTAKATAK_COOLIFY_API_URL` dans l'environnement `production`, injectée par le workflow dans `COOLIFY_API_URL` pendant l'exécution. Les autres paramètres nécessaires sont décrits plus bas. Ne pas activer Coolify sans vérification de l'application existante et du projet PostgreSQL autorisé ; aucune migration réelle autorisée en cette session.

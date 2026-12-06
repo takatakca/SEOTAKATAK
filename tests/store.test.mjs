@@ -59,6 +59,13 @@ test('readiness validates every table and DNS verification column without readin
  assert.ok(quotaTable);
  assert.match(quotaTable.searchParams.get('select'),/subject_hash,bucket,window_started,used_count/);
 });
+test('readiness rejects invalid representations from a successful zero-row read',async()=>{
+ for(const body of ['', '{}', '[{"id":"unexpected"}]']){
+  const store=createStore({baseUrl:'https://example.supabase.co',serviceKey:'test-key',
+   fetchImpl:async url=>new Response(new URL(url).pathname.endsWith('/seo_sites')?body:'[]')});
+  await assert.rejects(()=>store.schemaReady(),error=>error instanceof DatabaseError&&error.status===502);
+ }
+});
 test('readiness fails when database does not have DNS verification migration columns',async()=>{
  const store=createStore({baseUrl:'https://example.supabase.co',serviceKey:'server-only-test',
   fetchImpl:async url=>new Response('unknown column',{status:new URL(url).pathname.endsWith('seo_sites')?400:200})

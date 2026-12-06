@@ -1,3 +1,7 @@
+## 2026-12-05 — Vérification de production · Codex pour Taktak
+
+Chaque lecture PostgREST attend un tableau JSON. Les lectures de disponibilité avec `limit=0` exigent un tableau vide. Le déploiement vérifie aussi les réponses HTTP du service public après le contrôle du commit Coolify.
+
 ## 2026-10-28 — Merchant DataSources and account issues are observations, not activation
 
 Extend read-only Merchant API v1 account/product probe with two fixed GET requests on behalf of the *same signed account*: DataSources (existing feed metadata) and Issues (actual account diagnostics). The two lists have separate pagination tokens. Never return feed fetchSettings, private URLs/credentials or arbitrary unknown provider fields. The account name returned by Google must match the JWT signed Merchant ID; rows whose Google resource name targets another account are rejected. A missing products/dataSources/issues field is a valid empty provider page, never assumed `approved` or `connected`. A real OAuth callback and secure refresh token integration belong to the TAKATAK V1 coordinator, not this separate API; no direct browser OAuth or duplicated customer database. CI tests use **synthetic** Merchant IDs and mocked provider JSON. Issue #2 tracks actual mapping/proof; production deployment remains blocked by issue #1.

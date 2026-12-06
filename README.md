@@ -44,7 +44,7 @@ All routes under /v1 require a signed 60-second server-to-server token issued by
 
 Requires Node 22. Run npm run check. No third-party NPM packages required.
 
-1. Review and apply `sql/0001_seo_core.sql` followed by `sql/0002_domain_verification.sql`, `sql/0003_brief_editorial_review.sql` and `sql/0004_site_deletion_receipts.sql`, in that order, to an explicitly authorized Supabase PostgreSQL project. This is a new schema: DO NOT change the TAKATAK V1 production DB without the database release coordinator approval.
+1. Review and apply `sql/0001_seo_core.sql` followed by `sql/0002_domain_verification.sql`, `sql/0003_brief_editorial_review.sql`, `sql/0004_site_deletion_receipts.sql` and `sql/0005_shared_rate_limits.sql`, in that order, to an explicitly authorized Supabase PostgreSQL project. This is a new schema: DO NOT change the TAKATAK V1 production DB without the database release coordinator approval.
 2. Set all variables in .env.example as runtime secrets in Coolify, never at build time. The service role key must never be sent to a browser.
 3. Set identical SEOTAKATAK_SIGNING_KEY in TAKATAK V1 and the SEO service. Configure SEOTAKATAK_API_URL in TAKATAK V1, pointing to the internal HTTPS SEO API.
 4. Build using the repository Dockerfile. Check GET /health = 200, GET /ready = 200, and GET /v1/sites without a valid token = 401. Test real database reads/writes and cross-tenant access before production launch.

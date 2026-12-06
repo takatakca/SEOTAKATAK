@@ -1,3 +1,8 @@
+## 2026-12-05 — Vérification de production · Codex pour Taktak
+
+- [x] Vérifier la baseline et le parcours anonyme, corriger le contrôle des réponses PostgREST et du déploiement.
+- [ ] Valider la ressource Coolify et la base destinées à SEOTAKATAK. Après le déploiement, relever le SHA, les trois réponses HTTP et une preuve de lecture et d’export du bon espace dans le portfolio.
+
 # SEOTAKATAK executable task queue
 
 - [x] Reconcile current GitHub main/CI/PR state with Oct26 Drive field notes; keep pre-existing Merchant accounts and feeds untouched.

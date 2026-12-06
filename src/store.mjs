@@ -45,7 +45,10 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch}){
     }finally{reader.releaseLock();}
    }
    const result=Buffer.concat(chunks,received).toString('utf8');
-   return result?JSON.parse(result):[];
+   const data=result?JSON.parse(result):null;
+   if(method==='GET'&&(!Array.isArray(data)||(limit===0&&data.length!==0)))
+    throw new DatabaseError(502);
+   return data??[];
   }catch(e){if(e instanceof DatabaseError)throw e;throw new DatabaseError(503);}finally{clearTimeout(timeout);}
  }
  const eq=x=>'eq.'+x,filter=(tenantId,siteId)=>({tenant_id:eq(tenantId),site_id:eq(siteId)});

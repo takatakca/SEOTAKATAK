@@ -1,3 +1,7 @@
+## 2026-12-05 — Vérification de production · Codex pour Taktak
+
+La branche de vérification passe 63 tests locaux. Le parcours public du portfolio atteint la connexion TAKATAK. La lecture des sites d’un client connecté, l’import Search Console, l’export et la lecture Merchant avec consentement restent à constater en production.
+
 ## Vérifications finales de la session 2026-10-28
 
 `SEOTAKATAK/main` documentation SHA `3f81e1894f4151e437c2c720b070608f09d292ab` : GitHub CI `40742192681` **SUCCESS**. Coolify workflow `40742258184` **FAILURE** avec `Missing production setting: COOLIFY_API_URL`. Prérequis réels inchangés : OAuth marchand V1 et relation par entreprise (issue #2), ressources Coolify/database approuvées (issue #1). Intégration Merchant API seulement backend, tests en mocks Google, pas d'API client réellement connectée.
