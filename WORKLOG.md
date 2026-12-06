@@ -1,3 +1,5 @@
+2026-12-05 21:58 EST | GPT-6 / Taktak | HEAD confirmé 48365084aaff91ebc188e42622582c5a55df5dc8 | CI 47593783193 SUCCESS (npm check, SQL PostgreSQL, tenant isolation, Docker). Déploiement 47593813297 FAILURE avant Coolify : quatre entrées absentes/vierges (COOLIFY_API_URL, COOLIFY_API_TOKEN, COOLIFY_APP_UUID, SEOTAKATAK_HEALTH_URL), job 145906065238. Aucune release, DB live, migration réelle, JWT V1 ou connexion Merchant OAuth vérifiée. Aucun achat, abonnement, email, envoi externe, changement de clé ou mutation de compte/flux. Synchronisation du handoff GitHub avec la relève Drive. — Taktak
+
 # SEOTAKATAK Worklog
 
 2026-12-05 | GPT-6 | a56e7eba (CI 47593588441 PASS), aee0b9e8 (CI 47593612593 PASS), 399fb103 (CI 47593662912 PASS) | Read-only V1-signed two-tenant live smoke with isolated portfolios, 404 cross-tenant and separate exports, plus negative tests. Deployed run 47593710056 FAILED: missing all four Coolify values. No live tenant credentials, approved DB migrations or Merchant calls. Drive handoff synced.
