@@ -1,3 +1,4 @@
+import { opportunityInsights } from './opportunity-insights.mjs';
 import { verifyBearer,hasScope } from './auth.mjs';
 import { DatabaseError } from './store.mjs';
 import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from './verification.mjs';
@@ -235,6 +236,9 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
        note:'Bounded current database snapshot, not complete history or live provider measurements.'
       }
      }});
+    }
+    if(parts[3]==='opportunity-insights'){
+     return ok({siteId,insights:opportunityInsights(await store.listOpportunities(tenantId,siteId))});
     }
     if(parts[3]==='summary'){
      const [opportunities,prospects,briefs]=await Promise.all([
