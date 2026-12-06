@@ -1,3 +1,17 @@
+## 2026-12-05 21:58 EST — Reprise GPT-6 / Taktak : HEAD, CI et échec Coolify revalidés
+
+- Dépôt relu : `AGENTS.md`, `README.md`, `docs/AGENT_HANDOFF.md`, `docs/PROJECT_STATUS.md`, `docs/TASK_QUEUE.md`, `docs/DECISIONS.md`, `docs/DEPLOYMENT.md`, `WORKLOG.md`, plus la relève vivante Google Drive (modifiée le 2026-12-06 01:35 UTC).
+- HEAD réel de `main` confirmé par l'historique GitHub : `48365084aaff91ebc188e42622582c5a55df5dc8`. Il est postérieur aux SHA 399fb103 et 6b0bbd86 cités dans les anciennes sections ci-dessous.
+- CI exacte du HEAD : run `47593783193`, conclusion `success`. Job `test` : `npm run check`, syntaxe des scripts, PostgreSQL migrations/tenant isolation, Docker build — tous terminés avec succès.
+- Déploiement exact du même HEAD : run `47593813297`, job `deploy` en échec. Le log du job `145906065238` montre les quatre variables vides avant tout appel Coolify : `COOLIFY_API_URL`, `COOLIFY_API_TOKEN`, `COOLIFY_APP_UUID`, `SEOTAKATAK_HEALTH_URL`. Échec avant publication ; aucun SHA servi, `/health`, `/ready` ou test client réel confirmé.
+- État GitHub revalidé : aucune PR ouverte et aucune issue ouverte dans SEOTAKATAK. PR #3 fusionnée ; anciennes issues #1/#2 fermées `not_planned`, ne pas les rouvrir ni les décrire comme ouvertes sans décision de leurs responsables.
+- Règles respectées : aucun achat/abonnement, aucun courriel ni envoi externe, aucun changement de clés, aucune migration de base réelle, aucune création/modification de compte Merchant ou de flux. Aucune donnée sensible n'a été lue dans les secrets GitHub.
+- Dépendances restantes : l'opérateur doit renseigner les quatre entrées dans l'environnement GitHub `production` (noms de variables/secrets documentés dans `docs/DEPLOYMENT.md`) et confirmer la ressource Coolify existante ainsi que la base PostgreSQL non facturable déjà autorisée. Les migrations 0001→0005 ne doivent être appliquées qu'après autorisation explicite du propriétaire/coordinateur de base.
+- Après déploiement autorisé : confirmer le SHA réellement servi, `/health=200`, `/ready=200`, accès anonyme `/v1/sites=401`; puis exécuter `npm run smoke:live-tenants` avec deux JWT `seo:view` frais, réels et émis par TAKATAK V1 pour deux tenants distincts et un site A existant. Injecter les JWT uniquement dans un environnement éphémère sécurisé, jamais dans GitHub, chat ou journal.
+- Merchant OAuth réel et mapping tenant→compte Merchant Center restent NON VÉRIFIÉS. Les adaptateurs Merchant API v1 sont en lecture seule et leurs tests Google sont simulés ; ne jamais afficher « connecté » sans consentement marchand et appel réel réussi.
+- La relève Drive est déjà à jour au moment de cette reprise ; cette note synchronise la vérité actuelle dans GitHub. La CI du présent commit documentaire et son éventuel job de déploiement devront être relus après push.
+- — Taktak
+
 ## 2026-12-05 — FINAL VERIFIED CI AND DEPLOYMENT STATUS
 
 - **GitHub source verified before checkpoint:** `main=399fb10358d22872adf7458741769084e575b9a6`. New live A/B read-only smoke `a56e7ebac5dbe44b913ce7242409303c1996662e` passed CI `47593588441`; NPM script registration `aee0b9e8872ad2b72e5946b8541ca20a2b42f1d8` passed CI `47593612593`; docs+handoff `399fb10358d22872adf7458741769084e575b9a6` passed CI `47593662912`. These runs include Node tests, disposable PostgreSQL migrations 0001→0005 and Docker build.
