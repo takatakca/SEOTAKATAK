@@ -1,3 +1,7 @@
+## 2026-12-08 — Ne pas masquer l'échec du déploiement faute de configuration
+
+Les 4 échecs du 8 décembre viennent de réglages `production` absents, pas du code. Décision : ne pas rendre le workflow « skipped » ou vert quand ces réglages manquent ; l'échec rouge reste le signal honnête que SEOTAKATAK n'est pas en ligne. Le libellé « d96481b » sur deux exécutions `workflow_run` est l'affichage du HEAD de `main` par GitHub ; le SHA réellement extrait (dac4828 puis d96481b) figure dans le journal de chaque job. — Claude
+
 ## 2026-12-05 — Real tenant isolation verification requires central read-only JWTs
 
 Do not mint an ad hoc token or hardcode tenant UUIDs from a GitHub pipeline to claim a TAKATAK-authenticated smoke pass. The live script must receive fresh `seo:view` JWTs issued by TAKATAK V1 for two different authorized client workspaces; the SEO backend independently verifies their cryptographic signatures on each request. Parsing untrusted JWT payloads locally is solely a preflight check of expiry, audience, scope and distinct tenancy and never an authentication decision. The smoke uses GET only (production data is never modified), HTTPS without redirect, 256 KiB streaming response bounds and no secrets in logs. It expects at least one preexisting tenant A site to prove that tenant B cannot access that specific site. An empty tenant A fixture is reported as a blocked test, not success. This process does not replace owner-approved schema migrations or Google OAuth, and it must not be wired to CI with long-lived JWT secrets.

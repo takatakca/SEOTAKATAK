@@ -1,3 +1,5 @@
+2026-12-08 16:15 EST | Claude (Opus 5.5) | HEAD d96481b | 4 déploiements échoués (48145717793, 48145922289, 48146090914, 48146092446) : même cause, 4 réglages GitHub `production` absents (COOLIFY_API_URL, COOLIFY_API_TOKEN, COOLIFY_APP_UUID, SEOTAKATAK_HEALTH_URL). « d96481b ×2 » = dac4828 + d96481b (affichage workflow_run). Aucun code modifié. Redéploiement/vérification live bloqués : réglages et Coolify réservés au propriétaire, jeton gh invalide, aucun domaine SEOTAKATAK. Notes GitHub + Drive mises à jour. — Claude
+
 2026-12-05 21:58 EST | GPT-6 / Taktak | HEAD confirmé 48365084aaff91ebc188e42622582c5a55df5dc8 | CI 47593783193 SUCCESS (npm check, SQL PostgreSQL, tenant isolation, Docker). Déploiement 47593813297 FAILURE avant Coolify : quatre entrées absentes/vierges (COOLIFY_API_URL, COOLIFY_API_TOKEN, COOLIFY_APP_UUID, SEOTAKATAK_HEALTH_URL), job 145906065238. Aucune release, DB live, migration réelle, JWT V1 ou connexion Merchant OAuth vérifiée. Aucun achat, abonnement, email, envoi externe, changement de clé ou mutation de compte/flux. Synchronisation du handoff GitHub avec la relève Drive. — Taktak
 
 # SEOTAKATAK Worklog

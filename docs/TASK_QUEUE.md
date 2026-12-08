@@ -1,3 +1,10 @@
+## 2026-12-08 16:15 EST — Claude (Opus 5.5)
+
+- [x] Cause des 4 déploiements échoués du 8 déc. 14 h 45–14 h 47 identifiée dans les journaux : 4 réglages `production` absents (voir `docs/AGENT_HANDOFF.md`). Aucun défaut de code.
+- [ ] **PROPRIÉTAIRE :** créer/désigner l'application Coolify SEOTAKATAK + domaine HTTPS ; renseigner `SEOTAKATAK_COOLIFY_API_URL`, `SEOTAKATAK_COOLIFY_APP_UUID`, `SEOTAKATAK_HEALTH_URL` (variables) et `SEOTAKATAK_COOLIFY_API_TOKEN` (secret) dans l'environnement GitHub `production`.
+- [ ] **PROPRIÉTAIRE :** base PostgreSQL existante approuvée et migrations 0001→0005 autorisées.
+- [ ] **AGENT :** relancer le déploiement, vérifier SHA servi, /health, /ready, 401 anonyme, puis smoke A/B avec JWT V1 frais.
+
 ## 2026-12-05 — Addendum GPT-6
 
 - [x] Validate current main `6b0bbd86` and PR #3 (merged), PR V1 #196 (merged), full CI `47590209559` succeeded; inspect deployed run `47590246035` and its four missing environment inputs.
