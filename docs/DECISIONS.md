@@ -1,3 +1,7 @@
+## 2026-12-09 — Le domaine public n'est posé qu'après confirmation de l'IP de vps1
+
+Les notes divergent sur l'IP de vps1 (fichier d'hébergement : 31.220.96.134 ; Coolify : vps1 héberge Coolify, dont le domaine pointe vers 209.145.49.63). Décision : ne pas deviner. L'enregistrement `seo` A n'est posé qu'après lecture de l'IP dans Coolify ou sur le serveur. L'agent ne modifie pas le DNS. — Claude
+
 ## 2026-12-08 — Ne pas masquer l'échec du déploiement faute de configuration
 
 Les 4 échecs du 8 décembre viennent de réglages `production` absents, pas du code. Décision : ne pas rendre le workflow « skipped » ou vert quand ces réglages manquent ; l'échec rouge reste le signal honnête que SEOTAKATAK n'est pas en ligne. Le libellé « d96481b » sur deux exécutions `workflow_run` est l'affichage du HEAD de `main` par GitHub ; le SHA réellement extrait (dac4828 puis d96481b) figure dans le journal de chaque job. — Claude

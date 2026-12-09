@@ -1,3 +1,10 @@
+## 2026-12-09 18:50 EST — Claude (Opus 5.5)
+
+- [x] Réglages GitHub `production` présents ; Coolify a déployé 9a41e2b (déploiement 48369023911, commit exact vérifié par le script).
+- [x] Application Coolify `seotakatak` : Running / Healthy (HEALTHCHECK /health interne), serveur vps1, domaine https://seo.takatak.ca.
+- [ ] **PROPRIÉTAIRE :** confirmer l'IP publique de vps1 (31.220.96.134 ou 209.145.49.63, notes contradictoires), puis poser `seo` A `<IP>` dans la zone takatak.ca (MochaHost).
+- [ ] **AGENT :** après DNS, relancer le déploiement et vérifier /health 200, /ready 200, /v1/sites 401, certificat TLS ; puis smoke A/B.
+
 ## 2026-12-08 16:15 EST — Claude (Opus 5.5)
 
 - [x] Cause des 4 déploiements échoués du 8 déc. 14 h 45–14 h 47 identifiée dans les journaux : 4 réglages `production` absents (voir `docs/AGENT_HANDOFF.md`). Aucun défaut de code.
