@@ -25,9 +25,9 @@ case "$endpoint" in
    if [[ "$payload" != *cancel_previous* ]]; then echo 200; exit 0; fi
    echo "$MOCK_DEPLOY_STATUS" ;;
  */api/v1/deployments/deployment12345)
-   if [[ -n "${MOCK_COOLIFY_STATUS_SEQUENCE:-}" ]]; then
+   if [[ -n "$MOCK_COOLIFY_STATUS_SEQUENCE" ]]; then
     count=0
-    [[ -f "${MOCK_COOLIFY_POLL_FILE:?}" ]] && count=$(cat "$MOCK_COOLIFY_POLL_FILE")
+    [[ -f "$MOCK_COOLIFY_POLL_FILE" ]] && count=$(cat "$MOCK_COOLIFY_POLL_FILE")
     count=$((count+1))
     echo "$count" > "$MOCK_COOLIFY_POLL_FILE"
     if (( count == 1 )); then
@@ -58,7 +58,7 @@ function simulate(commit,settings={}){
     SEOTAKATAK_HEALTH_URL:'https://seo.example.test',
     EXPECTED_COMMIT_SHA:wanted,
     MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable","schema":"verified"}',
-    MOCK_DEPLOY_STATUS:'200',MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,MOCK_COOLIFY_POLL_FILE:join(tmp,'polls'),...settings}
+    MOCK_DEPLOY_STATUS:'200',MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,MOCK_COOLIFY_POLL_FILE:join(tmp,'polls'),MOCK_COOLIFY_STATUS_SEQUENCE:'',...settings}
   });
  }finally{rmSync(tmp,{recursive:true,force:true});}
 }
