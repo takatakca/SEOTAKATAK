@@ -1,3 +1,15 @@
+## 2026-12-10 — SEOTAKATAK release reconciliation (Chat / GPT-6)
+
+### Current address and release update — 2026-12-10
+
+The current Coolify resource `seotakatak` is documented on server `vps1`. Newer TAKATAK V1 deployment/status documentation (main `a6b859b`) and Ocarina's 2026-11-07 release record resolve the VPS labels: VPS1 target = `209.145.49.63`; VPS2/older controller = `31.220.96.134`. Therefore the intended SEO hostname record is `seo.takatak.ca A 209.145.49.63 TTL 3600`. Verify the authoritative zone contains no conflicting A/CNAME before creating it. Do not touch apex/www/MX/mail. **No DNS change was made in this session.**
+
+Current production evidence is not yet successful: deploy #105 `48625055669` completed Coolify but all public probes failed DNS; runs #106 `48660003436` and #107 `48660018742` remained queued for all 35 polls. The latest main SHA is `5f24ddbb56ca362e60c0a59129f2aaba588fca88`; CI #112 `48666336167` was queued and no deploy run returned at checkpoint. Do not claim a running release from these runs.
+
+Next steps remain owner-controlled: fix DNS on existing MochaHost zone only after a no-conflict read; inspect and clear stuck Coolify queue on VPS1; deploy exact green SHA; verify TLS, exact running SHA, `/health=200`, `/ready=200`, anonymous `/v1/sites=401`; then perform V1 two-tenant smoke with fresh authorized JWTs. Existing Coolify PostgreSQL/PostgREST gateway and migrations 0001–0005 need database-owner approval and backup. No production DB migration or secret action was performed.
+
+---
+
 ## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
 
 Check deployment 48660018742 and the Coolify queue before any retry. Verify the authoritative DNS target against the application host. Keep /health, /ready and /v1/* on the HTTPS API origin without a redirect. Require the deployed commit to match the CI commit, the JSON probes to return 200, 200, 401 respectively and the two-tenant smoke to pass. Retain database approval and backup gates.

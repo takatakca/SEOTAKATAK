@@ -1,3 +1,7 @@
+## 2026-12-10 — SEOTAKATAK release reconciliation (Chat / GPT-6)
+
+2026-12-10 | GPT-6 / Chat | main `5f24ddbb56ca362e60c0a59129f2aaba588fca88` (PR #5 merged) | Added report scope to codebase via PR #5 merge: Search Console opportunity insights, bounded multi-page audit/comparison, stricter static-HTML backlink verification. PR records 103 local Node24 tests; exact main CI #112 `48666336167` still queued at checkpoint. VPS identity reconciled from TAKATAK V1/Ocarina release evidence: VPS1 target `209.145.49.63`; VPS2 controller/older target `31.220.96.134`. Intended DNS `seo A 209.145.49.63 TTL 3600`, not applied. Deploy #105 `48625055669` failed public DNS probes after Coolify completion; #106 `48660003436` and #107 `48660018742` timed out while Coolify remained queued. No current exact release, health, readiness, anonymous 401 or real tenant A/B proof. No DNS/Coolify/DB/OAuth/merchant mutation, purchase/payment, secret access or email. Google Drive connector disabled by admin; no Drive write. — GPT-6
+
 ## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
 
 PR #5 reconciled locally with main db1dfb55. Verified 103 tests locally, including cross-workspace denials. No production result from these tests. Check the current deployment and DNS before retrying.

@@ -1,3 +1,30 @@
+## 2026-12-10 — SEOTAKATAK release reconciliation (Chat / GPT-6)
+
+**Current gate: FAIL / NOT LIVE.** The code merge is present, but public DNS and exact release proof are absent. Main merge `5f24ddbb56ca362e60c0a59129f2aaba588fca88`, CI run `48666336167` queued at last check, no deploy run for this SHA yet.
+
+### Address mapping
+VPS1 target `209.145.49.63`; VPS2/older controller `31.220.96.134`. Evidence and intended DNS record are documented in current handoff. Desired record: `seo.takatak.ca A 209.145.49.63 TTL 3600`, after checking for conflict. No DNS mutation.
+
+### Failed / pending exact release evidence
+- `48625055669`: Coolify exact SHA completed; all 12 public probes failed DNS resolution.
+- `48660003436`: deployment never left `queued` within 35 polls; 504/timeouts.
+- `48660018742`: deployment never left `queued` within 35 polls.
+- `48666336167`: CI #112 on latest main still queued; no deploy workflow run returned.
+
+### Hard acceptance requirements
+- DNS A resolves to approved VPS1 target; no unintended AAAA; TLS valid.
+- Coolify deployment finished at exact tested SHA; running app revision inspected.
+- HTTPS `/health=200`, `/ready=200`, anonymous `/v1/sites=401`.
+- Real authorized two-tenant read-only A/B smoke passes with fresh V1 JWTs; report routes are exposed by coordinator-reviewed V1.
+- Approved PostgreSQL/PostgREST gateway and migrations 0001–0005 confirmed; no new billed resource.
+- Existing Merchant Center OAuth/account mapping has genuine provider read evidence where claimed.
+
+Email `TERMINÉ — SEOTAKATAK` must remain unsent until every required item is satisfied.
+
+Drive sync status: unavailable because Google Drive integration is disabled by administrator. No claim of Drive update.
+
+---
+
 # LIVE release gate — 2026-12-05 (Taktak)
 
 ## Verified checkpoint
