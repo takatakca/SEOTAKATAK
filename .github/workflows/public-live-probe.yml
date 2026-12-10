@@ -1,0 +1,44 @@
+name: SEOTAKATAK public LIVE probe
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Public DNS and HTTPS evidence
+        shell: bash
+        run: |
+          set -u
+          host=seo.takatak.ca
+          echo "=== DNS ==="
+          if getent ahostsv4 "$host"; then
+            echo "DNS_A_RESOLVED=true"
+          else
+            echo "DNS_A_RESOLVED=false"
+          fi
+
+          echo "=== TLS ==="
+          if timeout 12 openssl s_client -connect "$host:443" -servername "$host" -brief </dev/null 2>&1; then
+            echo "TLS_HANDSHAKE=true"
+          else
+            echo "TLS_HANDSHAKE=false"
+          fi
+
+          probe() {
+            local path="$1"
+            local body status
+            body=$(mktemp)
+            status=$(curl --silent --show-error --connect-timeout 8 --max-time 15               --output "$body" --write-out '%{http_code}' "https://$host$path" 2>&1) || true
+            echo "PROBE $path HTTP=$status"
+            if [[ -s "$body" ]]; then
+              head -c 2048 "$body"
+              echo
+            fi
+            rm -f "$body"
+          }
+
+          probe /health
+          probe /ready
+          probe /v1/sites
