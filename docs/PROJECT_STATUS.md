@@ -233,3 +233,15 @@ The backend now uses both existing process-local rate controls and an atomic Pos
 - Aucun nouveau déploiement n'est lancé depuis ce constat afin de ne pas empiler davantage la file.
 
 — Taktak / Chat
+
+
+## 2026-12-10 — Concurrent PR #5 merged; deploy queue final; PR #6 prepared
+
+- `main = 5f24ddbb56ca362e60c0a59129f2aaba588fca88` after concurrent PR #5 merge (page-set audit comparison, safer external-link verification, bounded Search Console opportunity insights). Official CI `48666336167` is **queued** at this checkpoint; do not substitute local test reports for GitHub CI.
+- Final AEO deployment `48660018742` for `db1dfb5527cf7b542e20415a9209052ced15b524`: **FAILURE before public probes**. Coolify accepted the request but stayed `queued` for 35/35 polls with repeated status API timeouts. Same class as `48660003436`.
+- Independent TAKATAK infra journal records an actual Coolify proxy 503 on takatak.ca at 22:02:45 UTC, recovered around 22:04–22:05; this is context for control-plane/host instability, not proof of SEOTAKATAK root cause.
+- Draft PR #6, `agent/seotakatak-coolify-queue-20261210`, rebased exactly on current main; head `c1d9b1254e4f888ac25135cc35676171a3b4e760`, CI `48666888205` **queued**. Scope only: cancel stale queued Coolify deploys when supported with legacy fallback, extend polling, cancel stale GitHub deploy checks, synthetic regression. Do not merge merely to retry while DNS is unresolved.
+- Public `seo.takatak.ca` remains unresolved and therefore /health, /ready, 401 and tenant A/B are not LIVE-certifiable. No A record is guessed because exact app-host public IP is still not proven unambiguously from available GitHub evidence.
+- Drive and Chrome are bypassed entirely per Matt. No purchase/payment, disconnect, production DB migration, DNS/Coolify mutation, OAuth/Merchant mutation or completion email.
+
+— Taktak / Chat
