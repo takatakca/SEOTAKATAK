@@ -1,3 +1,15 @@
+## 2026-12-10 — SEOTAKATAK release reconciliation update (post-CI #112)
+
+Exact code SHA `5f24ddbb56ca362e60c0a59129f2aaba588fca88` passed GitHub Actions CI run `48666336167` (#112). Its test job `149580367555` completed SUCCESS with all steps: `npm run check`, shell syntax check for deploy/SQL scripts, PostgreSQL migration + tenant-isolation tests, and Docker build. This confirms code/CI only, not a production release.
+
+The corresponding deployment run `48667038227` (#109) was created at `2026-12-10T22:53:57Z`, pinned to that exact code SHA, and remained **queued at the GitHub Actions job level** when rechecked (job `149582816083`, no steps/logs started). No Coolify request or external probes can yet be inferred from this queued job. This is distinct from prior Coolify queue timeouts in runs `48660003436` and `48660018742`.
+
+Fresh direct DNS probing from this session could not reach the public resolvers themselves (`dns.google` and `cloudflare-dns.com` failed to resolve through this session's local resolver); that is a local network limitation, not authoritative DNS evidence. The last independent hosted-runner evidence remains run `48625055669`, whose 12 probes on 2026-12-10 failed with `Could not resolve host: seo.takatak.ca`. No authoritative record change is confirmed.
+
+The main continuity note commit is `ddf73531744cc30a9f6938befdbe968dd14fdab4` (docs-only, `[skip ci]`). Main currently points to that documentation commit while the deployment workflow remains pinned to the code SHA above. No DNS/Coolify/PostgreSQL mutation, provider call, secret access, purchase/payment or email was made. Keep the release gate NOT LIVE.
+
+---
+
 ## 2026-12-10 — SEOTAKATAK release reconciliation (Chat / GPT-6)
 
 1. VPS naming resolution: use **VPS1 = `209.145.49.63`** for the current Coolify resource target; VPS2/older controller = `31.220.96.134`. Evidence: TAKATAK V1 main deployment/status docs (HEAD `a6b859b`) and Ocarina release note 2026-11-07. This supersedes the older BesoinAvocat Oct-29 label mapping. SEOTAKATAK's Coolify inventory names its assigned host `vps1`.
