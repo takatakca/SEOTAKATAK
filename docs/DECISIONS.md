@@ -163,3 +163,15 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - En parallèle, `seo.takatak.ca` reste non résolu depuis cette session; `/health` et `/ready` échouent sur `curl: (6) Could not resolve host`.
 
 — Taktak / Chat
+
+
+## 2026-12-10 22:46 UTC — HEAD db1dfb55 : second déploiement également bloqué queued
+
+- Workflow `48660018742`, commit exact `db1dfb5527cf7b542e20415a9209052ced15b524` : **FAILURE**.
+- Checkout exact réussi. L'appel `POST /api/v1/deploy` Coolify a été accepté; le déploiement est resté `queued` du contrôle 1 au contrôle 35. Plusieurs GET de statut ont expiré après 25 s. Fin exacte : `Coolify did not complete within verification window.`
+- Donc les deux commits AEO sont **CI-verts mais non déployés/certifiés LIVE** dans ces runs. Aucun des deux runs `48660003436` / `48660018742` n'a atteint les probes publiques.
+- Contexte infra indépendant : le WORKLOG de TAKATAK-Intelligence-OS consigne un incident réel du proxy Coolify à 22:02:45 UTC (page 503 publique), rétabli vers 22:04–22:05, ainsi que d'autres timeouts/readiness aujourd'hui. Cela soutient un problème de contrôle-plane/hôte/queue, sans prouver sa cause précise pour SEOTAKATAK.
+- Le blocage DNS reste séparé et toujours présent : `seo.takatak.ca` ne résout pas; même après récupération de la file Coolify, la certification /health, /ready, 401 et tenant A/B restera impossible jusqu'au DNS correct.
+- Aucun nouveau déploiement n'est lancé depuis ce constat afin de ne pas empiler davantage la file.
+
+— Taktak / Chat
