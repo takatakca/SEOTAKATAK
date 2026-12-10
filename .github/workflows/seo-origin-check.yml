@@ -24,11 +24,18 @@ jobs:
               : >"$work/body"
               code=$(curl --silent --show-error --max-time 18 --connect-timeout 7 \
                 --resolve "$host:$port:$addr" --max-filesize 8192 --proto "=$protocol" \
-                -o "$work/body" --write-out '%{http_code}' "$protocol://$host/health") || {
+                -D "$work/headers" -o "$work/body" --write-out '%{http_code}' "$protocol://$host/health") || {
                   echo "NO_RESPONSE curl=$?"
                   continue
                 }
               echo "STATUS $code"
+              if [[ "$code" == 30[1278] ]]; then
+                if grep -Eiq '^location:[[:space:]]*https://seo[.]takatak[.]ca(:443)?/health[[:space:]]*$' "$work/headers"; then
+                  echo "REDIRECT_MATCHES_SAME_HTTPS_HOST_AND_PATH=true"
+                else
+                  echo "REDIRECT_MATCHES_SAME_HTTPS_HOST_AND_PATH=false"
+                fi
+              fi
               if [[ "$code" == 200 ]] && jq -es 'length==1 and .[0].ok==true and .[0].status=="ok" and .[0].service=="seotakatak"' "$work/body" >/dev/null 2>&1; then
                 echo "SERVICE_MATCH $addr $protocol"
                 if [[ "$protocol" == https ]]; then verified=$((verified+1)); fi
