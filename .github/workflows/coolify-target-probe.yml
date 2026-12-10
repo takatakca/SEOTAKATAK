@@ -136,3 +136,29 @@ jobs:
               }]
             }' "$deployments"
           fi
+
+
+      - name: Read sanitized global active deployment queue
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${COOLIFY_API_URL%/}"
+          active=$(mktemp)
+          trap 'rm -f "$active"' EXIT
+          code=$(curl --silent --show-error --max-time 30             --output "$active" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/deployments") || true
+          echo "GLOBAL_ACTIVE_HTTP=$code"
+          if [[ "$code" == "200" ]]; then
+            echo "GLOBAL_ACTIVE_SAFE="
+            jq '[.[]? | {
+              deployment_uuid:(.deployment_uuid // null),
+              status:(.status // null),
+              commit:(.commit // null),
+              application_name:(.application_name // null),
+              server_name:(.server_name // null),
+              server_id:(.server_id // null),
+              is_api:(.is_api // null),
+              is_webhook:(.is_webhook // null),
+              created_at:(.created_at // null),
+              updated_at:(.updated_at // null)
+            }]' "$active"
+          fi
