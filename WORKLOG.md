@@ -74,3 +74,5 @@
 
 
 2026-12-10 | Chat / Taktak | deploy 48625055669 for 7a77b05 = FAILURE after Coolify completion; exact SHA gate passed, public probes failed because seo.takatak.ca did not resolve on all 12 attempts. Current session also cannot resolve /health, /ready or /v1/sites. No client data/JWT used, no Coolify/DNS/PG mutation. Drive connector still internal-error on get_document_text/fetch/get_document. Handoff stored on branch agent/seotakatak-live-diagnosis-20261210 to avoid triggering another production deploy from main. — Taktak
+
+2026-12-10 17:09+ EST | Chat / Taktak | main db1dfb55 · CI 48659930403 SUCCESS | Ahrefs AEO/AI Discoverability gap revalidated; bounded JS/HTML/structured-data/AI-crawler observations added with score=null; deploy 48660003436 running and 48660018742 pending at checkpoint | Public seo.takatak.ca still unresolved; no DNS/DB/OAuth/Coolify mutation; Drive bypassed by order. — Taktak
