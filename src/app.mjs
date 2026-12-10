@@ -4,7 +4,7 @@ import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
 import {auditOwnedPage} from './technical-audit.mjs';
-import {verifyBacklinkObservation} from './backlink-verification.mjs';
+import {verifyBacklinkObservation,verifyBacklink,BacklinkVerificationError} from './backlink-verification.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const statuses=new Set(['identified','researching','contacted','declined']); // earned requires independent verification
 const asText=(v,max=200)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -70,7 +70,7 @@ function summarizeRows(opportunities,prospects,briefs){
 }
 export const validateDomain=domain;
 export const validateSearchConsoleRows=searchRows;
-export async function dispatch({method,path,authorization,body,query},{store,signingKey,dnsLookup,rateGate=apiRateGate,merchantReader}){
+export async function dispatch({method,path,authorization,body,query},{store,signingKey,dnsLookup,rateGate=apiRateGate,merchantReader,backlinkVerifier=verifyBacklink}){
  if(method==='GET'&&path==='/health')return ok({status:'ok',service:'seotakatak'});
  if(method==='GET'&&path==='/ready'){
   if(!store||!signingKey||signingKey.length<32)return fail(503,'not_configured');
@@ -213,6 +213,21 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
      const backlink=verifyBacklinkObservation(site.domain,json);
      return ok({siteId,backlink:{...backlink,observedAt:new Date().toISOString()}});
     }catch{return fail(400,'invalid_backlink_observation');}
+   }
+
+   if(parts.length===5&&parts[3]==='backlinks'&&parts[4]==='verify'&&method==='POST'){
+    if(!site.verified_at)return fail(409,'site_not_dns_verified');
+    try{
+     const backlink=await backlinkVerifier(site.domain,json);
+     return ok({siteId,backlink:{...backlink,observedAt:new Date().toISOString()}});
+    }catch(error){
+     if(error instanceof BacklinkVerificationError){
+      if(['invalid_request','unsafe_source','unsafe_redirect','too_many_redirects','response_too_large'].includes(error.kind))
+       return fail(400,'invalid_backlink_source');
+      return fail(502,'backlink_source_unavailable');
+     }
+     return fail(502,'backlink_source_unavailable');
+    }
    }
 
    if(parts.length===4&&method==='GET'){

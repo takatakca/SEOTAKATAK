@@ -104,6 +104,23 @@ test('technical audit and backlink observations are verified-site and tenant sco
   assert.equal((await req('POST',backlinkPath,{...backlinkBody,targetUrl:'https://evil.example/'},jwt(A,['seo:manage']))).code,400);
  }finally{store.ownedSite=previousOwned;Date.now=old;}
 });
+test('independent backlink route keeps tenant isolation and maps safe verifier evidence',async()=>{
+ const previousOwned=store.ownedSite,old=Date.now;
+ try{
+  Date.now=()=>1001000;
+  store.ownedSite=async(t,id)=>t===A&&id===siteId?{...site,verified_at:'2026-12-09T00:00:00Z'}:null;
+  const path='/v1/sites/'+siteId+'/backlinks/verify';
+  const body={sourceUrl:'https://publisher.example/story',targetUrl:'https://takatak.ca/guide'};
+  const mock=async()=>({source:'independent_bounded_https_fetch',linkObserved:true,backlinkVerified:true,earnedBacklinkVerified:false,independentlyFetched:true});
+  const own=await dispatch({method:'POST',path,body,authorization:jwt(A,['seo:manage'])},{store,signingKey:key,backlinkVerifier:mock});
+  assert.equal(own.code,200);assert.equal(own.result.backlink.backlinkVerified,true);assert.equal(own.result.backlink.earnedBacklinkVerified,false);
+  const other=await dispatch({method:'POST',path,body,authorization:jwt(B,['seo:manage'])},{store,signingKey:key,backlinkVerifier:mock});
+  assert.equal(other.code,404);
+  const reader=await dispatch({method:'POST',path,body,authorization:jwt(A,['seo:view'])},{store,signingKey:key,backlinkVerifier:mock});
+  assert.equal(reader.code,403);
+ }finally{store.ownedSite=previousOwned;Date.now=old;}
+});
+
 test('technical and backlink evidence require DNS-verified registered site',async()=>{
  const old=Date.now;try{Date.now=()=>1001000;
   const auditPath='/v1/sites/'+siteId+'/audit/technical';
