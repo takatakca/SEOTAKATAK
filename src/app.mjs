@@ -3,6 +3,8 @@ import { DatabaseError } from './store.mjs';
 import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from './verification.mjs';
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
+import {auditOwnedPage} from './technical-audit.mjs';
+import {verifyBacklinkObservation} from './backlink-verification.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const statuses=new Set(['identified','researching','contacted','declined']); // earned requires independent verification
 const asText=(v,max=200)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -196,6 +198,21 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     },token);
     if(!changed.length)return fail(409,'verification_state_changed');
     return ok({verified:true,verifiedAt});
+   }
+
+   if(parts.length===5&&parts[3]==='audit'&&parts[4]==='technical'&&method==='POST'){
+    if(!site.verified_at)return fail(409,'site_not_dns_verified');
+    try{
+     const audit=auditOwnedPage(site.domain,json);
+     return ok({siteId,audit:{...audit,observedAt:new Date().toISOString()}});
+    }catch{return fail(400,'invalid_audit_observation');}
+   }
+   if(parts.length===5&&parts[3]==='backlinks'&&parts[4]==='verify-observation'&&method==='POST'){
+    if(!site.verified_at)return fail(409,'site_not_dns_verified');
+    try{
+     const backlink=verifyBacklinkObservation(site.domain,json);
+     return ok({siteId,backlink:{...backlink,observedAt:new Date().toISOString()}});
+    }catch{return fail(400,'invalid_backlink_observation');}
    }
 
    if(parts.length===4&&method==='GET'){

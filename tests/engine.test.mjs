@@ -84,6 +84,34 @@ test('prospects start unearned; purchased status prohibited',async()=>{
  }finally{Date.now=now;}
 });
 
+test('technical audit and backlink observations are verified-site and tenant scoped',async()=>{
+ const previousOwned=store.ownedSite,old=Date.now;
+ try{
+  Date.now=()=>1001000;
+  store.ownedSite=async(t,id)=>t===A&&id===siteId?{...site,verified_at:'2026-12-09T00:00:00Z'}:null;
+  const auditPath='/v1/sites/'+siteId+'/audit/technical';
+  const auditBody={url:'https://takatak.ca/',status:200,title:'TAKATAK',description:'SEO services',canonical:'/',robots:'index, follow',h1Count:1,imagesWithoutAlt:0,viewport:true};
+  const audit=await req('POST',auditPath,auditBody,jwt(A,['seo:manage']));
+  assert.equal(audit.code,200);assert.equal(audit.result.audit.source,'caller_supplied_observations');
+  assert.equal((await req('POST',auditPath,auditBody,jwt(B,['seo:manage']))).code,404);
+  assert.equal((await req('POST',auditPath,auditBody,jwt(A,['seo:view']))).code,403);
+  assert.equal((await req('POST',auditPath,{...auditBody,url:'https://other.example/'},jwt(A,['seo:manage']))).code,400);
+  const backlinkPath='/v1/sites/'+siteId+'/backlinks/verify-observation';
+  const backlinkBody={sourceUrl:'https://publisher.example/story',targetUrl:'https://takatak.ca/guide',status:200,contentType:'text/html',links:[{href:'https://takatak.ca/guide',rel:'nofollow',anchor:'Guide'}]};
+  const backlink=await req('POST',backlinkPath,backlinkBody,jwt(A,['seo:manage']));
+  assert.equal(backlink.code,200);assert.equal(backlink.result.backlink.linkObserved,true);assert.equal(backlink.result.backlink.earnedBacklinkVerified,false);
+  assert.equal((await req('POST',backlinkPath,backlinkBody,jwt(B,['seo:manage']))).code,404);
+  assert.equal((await req('POST',backlinkPath,{...backlinkBody,targetUrl:'https://evil.example/'},jwt(A,['seo:manage']))).code,400);
+ }finally{store.ownedSite=previousOwned;Date.now=old;}
+});
+test('technical and backlink evidence require DNS-verified registered site',async()=>{
+ const old=Date.now;try{Date.now=()=>1001000;
+  const auditPath='/v1/sites/'+siteId+'/audit/technical';
+  const body={url:'https://takatak.ca/',status:200,title:'TAKATAK',description:'SEO services',canonical:'/',robots:'index',h1Count:1,imagesWithoutAlt:0,viewport:true};
+  assert.equal((await req('POST',auditPath,body,jwt(A,['seo:manage']))).code,409);
+ }finally{Date.now=old;}
+});
+
 test('readiness checks actual database connectivity',async()=>{
  const ready=await dispatch({method:'GET',path:'/ready'}, {store,signingKey:key});
  assert.equal(ready.code,200);

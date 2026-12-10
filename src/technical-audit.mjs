@@ -25,3 +25,12 @@ export function auditPage(input) {
  if(!viewport)add('viewport_missing','warning','Review mobile viewport configuration.');
  return {version:1,source:'caller_supplied_observations',coverage:'single_page_offline',findings};
 }
+
+export function auditOwnedPage(siteDomain,input){
+ if(typeof siteDomain!=='string'||siteDomain!==siteDomain.toLowerCase()||siteDomain.length>253)throw new TypeError('invalid site domain');
+ const page=new URL(input?.url);
+ const host=page.hostname.toLowerCase().replace(/\.$/,'');
+ if(!(host===siteDomain||host.endsWith('.'+siteDomain)))throw new TypeError('page outside verified site');
+ const result=auditPage(input);
+ return {...result,pageUrl:page.toString(),siteDomain};
+}
