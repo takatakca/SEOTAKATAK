@@ -9,15 +9,21 @@ const wanted='a'.repeat(40),wrong='b'.repeat(40);
 const shell=`#!/usr/bin/env bash
 output_file=""
 endpoint=""
+payload=""
 while [[ $# -gt 0 ]]; do
  case "$1" in
+  --data) payload="$2"; shift 2 ;;
   --output) output_file="$2"; shift 2 ;;
   https://*) endpoint="$1"; shift ;;
   *) shift ;;
  esac
 done
 case "$endpoint" in
- */api/v1/deploy) echo '{"deployments":[{"resource_uuid":"resource12345","deployment_uuid":"deployment12345"}]}' ;;
+ */api/v1/deploy)
+   [[ -n "$output_file" ]] || exit 2
+   echo '{"deployments":[{"resource_uuid":"resource12345","deployment_uuid":"deployment12345"}]}' > "$output_file"
+   if [[ "$payload" != *cancel_previous* ]]; then echo 200; exit 0; fi
+   echo "$MOCK_DEPLOY_STATUS" ;;
  */api/v1/deployments/deployment12345) printf '{"status":"finished","commit":"%s"}' "$MOCK_COOLIFY_COMMIT" ;;
  */health) echo '{"ok":true,"service":"seotakatak","status":"ok"}' > "$output_file"; echo 200 ;;
  */ready) echo "$MOCK_READY_BODY" > "$output_file"; echo 200 ;;
@@ -39,7 +45,7 @@ function simulate(commit,settings={}){
     SEOTAKATAK_HEALTH_URL:'https://seo.example.test',
     EXPECTED_COMMIT_SHA:wanted,
     MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable","schema":"verified"}',
-    MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,...settings}
+    MOCK_DEPLOY_STATUS:'200',MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,...settings}
   });
  }finally{rmSync(tmp,{recursive:true,force:true});}
 }
@@ -74,4 +80,18 @@ test('preflight lists every missing setting without contacting Coolify',()=>{
  assert.equal(result.status,1);
  for(const name of ['COOLIFY_API_URL','COOLIFY_APP_UUID','COOLIFY_API_TOKEN'])
   assert.ok(result.stdout.includes('Missing production setting: '+name));
+});
+
+test('only 400 or 422 allows retry with the legacy deployment payload',()=>{
+ for(const code of ['400','422']){
+  const result=simulate(wanted,{MOCK_DEPLOY_STATUS:code});
+  assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/retrying with the legacy deploy payload/);
+ }
+ for(const code of ['401','403','429','500','504']){
+  const result=simulate(wanted,{MOCK_DEPLOY_STATUS:code});
+  assert.equal(result.status,1);
+  assert.ok(result.stdout.includes('failed with HTTP '+code));
+  assert.doesNotMatch(result.stdout,/retrying|production ready/);
+ }
 });
