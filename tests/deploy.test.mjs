@@ -24,7 +24,20 @@ case "$endpoint" in
    echo '{"deployments":[{"resource_uuid":"resource12345","deployment_uuid":"deployment12345"}]}' > "$output_file"
    if [[ "$payload" != *cancel_previous* ]]; then echo 200; exit 0; fi
    echo "$MOCK_DEPLOY_STATUS" ;;
- */api/v1/deployments/deployment12345) printf '{"status":"finished","commit":"%s"}' "$MOCK_COOLIFY_COMMIT" ;;
+ */api/v1/deployments/deployment12345)
+   if [[ -n "$MOCK_COOLIFY_STATUS_SEQUENCE" ]]; then
+    count=0
+    [[ -f "$MOCK_COOLIFY_POLL_FILE" ]] && count=$(cat "$MOCK_COOLIFY_POLL_FILE")
+    count=$((count+1))
+    echo "$count" > "$MOCK_COOLIFY_POLL_FILE"
+    if (( count == 1 )); then
+     printf '{"status":"queued"}'
+    else
+     printf '{"status":"%s"}' "$MOCK_COOLIFY_STATUS_SEQUENCE"
+    fi
+   else
+    printf '{"status":"finished","commit":"%s"}' "$MOCK_COOLIFY_COMMIT"
+   fi ;;
  */health) echo '{"ok":true,"service":"seotakatak","status":"ok"}' > "$output_file"; echo 200 ;;
  */ready) echo "$MOCK_READY_BODY" > "$output_file"; echo 200 ;;
  */v1/sites) echo '{"ok":false,"error":"unauthorized"}' > "$output_file"; echo "$MOCK_PRIVATE_STATUS" ;;
@@ -45,7 +58,7 @@ function simulate(commit,settings={}){
     SEOTAKATAK_HEALTH_URL:'https://seo.example.test',
     EXPECTED_COMMIT_SHA:wanted,
     MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable","schema":"verified"}',
-    MOCK_DEPLOY_STATUS:'200',MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,...settings}
+    MOCK_DEPLOY_STATUS:'200',MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,MOCK_COOLIFY_POLL_FILE:join(tmp,'polls'),MOCK_COOLIFY_STATUS_SEQUENCE:'',...settings}
   });
  }finally{rmSync(tmp,{recursive:true,force:true});}
 }
@@ -93,5 +106,15 @@ test('only 400 or 422 allows retry with the legacy deployment payload',()=>{
   assert.equal(result.status,1);
   assert.ok(result.stdout.includes('failed with HTTP '+code));
   assert.doesNotMatch(result.stdout,/retrying|production ready/);
+ }
+});
+
+test('Coolify user-cancelled deployment is terminal after a queued response',()=>{
+ for(const status of ['cancelled-by-user','canceled-by-user']){
+  const result=simulate(wanted,{MOCK_COOLIFY_STATUS_SEQUENCE:status});
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stdout,/Awaiting Coolify deployment \(1\/60\): queued/);
+  assert.ok(result.stdout.includes('Deployment failed: '+status));
+  assert.doesNotMatch(result.stdout,/Awaiting Coolify deployment \(2\/60\)/);
  }
 });

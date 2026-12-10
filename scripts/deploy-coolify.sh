@@ -84,7 +84,7 @@ for attempt in $(seq 1 60); do
       complete=true
       break
       ;;
-    failed|error|cancelled|canceled) echo "::error::Deployment failed: $status";exit 1;;
+    failed|error|cancelled|canceled|cancelled-by-user|canceled-by-user) echo "::error::Deployment failed: $status";exit 1;;
     *) echo "Awaiting Coolify deployment ($attempt/60): $status";sleep 12;;
   esac
 done
