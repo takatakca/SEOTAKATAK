@@ -23,3 +23,17 @@ Les deux premiers écarts sont désormais **livrés en code et couverts par CI**
 2. Backlinks : validation d'observation bornée + vérification indépendante HTTPS bornée avec résolution DNS/IP épinglée, blocage SSRF des réseaux privés/réservés, redirections revalidées, cible limitée au site vérifié et attributs rel capturés. L'existence du lien peut être vérifiée; le caractère « earned », la permanence et l'effet SEO ne sont jamais inférés.
 
 Baseline : `af5eabd8c69dc7e9c5b60d42f75b6cb6ebf55b30`, CI `48624751672` SUCCESS. L'acceptation production reste inchangée : DNS public, readiness PostgreSQL, vrais tenants V1 et OAuth Merchant doivent encore être vérifiés.
+
+
+## Revalidation concurrentielle — 2026-12-10 17:09+ EST
+
+Source officielle Ahrefs revalidée le 2026-12-10 : Site Audit annonce désormais **180+ problèmes SEO & AEO** et une catégorie **AI Discoverability** couvrant notamment accès des bots IA, pages lentes/lourdes, politiques robots incohérentes, dépendance au rendu JavaScript et lisibilité machine/structured data. Cette évolution remplace la référence historique « 170+ » pour le benchmark courant.
+
+Amélioration intégrée dans SEOTAKATAK sur `main` :
+- `055bf440011487b820e6e58d4c863c4658f89934` ajoute des observations AEO bornées dans le moteur d'audit existant : dépendance JS, HTML > 1 MiB, types de données structurées observés, politiques explicites pour GPTBot/ChatGPT-User/ClaudeBot/Claude-User/PerplexityBot/Google-Extended/CCBot.
+- `db1dfb5527cf7b542e20415a9209052ced15b524` ajoute les tests de validation/bornage. CI `48659930403` : **SUCCESS**.
+- Le résultat expose volontairement `aiDiscoverability.score = null` et `claim = advisory_observations_only` : aucune visibilité/citation IA réelle n'est inventée, aucun crawl supplémentaire n'est lancé et aucune donnée de ranking n'est prétendue.
+
+Le gap autonome restant face à Ahrefs est surtout le crawl/suivi historique multi-pages et les citations IA mesurées. Ces fonctions exigent soit une stratégie de crawl autorisée/persistée, soit de vrais fournisseurs/OAuth; elles ne sont pas déclarées livrées par ce checkpoint.
+
+— Taktak / Chat
