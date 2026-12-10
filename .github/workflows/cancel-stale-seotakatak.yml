@@ -10,7 +10,7 @@ jobs:
     env:
       COOLIFY_API_URL: ${{ vars.SEOTAKATAK_COOLIFY_API_URL }}
       COOLIFY_API_TOKEN: ${{ secrets.SEOTAKATAK_COOLIFY_API_TOKEN }}
-      STALE_DEPLOYMENT_UUID: 0y0vmva9zfynqbfvoyf752hx
+      STALE_DEPLOYMENT_UUID: xwcvzbxw9goyp8cgm4ax6007
     steps:
       - name: Verify and cancel only the stale queued SEOTAKATAK deployment
         shell: bash
