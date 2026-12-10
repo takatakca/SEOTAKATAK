@@ -5,12 +5,14 @@ on:
     types: [completed]
 permissions:
   contents: read
-concurrency:
-  group: seotakatak-production
-  cancel-in-progress: true
 jobs:
   deploy:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push' }}
+    # Only the eligible deployment job may replace an older production check.
+    # A pull request CI completion must not cancel a release in progress.
+    concurrency:
+      group: seotakatak-production
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment: production
     steps:

@@ -14,7 +14,11 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check
-      - run: bash -n scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh
+      - name: Validate shell syntax
+        run: |
+          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh; do
+            bash -n "$script"
+          done
       - name: Coolify deployment queue regression
         run: bash scripts/test-deploy-coolify.sh
       - name: PostgreSQL migration and tenant isolation checks
