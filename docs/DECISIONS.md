@@ -1,3 +1,7 @@
+## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
+
+A page missing from a second sample stays untested. Compare only required fields and scope content checks to 200 responses. Link checks use an external HTTPS source at every hop, one validated address per connection and static HTML evidence. Never present a match as a permanent or earned link.
+
 ## 2026-12-09 — Le domaine public n'est posé qu'après confirmation de l'IP de vps1
 
 Les notes divergent sur l'IP de vps1 (fichier d'hébergement : 31.220.96.134 ; Coolify : vps1 héberge Coolify, dont le domaine pointe vers 209.145.49.63). Décision : ne pas deviner. L'enregistrement `seo` A n'est posé qu'après lecture de l'IP dans Coolify ou sur le serveur. L'agent ne modifie pas le DNS. — Claude
@@ -5,6 +9,10 @@ Les notes divergent sur l'IP de vps1 (fichier d'hébergement : 31.220.96.134 ; C
 ## 2026-12-08 — Ne pas masquer l'échec du déploiement faute de configuration
 
 Les 4 échecs du 8 décembre viennent de réglages `production` absents, pas du code. Décision : ne pas rendre le workflow « skipped » ou vert quand ces réglages manquent ; l'échec rouge reste le signal honnête que SEOTAKATAK n'est pas en ligne. Le libellé « d96481b » sur deux exécutions `workflow_run` est l'affichage du HEAD de `main` par GitHub ; le SHA réellement extrait (dac4828 puis d96481b) figure dans le journal de chaque job. — Claude
+
+## 2026-12-06 — MODE FINALISATION / Taktak
+
+Baseline main `dcff0b04f177ec18b004eb9887909364784cc785`, PR #4 merged, CI `47653572660` success. No push-event deployment run returned for that SHA; last documented deployment failed before Coolify. Browser access again failed: originating browser context required. Drive living handoff reviewed. No owner secrets, database migrations, purchases or external sends. Coolify PostgreSQL only; preserve V1 identity. Semrush public comparison (https://www.semrush.com/features/site-audit/): technical crawl, internal links, indexability, AI crawler and performance checks exceed verified SEO backend coverage. Independent incremental improvement: `GET /v1/sites/:siteId/opportunity-insights` computes weighted CTR and bounded low-CTR candidates from existing tenant-scoped stored Search Console rows; no network, no paid dependency, no fabricated metrics. Source files `src/opportunity-insights.mjs`, `src/app.mjs`, `tests/opportunity-insights.test.mjs`; code commits fbe86faf, 3c406bce, e12f1f87. CI for new branch not yet verified; not LIVE. Do not claim crawler/audit parity. Existing V1 audit must be reviewed before duplicating. Next: CI, authorized Coolify PostgreSQL/gateway and four production settings, migrations 0001–0005 approval, deployed SHA and real V1 A/B and Google evidence. Existing accounts and feeds untouched. — Taktak
 
 ## 2026-12-05 — Real tenant isolation verification requires central read-only JWTs
 

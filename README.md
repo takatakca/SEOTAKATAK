@@ -13,11 +13,11 @@
 - Per-process burst controls **plus** shared PostgreSQL 60-second quotas (120 reads/30 writes/8 imports per signed profile and tenant), with Retry-After; requires approved migration 0005
 - PostgreSQL schema, PostgREST service integration, Docker image and Node 22 tests
 
-**Not implemented or verified yet:** Live Google OAuth ingest, verified backlink crawling, AI answer citation measurement, automated publication, email campaigns, live production database or Coolify deployment. No traffic or search ranking outcome is guaranteed.
+The API supports bounded technical audits and a single-source HTTPS backlink check. Production connectivity, live Google authorization, persistence and tenant isolation still need verification. Scheduled crawling, historical tracking, AI answer citations and automatic publication are outside the current release. No ranking outcome is guaranteed.
 
 ## API
 
-All routes under /v1 require a signed 60-second server-to-server token issued by TAKATAK V1 with issuer=takatak-v1, audience=seotakatak, sub=the authenticated TAKATAK profile ID, tenant_id=the selected and authorized workspace UUID, permissions=[seo:view,seo:manage,seo:import]. All writes require seo:manage.
+All routes under /v1 require a signed 60-second server-to-server token issued by TAKATAK V1 with issuer=takatak-v1, audience=seotakatak, sub=the authenticated TAKATAK profile ID, tenant_id=the selected and authorized workspace UUID, permissions=[seo:view,seo:manage,seo:import]. Regular writes require seo:manage. The import and Merchant routes require the dedicated seo:import scope.
 
 - GET /health (public liveness)
 - GET /ready (database and signing configuration readiness)
@@ -40,15 +40,35 @@ All routes under /v1 require a signed 60-second server-to-server token issued by
 - GET/POST /v1/sites/:siteId/briefs; POST {keyword,angle} (always begins as an unpublished draft)
 - PATCH /v1/sites/:siteId/briefs/:briefId/review {status:"approved"|"rejected",note} — a one-time server-attributed editorial decision, never a CMS publication; rejected reviews require a 10+ character reason
 
+## Reports for an owned site
+
+The following paths are relative to `/v1/sites/:siteId`. The server checks the signed workspace before reading site data.
+
+| Method and path | Permission | Evidence |
+| --- | --- | --- |
+| `GET /opportunity-insights` | `seo:view` | Weighted CTR from up to 200 stored Search Console rows ordered by priority. Up to 20 suggestions with position 4–20, at least 100 impressions and CTR below the sample average. No CTR when there are no valid impressions. |
+| `POST /audit/technical` | `seo:manage` and DNS proof | One observed page, with optional AI crawler policies, script dependence, HTML size and structured data types. |
+| `POST /audit/pages` | `seo:manage` and DNS proof | A current page sample and an optional comparison sample. Groups issues by severity and affected pages. |
+| `POST /backlinks/verify-observation` | `seo:manage` and DNS proof | Validates submitted source and target URLs, status, content type and links without fetching a page. |
+| `POST /backlinks/verify` | `seo:manage` and DNS proof | Checks one external HTTPS source for a link to the verified site in static HTML. Requires `sourceUrl` and `targetUrl`. |
+
+### Comparing pages
+
+Send `pages` and, optionally, `previousPages` as arrays of 1–25 observations each. The entire JSON body is limited to 64 KiB. Each observation includes an absolute HTTP(S) `url`, an integer `status`, strings `title`, `description`, `canonical`, `robots`, non-negative integer counts `h1Count`, `imagesWithoutAlt` and a boolean `viewport`. Use empty strings for absent tags. Optional fields are `requiresJavaScript`, `htmlBytes`, `structuredDataTypes`, `aiCrawlerRules` and up to 50 `internalLinks` per page. Supply only links within the verified domain. Resolve relative links against the document base before submission if the page uses a different base URL. Omit private URLs and credentials.
+
+Use `report.pages` to look up the zero-based page references in `issues` and `links.brokenLinks`. A broken link requires a matching target observation with status 400–599. Fragments are ignored and query strings are retained. Missing targets are counted separately. Only required single-page checks are compared across samples. Content checks require a 200 in both samples. A missing URL is listed in `comparison.notResampled`. The server neither fetches nor persists these audit samples.
+
+Backlink verification makes a separate network request only on the independent verification route. It evaluates a maximum of 512 KiB per response and follows up to three validated HTTPS redirects. The scan excludes inert markup and does not run JavaScript. A match at check time establishes neither editorial endorsement nor ranking impact.
+
 ## Install & deploy
 
 Requires Node 22. Run npm run check. No third-party NPM packages required.
 
-1. Review and apply `sql/0001_seo_core.sql` followed by `sql/0002_domain_verification.sql`, `sql/0003_brief_editorial_review.sql`, `sql/0004_site_deletion_receipts.sql` and `sql/0005_shared_rate_limits.sql`, in that order, to an explicitly authorized Supabase PostgreSQL project. This is a new schema: DO NOT change the TAKATAK V1 production DB without the database release coordinator approval.
+1. Review and apply `sql/0001_seo_core.sql` followed by `sql/0002_domain_verification.sql`, `sql/0003_brief_editorial_review.sql`, `sql/0004_site_deletion_receipts.sql` and `sql/0005_shared_rate_limits.sql`, in that order, on the approved existing Coolify PostgreSQL instance with a compatible PostgREST gateway. This is a new schema: DO NOT change the TAKATAK V1 production DB without the database release coordinator approval.
 2. Set all variables in .env.example as runtime secrets in Coolify, never at build time. The service role key must never be sent to a browser.
 3. Set identical SEOTAKATAK_SIGNING_KEY in TAKATAK V1 and the SEO service. Configure SEOTAKATAK_API_URL in TAKATAK V1, pointing to the internal HTTPS SEO API.
 4. Build using the repository Dockerfile. Check GET /health = 200, GET /ready = 200, and GET /v1/sites without a valid token = 401. Test real database reads/writes and cross-tenant access before production launch.
-5. Merge the separate V1 dashboard integration PR following V1's coordinator rules. Do not replace TAKATAK's existing /dashboard/seo audits or rankings pages.
+5. The V1 portfolio and deletion receipts have merged. The V1 coordinator must allow each additional reporting route and verify its permissions in the dashboard. Preserve the existing audit and ranking pages.
 
 ## Safety and scope
 
@@ -62,7 +82,7 @@ The Node service applies per-process authenticated request quotas: read 120/minu
 
 ## Isolated SQL migration verification
 
-`SEOTAKATAK CI` now starts a disposable PostgreSQL 16 container, bootstraps only its test-only Supabase `anon` and `authenticated` roles, runs migrations `0001`, `0002`, `0003` in order and asserts review consistency, composite tenant foreign keys and cascading deletion in a rollback transaction. Run `bash scripts/test-sql.sh` where Docker is available. **This never migrates production or connects to a paid database.** Real migrations still require owner approval, backups and release coordination.
+`SEOTAKATAK CI` now starts a disposable PostgreSQL 16 container, bootstraps only its test-only Supabase `anon` and `authenticated` roles, runs migrations `0001` through `0005` in order and asserts review consistency, composite tenant foreign keys and cascading deletion in a rollback transaction. Run `bash scripts/test-sql.sh` where Docker is available. **This never migrates production or connects to a paid database.** Real migrations still require owner approval, backups and release coordination.
 
 ## SEO data export integrity and role validation
 

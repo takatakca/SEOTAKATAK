@@ -1,3 +1,7 @@
+## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
+
+The [Ahrefs overview](https://ahrefs.com/academy/how-to-use-ahrefs/site-audit/overview) groups issues by severity and affected URLs. [Page Explorer](https://docs.ahrefs.com/en/api/reference/site-audit/get-page-explorer) distinguishes missing URLs from resolved issues. PR #5 adds grouped actions, duplicate titles and descriptions, in-sample link errors and comparison of two supplied samples. SEOTAKATAK still lacks scheduled crawling, persisted history and verified AI citation coverage. These samples do not establish parity or public availability.
+
 # Competitive gap — Ahrefs — 2026-12-06
 
 Baseline: main dcff0b04f177ec18b004eb9887909364784cc785, CI 47653572660 success. PR #4 documents the Coolify-only PostgreSQL release gate; it does not deploy a service. Drive living handoff reviewed; production and Google OAuth remain unverified.

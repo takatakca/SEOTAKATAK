@@ -1,8 +1,10 @@
+import { opportunityInsights } from './opportunity-insights.mjs';
 import { verifyBearer,hasScope } from './auth.mjs';
 import { DatabaseError } from './store.mjs';
 import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from './verification.mjs';
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
+import {auditPageSet} from './audit-page-set.mjs';
 import {auditOwnedPage} from './technical-audit.mjs';
 import {verifyBacklinkObservation,verifyBacklink,BacklinkVerificationError} from './backlink-verification.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -200,6 +202,16 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     return ok({verified:true,verifiedAt});
    }
 
+   if(parts.length===5&&parts[3]==='audit'&&parts[4]==='pages'&&method==='POST'){
+    if(!site.verified_at)return fail(409,'site_not_dns_verified');
+    try{
+     const report=auditPageSet(site.domain,json);
+     return ok({siteId,report:{...report,processedAt:new Date().toISOString()}});
+    }catch(error){
+     if(error instanceof TypeError)return fail(400,'invalid_audit_pages');
+     throw error;
+    }
+   }
    if(parts.length===5&&parts[3]==='audit'&&parts[4]==='technical'&&method==='POST'){
     if(!site.verified_at)return fail(409,'site_not_dns_verified');
     try{
@@ -267,6 +279,9 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
        note:'Bounded current database snapshot, not complete history or live provider measurements.'
       }
      }});
+    }
+    if(parts[3]==='opportunity-insights'){
+     return ok({siteId,insights:opportunityInsights(await store.listOpportunities(tenantId,siteId))});
     }
     if(parts[3]==='summary'){
      const [opportunities,prospects,briefs]=await Promise.all([

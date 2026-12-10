@@ -1,3 +1,9 @@
+## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
+
+- [x] Resolve the stale PR #5 code against db1dfb55 and rerun tenant tests locally.
+- [ ] Read PR CI and deployment logs, confirm host address, DNS and TLS, then verify the serving revision, readiness and anonymous denial.
+- [ ] Verify two authorized V1 workspaces and have the V1 coordinator connect reports, audits, backlink checks and trusted Merchant account bindings. Test actual Google reads with approved accounts only.
+
 ## 2026-12-09 18:50 EST — Claude (Opus 5.5)
 
 - [x] Réglages GitHub `production` présents ; Coolify a déployé 9a41e2b (déploiement 48369023911, commit exact vérifié par le script).
@@ -11,6 +17,10 @@
 - [ ] **PROPRIÉTAIRE :** créer/désigner l'application Coolify SEOTAKATAK + domaine HTTPS ; renseigner `SEOTAKATAK_COOLIFY_API_URL`, `SEOTAKATAK_COOLIFY_APP_UUID`, `SEOTAKATAK_HEALTH_URL` (variables) et `SEOTAKATAK_COOLIFY_API_TOKEN` (secret) dans l'environnement GitHub `production`.
 - [ ] **PROPRIÉTAIRE :** base PostgreSQL existante approuvée et migrations 0001→0005 autorisées.
 - [ ] **AGENT :** relancer le déploiement, vérifier SHA servi, /health, /ready, 401 anonyme, puis smoke A/B avec JWT V1 frais.
+
+## 2026-12-06 — MODE FINALISATION / Taktak
+
+Baseline main `dcff0b04f177ec18b004eb9887909364784cc785`, PR #4 merged, CI `47653572660` success. No push-event deployment run returned for that SHA; last documented deployment failed before Coolify. Browser access again failed: originating browser context required. Drive living handoff reviewed. No owner secrets, database migrations, purchases or external sends. Coolify PostgreSQL only; preserve V1 identity. Semrush public comparison (https://www.semrush.com/features/site-audit/): technical crawl, internal links, indexability, AI crawler and performance checks exceed verified SEO backend coverage. Independent incremental improvement: `GET /v1/sites/:siteId/opportunity-insights` computes weighted CTR and bounded low-CTR candidates from existing tenant-scoped stored Search Console rows; no network, no paid dependency, no fabricated metrics. Source files `src/opportunity-insights.mjs`, `src/app.mjs`, `tests/opportunity-insights.test.mjs`; code commits fbe86faf, 3c406bce, e12f1f87. CI for new branch not yet verified; not LIVE. Do not claim crawler/audit parity. Existing V1 audit must be reviewed before duplicating. Next: CI, authorized Coolify PostgreSQL/gateway and four production settings, migrations 0001–0005 approval, deployed SHA and real V1 A/B and Google evidence. Existing accounts and feeds untouched. — Taktak
 
 ## 2026-12-05 — Addendum GPT-6
 

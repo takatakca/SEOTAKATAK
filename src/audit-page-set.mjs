@@ -1,0 +1,115 @@
+import {auditOwnedPage} from './technical-audit.mjs';
+
+// No fetch or storage. The two samples must belong to the same verified site.
+// Page indexes keep the size of the grouped result independent of URL length.
+const severityOrder = ['error','warning','info'];
+const normalizeText = s => s.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerCase();
+
+function pageKey(value, domain, base) {
+ if (typeof value!=='string' || !value.trim() || value.length>2048) throw new TypeError('invalid URL');
+ const url = new URL(value,base);
+ url.hash='';
+ url.hostname=url.hostname.replace(/\.$/,'');
+ if (!['http:','https:'].includes(url.protocol) || url.username || url.password ||
+     !(url.hostname===domain || url.hostname.endsWith('.'+domain)) || url.href.length>2048)
+  throw new TypeError('invalid page reference');
+ return url.href;
+}
+
+function sample(domain, pages) {
+ if (!Array.isArray(pages) || !pages.length || pages.length>25) throw new TypeError('invalid page count');
+ const index = new Map();
+ for (const input of pages) {
+  const audit=auditOwnedPage(domain,input);
+  const url=pageKey(audit.pageUrl,domain);
+  if (index.has(url)) throw new TypeError('duplicate page');
+  // Do not diagnose missing content from an HTTP error or redirect body.
+  const findings=audit.findings.filter(f=>input.status===200 || ['http_status','https'].includes(f.id));
+  const hrefs=input.internalLinks;
+  if (hrefs!==undefined && (!Array.isArray(hrefs)||hrefs.length>50)) throw new TypeError('invalid links');
+  const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
+  index.set(url,{id:index.size,url,status:input.status,findings,links,input});
+ }
+ return index;
+}
+
+function duplicateFindings(index,field,id,severity,message) {
+ const groups=new Map();
+ for (const page of index.values()) {
+  if (page.status!==200) continue;
+  const key=normalizeText(page.input[field]);
+  if (!key) continue;
+  if (!groups.has(key)) groups.set(key,[]);
+  groups.get(key).push(page);
+ }
+ for (const group of groups.values()) {
+  if (group.length<2) continue;
+  for (const page of group) page.findings.push({id,severity,message,group:group[0].id});
+ }
+}
+
+// Compare only mandatory single-page checks. Excluding optional and cross-page
+// rules prevents omissions in the second sample from being labelled fixes.
+const coreIds = new Set(['https','http_status','title_missing','title_length','description_missing',
+ 'description_length','canonical_missing','canonical_external','canonical_invalid','noindex',
+ 'h1_missing','h1_multiple','image_alt','viewport_missing']);
+function compare(previous,current) {
+ const changes=[],notResampled=[],addedPages=[];
+ for (const [url,before] of previous) {
+  const after=current.get(url);
+  if (!after) {notResampled.push(url);continue;}
+  const measurable=id=>coreIds.has(id) && (id==='http_status'||id==='https'||
+    (before.status===200 && after.status===200));
+  const ids=p=>p.findings.map(f=>f.id).filter(measurable);
+  const a=ids(before),b=ids(after);
+  changes.push({page:after.id,contentComparable:before.status===200 && after.status===200,
+   appeared:b.filter(id=>!a.includes(id)),stillPresent:b.filter(id=>a.includes(id)),
+   noLongerObserved:a.filter(id=>!b.includes(id))});
+ }
+ for (const [url,page] of current) if (!previous.has(url)) addedPages.push(page.id);
+ return {scope:'required_single_page_checks',changes,notResampled,addedPages};
+}
+
+export function auditPageSet(domain,{pages,previousPages}={}) {
+ const current=sample(domain,pages);
+ const comparison=previousPages===undefined?null:compare(sample(domain,previousPages),current);
+ duplicateFindings(current,'title','duplicate_title','warning',
+  'Give distinct pages specific titles. Check canonical intent for equivalent pages.');
+ duplicateFindings(current,'description','duplicate_description','info',
+  'Describe what distinguishes each page in the sample.');
+ let checkedLinks=0,unsampledLinks=0,linkSources=0;
+ const brokenLinks=[],groups=new Map();
+ for (const page of current.values()) {
+  if (page.status===200 && page.input.internalLinks!==undefined) {
+   linkSources++;
+   let errors=0;
+   for (const url of page.links) {
+    const target=current.get(url);
+    if (!target) {unsampledLinks++;continue;}
+    checkedLinks++;
+    if (target.status>=400) {
+     brokenLinks.push({from:page.id,to:target.id,status:target.status});
+     errors++;
+    }
+   }
+   if (errors) page.findings.push({id:'internal_link_error',severity:'error',
+    message:'Review the reported 4xx or 5xx target. Restore the page or update its incoming link.'});
+  }
+  for (const finding of page.findings) {
+   const {id,severity,message,group}=finding;
+   // A crawler rule can have different evidence on different pages.
+   const key=JSON.stringify([id,group,message]);
+   if (!groups.has(key)) groups.set(key,{id,severity,message,pages:[]});
+   groups.get(key).pages.push(page.id);
+  }
+ }
+ const issues=[...groups.values()].sort((a,b)=>severityOrder.indexOf(a.severity)-severityOrder.indexOf(b.severity)
+  || b.pages.length-a.pages.length || a.id.localeCompare(b.id));
+ return {
+  version:1,source:'caller_supplied_observations',coverage:'bounded_page_samples',
+  independentlyFetched:false,siteDomain:domain,
+  pages:[...current.values()].map(({id,url,status})=>({id,url,status})),
+  issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
+  note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
+ };
+}

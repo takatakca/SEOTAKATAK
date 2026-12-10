@@ -323,3 +323,47 @@ test('deletion receipts are restricted to the managing workspace, without exposi
   }
  }finally{Date.now=old;}
 });
+
+test('page-set route enforces scope, site verification and ownership in both samples',async()=>{
+ const now=Date.now,own=store.ownedSite;
+ try{
+  Date.now=()=>1001000;
+  const path='/v1/sites/'+siteId+'/audit/pages';
+  const page={url:'https://takatak.ca/',status:200,title:'Accueil',description:'Accueil',
+   canonical:'/',robots:'',h1Count:1,imagesWithoutAlt:0,viewport:true};
+  const body={pages:[page]};
+  assert.equal((await req('POST',path,body,null)).code,401);
+  assert.equal((await req('POST',path,body,jwt(A,['seo:view']))).code,403);
+  assert.equal((await req('POST',path,body,jwt(B))).code,404);
+  assert.equal((await req('POST',path,body)).code,409);
+  store.ownedSite=async(t,id)=>t===A&&id===siteId?{...site,verified_at:'2026-12-09T00:00:00Z'}:null;
+  const r=await req('POST',path,body);
+  assert.equal(r.code,200);
+  assert.deepEqual(r.result.report.issues,[]);
+  assert.equal(r.result.report.source,'caller_supplied_observations');
+  const bad=await req('POST',path,{...body,previousPages:[{...page,url:'https://wrong.example/'}]});
+  assert.equal(bad.code,400);
+  assert.equal(bad.result.error,'invalid_audit_pages');
+ }finally{store.ownedSite=own;Date.now=now;}
+});
+
+test('opportunity insight requires a signed read and cannot access another workspace',async()=>{
+ const now=Date.now,list=store.listOpportunities;
+ try{
+  Date.now=()=>1001000;
+  const path='/v1/sites/'+siteId+'/opportunity-insights';
+  let calls=0;
+  store.listOpportunities=async(t,id)=>{
+   calls++;assert.deepEqual([t,id],[A,siteId]);
+   return [{keyword:'real query',impressions:60,clicks:3,position:2,source:'search_console'}];
+  };
+  assert.equal((await req('GET',path,null,null)).code,401);
+  assert.equal((await req('GET',path,null,jwt(A,['seo:import']))).code,403);
+  assert.equal((await req('GET',path,null,jwt(B,['seo:view']))).code,404);
+  assert.equal(calls,0);
+  const r=await req('GET',path,null,jwt(A,['seo:view']));
+  assert.equal(r.code,200);
+  assert.equal(r.result.insights.weightedCtr,0.05);
+  assert.equal(calls,1);
+ }finally{store.listOpportunities=list;Date.now=now;}
+});

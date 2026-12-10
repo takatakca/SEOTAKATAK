@@ -1,3 +1,11 @@
+## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
+
+Base [db1dfb55](https://github.com/takatakca/SEOTAKATAK/commit/db1dfb5527cf7b542e20415a9209052ced15b524) passed [CI](https://github.com/takatakca/SEOTAKATAK/actions/runs/48659930403). [Previous deployment](https://github.com/takatakca/SEOTAKATAK/actions/runs/48660003436) for 055bf440 timed out while queued. [Deployment for db1dfb55](https://github.com/takatakca/SEOTAKATAK/actions/runs/48660018742) was still in progress at 17:42 EST. Chrome returned DNS_PROBE_FINISHED_NXDOMAIN for the public health endpoint.
+
+PR #5 now integrates the original opportunity report with current main, a bounded page comparison and stricter external link checks. Files changed include src/app.mjs, src/opportunity-insights.mjs, src/audit-page-set.mjs, src/backlink-verification.mjs, the corresponding tests, package.json, README, the handoff documents and WORKLOG. Local Node 24 ran 103 tests successfully. Check PR CI for Node 22, isolated PostgreSQL and Docker.
+
+Next, inspect the active Coolify queue, verify the actual public address of the application host and resolve the DNS entry with the zone owner. Validate the exact deployed revision and all three HTTPS checks, then run the read-only two-workspace V1 test. The V1 coordinator still needs to expose the report routes. No real OAuth or Merchant access was tested.
+
 ## 2026-12-09 18:50 EST — Santé Coolify vérifiée, domaine seo.takatak.ca à poser · Claude (Opus 5.5)
 
 - **HEAD :** `main = 9a41e2b` (« Add offline technical SEO audit engine »). CI `48368941930` SUCCESS.
@@ -32,6 +40,10 @@ Après DNS : relire le déploiement, confirmer /health, /ready, 401 et le certif
 - **Gestes propriétaire (Matt), dans l'ordre :** (1) créer ou désigner l'application SEOTAKATAK dans Coolify (vps1 ou vps2) avec un domaine HTTPS ; (2) GitHub → SEOTAKATAK → Settings → Environments → production : variables `SEOTAKATAK_COOLIFY_API_URL`, `SEOTAKATAK_COOLIFY_APP_UUID`, `SEOTAKATAK_HEALTH_URL`, secret `SEOTAKATAK_COOLIFY_API_TOKEN` (jeton Coolify à portée minimale) ; (3) base PostgreSQL existante non facturable approuvée + migrations 0001→0005 autorisées ; (4) relancer « Re-run jobs » du dernier déploiement.
 - **Prochaine action agent :** après ces gestes, relire le déploiement, confirmer le SHA servi, `/health=200`, `/ready=200`, `/v1/sites` anonyme = 401 ; puis `npm run smoke:live-tenants` avec deux JWT `seo:view` V1 frais.
 - Aucun secret lu ou écrit, aucune migration, aucune mutation Merchant. — Claude
+
+## 2026-12-06 — MODE FINALISATION / Taktak
+
+Baseline main `dcff0b04f177ec18b004eb9887909364784cc785`, PR #4 merged, CI `47653572660` success. No push-event deployment run returned for that SHA; last documented deployment failed before Coolify. Browser access again failed: originating browser context required. Drive living handoff reviewed. No owner secrets, database migrations, purchases or external sends. Coolify PostgreSQL only; preserve V1 identity. Semrush public comparison (https://www.semrush.com/features/site-audit/): technical crawl, internal links, indexability, AI crawler and performance checks exceed verified SEO backend coverage. Independent incremental improvement: `GET /v1/sites/:siteId/opportunity-insights` computes weighted CTR and bounded low-CTR candidates from existing tenant-scoped stored Search Console rows; no network, no paid dependency, no fabricated metrics. Source files `src/opportunity-insights.mjs`, `src/app.mjs`, `tests/opportunity-insights.test.mjs`; code commits fbe86faf, 3c406bce, e12f1f87. CI for new branch not yet verified; not LIVE. Do not claim crawler/audit parity. Existing V1 audit must be reviewed before duplicating. Next: CI, authorized Coolify PostgreSQL/gateway and four production settings, migrations 0001–0005 approval, deployed SHA and real V1 A/B and Google evidence. Existing accounts and feeds untouched. — Taktak
 
 ## 2026-12-05 21:58 EST — Reprise GPT-6 / Taktak : HEAD, CI et échec Coolify revalidés
 
