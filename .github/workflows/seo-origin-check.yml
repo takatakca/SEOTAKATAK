@@ -1,0 +1,42 @@
+name: Verify documented SEOTAKATAK origins
+on:
+  push:
+    branches: ['agent/seo-origin-check-20261210']
+permissions: {}
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify the public route before DNS changes
+        shell: bash
+        run: |
+          set -eu
+          host=seo.takatak.ca
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          verified=0
+          for addr in 209.145.49.63 31.220.96.134; do
+            for protocol in https http; do
+              port=443
+              if [[ "$protocol" == http ]]; then port=80; fi
+              echo "ORIGIN $addr $protocol"
+              : >"$work/body"
+              code=$(curl --silent --show-error --max-time 18 --connect-timeout 7 \
+                --resolve "$host:$port:$addr" --max-filesize 8192 --proto "=$protocol" \
+                -o "$work/body" --write-out '%{http_code}' "$protocol://$host/health") || {
+                  echo "NO_RESPONSE curl=$?"
+                  continue
+                }
+              echo "STATUS $code"
+              if [[ "$code" == 200 ]] && jq -es 'length==1 and .[0].ok==true and .[0].status=="ok" and .[0].service=="seotakatak"' "$work/body" >/dev/null 2>&1; then
+                echo "SERVICE_MATCH $addr $protocol"
+                if [[ "$protocol" == https ]]; then verified=$((verified+1)); fi
+              fi
+            done
+          done
+          echo "VERIFIED_HTTPS_MATCHES=$verified"
+          if [[ "$verified" -ne 1 ]]; then
+            echo "::error::No unique TLS-verified origin for this service. Check the destination host before changing DNS."
+            exit 1
+          fi
