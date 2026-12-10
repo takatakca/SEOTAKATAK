@@ -44,3 +44,26 @@ jobs:
           probe /health
           probe /ready
           probe /v1/sites
+
+          echo "=== INSECURE ROUTING DIAGNOSTIC ONLY ==="
+          probe_insecure() {
+            local path="$1"
+            local body err status
+            body=$(mktemp)
+            err=$(mktemp)
+            status=$(curl --insecure --silent --show-error --connect-timeout 8 --max-time 20 \
+              --resolve "$host:443:$ip" \
+              --output "$body" --write-out '%{http_code}' \
+              "https://$host$path" 2>"$err") || true
+            echo "INSECURE_PROBE $path HTTP=$status"
+            if [[ -s "$err" ]]; then
+              echo "INSECURE_CURL_ERROR=$(head -c 1024 "$err")"
+            fi
+            if [[ -s "$body" ]]; then
+              echo "INSECURE_BODY=$(head -c 4096 "$body")"
+            fi
+            rm -f "$body" "$err"
+          }
+          probe_insecure /health
+          probe_insecure /ready
+          probe_insecure /v1/sites
