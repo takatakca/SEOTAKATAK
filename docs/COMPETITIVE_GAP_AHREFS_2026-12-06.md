@@ -13,3 +13,13 @@ Official competitor sources: https://ahrefs.com/site-audit?LanguageId=1 and http
 Release acceptance: existing authorized Coolify PostgreSQL and compatible private gateway, verified SHA, health/readiness, genuine tenant A/B checks and Google provider evidence. No claim of competitive parity until capabilities are deployed and observed. No external messages, purchases, secret changes or DB mutations. This is a documented gap analysis only, not an implemented feature.
 
 — Taktak
+
+
+## Mise à jour d'implémentation — 2026-12-10
+
+Les deux premiers écarts sont désormais **livrés en code et couverts par CI**, mais pas encore certifiés LIVE.
+
+1. Audit technique : moteur hors-ligne + route tenant-scoped pour site DNS vérifié, contrôles URL/statut/title/description/canonical/robots/H1/alt/viewport, provenance explicite et aucune revendication de ranking.
+2. Backlinks : validation d'observation bornée + vérification indépendante HTTPS bornée avec résolution DNS/IP épinglée, blocage SSRF des réseaux privés/réservés, redirections revalidées, cible limitée au site vérifié et attributs rel capturés. L'existence du lien peut être vérifiée; le caractère « earned », la permanence et l'effet SEO ne sont jamais inférés.
+
+Baseline : `af5eabd8c69dc7e9c5b60d42f75b6cb6ebf55b30`, CI `48624751672` SUCCESS. L'acceptation production reste inchangée : DNS public, readiness PostgreSQL, vrais tenants V1 et OAuth Merchant doivent encore être vérifiés.

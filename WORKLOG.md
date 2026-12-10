@@ -68,3 +68,6 @@
 
 
 2026-12-08 14:46 EST | GPT-6 / Taktak | Workflow deployment guard corrected at 927e01f69131aa738510f6afd03bc5fde5f91f32: removed comparison to github.sha from workflow_run condition; checkout remains pinned to workflow_run.head_sha and deploy script enforces EXPECTED_COMMIT_SHA. CI 48145834679 SUCCESS. Deploy 48145922289 FAILURE before Coolify: all four production values still blank (COOLIFY_API_URL, COOLIFY_API_TOKEN, COOLIFY_APP_UUID, SEOTAKATAK_HEALTH_URL). No release, DB, migration, health/readiness, or live tenant verification. Drive living handoff updated. Owner configuration/approval remains blocking. No Resend/SMTP integration exists in this repo; no email send. — Taktak
+
+
+2026-12-10 14:10 EST | Chat / Taktak | af5eabd8c69dc7e9c5b60d42f75b6cb6ebf55b30 · CI 48624751672 SUCCESS | Audit technique tenant-scoped + validation d'observations backlink + vérification backlink indépendante HTTPS bornée/SSRF-hardened; tests tenant, scopes, site vérifié, IP privées et redirections | Aucun changement DB/Coolify/OAuth; LIVE encore soumis au DNS seo.takatak.ca, /ready, smoke A/B V1, migrations PostgreSQL et Merchant OAuth. Lecture Drive échoue par erreur interne du connecteur; synchronisation Drive à retenter. — Taktak
