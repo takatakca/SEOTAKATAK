@@ -37,6 +37,12 @@ jobs:
               server_id:(.server_id // null),
               destination_id:(.destination_id // null),
               destination_uuid:(.destination_uuid // null),
+              git_repository:(.git_repository // null),
+              git_branch:(.git_branch // null),
+              git_commit_sha:(.git_commit_sha // null),
+              is_auto_deploy_enabled:(.is_auto_deploy_enabled // null),
+              is_auto_cancel_queued_deployments_enabled:(.is_auto_cancel_queued_deployments_enabled // null),
+              include_source_commit_in_build:(.include_source_commit_in_build // null),
               destination:(if (.destination|type)=="object" then {
                 id:(.destination.id // null),
                 uuid:(.destination.uuid // null),
@@ -88,3 +94,45 @@ jobs:
               }' "$detail"
             fi
           done
+
+
+      - name: Read sanitized runtime keys and deployment history
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${COOLIFY_API_URL%/}"
+          envs=$(mktemp)
+          deployments=$(mktemp)
+          trap 'rm -f "$envs" "$deployments"' EXIT
+
+          env_code=$(curl --silent --show-error --max-time 30             --output "$envs" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/applications/$COOLIFY_APP_UUID/envs") || true
+          echo "ENVS_HTTP=$env_code"
+          if [[ "$env_code" =~ ^2[0-9][0-9]$ ]]; then
+            echo "REQUIRED_RUNTIME_KEYS="
+            jq '[.[]? | select(.key=="SEO_SUPABASE_URL" or .key=="SEO_SUPABASE_SERVICE_ROLE_KEY" or .key=="SEOTAKATAK_SIGNING_KEY" or .key=="NODE_ENV") | {
+              key:.key,is_runtime:(.is_runtime // null),is_buildtime:(.is_buildtime // null),
+              is_shared:(.is_shared // null),is_shown_once:(.is_shown_once // null)
+            }]' "$envs"
+          fi
+
+          deploy_code=$(curl --silent --show-error --max-time 30             --output "$deployments" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/deployments/applications/$COOLIFY_APP_UUID?skip=0&take=12") || true
+          echo "DEPLOYMENTS_HTTP=$deploy_code"
+          if [[ "$deploy_code" =~ ^2[0-9][0-9]$ ]]; then
+            echo "DEPLOYMENTS_SAFE_HISTORY="
+            jq '{
+              count:(.count // null),
+              deployments:[.deployments[]? | {
+                deployment_uuid:(.deployment_uuid // null),
+                commit:(.commit // null),
+                status:(.status // null),
+                is_webhook:(.is_webhook // null),
+                is_api:(.is_api // null),
+                is_mcp:(.is_mcp // null),
+                created_at:(.created_at // null),
+                updated_at:(.updated_at // null),
+                server_id:(.server_id // null),
+                server_name:(.server_name // null),
+                application_name:(.application_name // null)
+              }]
+            }' "$deployments"
+          fi
