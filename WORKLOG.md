@@ -71,3 +71,6 @@
 
 
 2026-12-10 14:10 EST | Chat / Taktak | af5eabd8c69dc7e9c5b60d42f75b6cb6ebf55b30 · CI 48624751672 SUCCESS | Audit technique tenant-scoped + validation d'observations backlink + vérification backlink indépendante HTTPS bornée/SSRF-hardened; tests tenant, scopes, site vérifié, IP privées et redirections | Aucun changement DB/Coolify/OAuth; LIVE encore soumis au DNS seo.takatak.ca, /ready, smoke A/B V1, migrations PostgreSQL et Merchant OAuth. Lecture Drive échoue par erreur interne du connecteur; synchronisation Drive à retenter. — Taktak
+
+
+2026-12-10 | Chat / Taktak | deploy 48625055669 for 7a77b05 = FAILURE after Coolify completion; exact SHA gate passed, public probes failed because seo.takatak.ca did not resolve on all 12 attempts. Current session also cannot resolve /health, /ready or /v1/sites. No client data/JWT used, no Coolify/DNS/PG mutation. Drive connector still internal-error on get_document_text/fetch/get_document. Handoff stored on branch agent/seotakatak-live-diagnosis-20261210 to avoid triggering another production deploy from main. — Taktak

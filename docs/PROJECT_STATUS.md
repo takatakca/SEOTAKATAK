@@ -181,3 +181,18 @@ The backend now uses both existing process-local rate controls and an atomic Pos
 - Prochaine étape après synchronisation Drive : vérifier le déploiement déclenché par ce SHA sans modifier Coolify, puis, après actions propriétaire, exécuter les contrôles LIVE. Une éventuelle persistance/historique des preuves backlink devra utiliser une migration PostgreSQL explicitement approuvée.
 
 — Taktak / Chat
+
+
+## 2026-12-10 — Résultat définitif du déploiement 48625055669 · Chat
+
+- Workflow GitHub `48625055669` pour le SHA exact `7a77b05b9fc1f9c2a6168b714402d1ad1b575b70` : **FAILURE**.
+- Le checkout du SHA exact a réussi. Le script de déploiement a passé la phase Coolify : il n'entre dans les sondes publiques qu'après un statut Coolify `finished|success` et après égalité stricte du commit déployé avec `EXPECTED_COMMIT_SHA`. Donc Coolify a terminé le déploiement du SHA attendu; l'échec GitHub est post-déploiement.
+- Cause vérifiée dans le job `149434629367` : après la fin Coolify, les 12 tentatives de sondes publiques ont toutes échoué sur `curl: (6) Could not resolve host: seo.takatak.ca`. Le workflow termine ensuite par `The production origin failed its health, database readiness or anonymous-access check.`
+- Contrôle externe supplémentaire depuis cette session : `https://seo.takatak.ca/health`, `/ready` et `/v1/sites` ne sont toujours pas résolvables. Aucun test LIVE des nouvelles routes audit/backlink n'a donc pu être exécuté sans contourner le DNS.
+- Aucune donnée client réelle utilisée. Aucun JWT V1 réel forgé ou demandé. L'isolation tenant reste prouvée par la CI `48624934853` / code testé, mais **pas encore certifiée LIVE** : le smoke A/B exige deux JWT V1 frais de tenants distincts conformément à `docs/DECISIONS.md`.
+- Le commit code livré reste `af5eabd8c69dc7e9c5b60d42f75b6cb6ebf55b30`; le HEAD documentaire déployé est `7a77b05...`. CI `48624934853` : SUCCESS.
+- Google Drive : nouvelle tentative de lecture via `get_document_text`, `fetch` et `get_document` sur le document de relève; les trois appels ont encore retourné une erreur interne du connecteur. Aucune synchronisation Drive n'est certifiée.
+- Aucune mutation Coolify, DNS ou PostgreSQL effectuée. Aucun redéploiement forcé. Pour respecter cette contrainte, cette relève GitHub est enregistrée sur la branche `agent/seotakatak-live-diagnosis-20261210` et n'est pas poussée sur `main`, car tout push sur `main` déclenche automatiquement la CI puis le workflow de déploiement.
+- Blocage propriétaire inchangé et désormais confirmé : résoudre `seo.takatak.ca` vers l'IP publique correcte de vps1, sans deviner entre les valeurs contradictoires historiques; ensuite seulement vérifier `/health=200`, `/ready=200`, `/v1/sites=401`, puis les routes audit/backlink et l'isolation LIVE avec identités de test autorisées ou deux JWT V1 réels distincts.
+
+— Taktak / Chat
