@@ -1,0 +1,46 @@
+name: SEOTAKATAK pre-DNS route probe
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe configured route by SNI without changing DNS
+        shell: bash
+        run: |
+          set -u
+          host=seo.takatak.ca
+          ip=209.145.49.63
+
+          echo "=== TLS DIRECT SNI ==="
+          tls=$(mktemp)
+          if timeout 15 openssl s_client -connect "$ip:443" -servername "$host" -showcerts </dev/null >"$tls" 2>&1; then
+            echo "TLS_TCP_HANDSHAKE=true"
+          else
+            echo "TLS_TCP_HANDSHAKE=false"
+          fi
+          awk '/BEGIN CERTIFICATE/{flag=1} flag{print} /END CERTIFICATE/{exit}' "$tls" |
+            openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || true
+          rm -f "$tls"
+
+          probe() {
+            local path="$1"
+            local body err status verify remote
+            body=$(mktemp)
+            err=$(mktemp)
+            status=$(curl --silent --show-error --connect-timeout 8 --max-time 20               --resolve "$host:443:$ip"               --output "$body" --write-out '%{http_code}'               "https://$host$path" 2>"$err") || true
+            echo "PROBE $path HTTP=$status"
+            if [[ -s "$err" ]]; then
+              echo "CURL_ERROR=$(head -c 1024 "$err")"
+            fi
+            if [[ -s "$body" ]]; then
+              echo "BODY=$(head -c 4096 "$body")"
+            fi
+            rm -f "$body" "$err"
+          }
+
+          probe /health
+          probe /ready
+          probe /v1/sites
