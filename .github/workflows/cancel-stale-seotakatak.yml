@@ -1,0 +1,56 @@
+name: SEOTAKATAK cancel stale queued deployment
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      COOLIFY_API_URL: ${{ vars.SEOTAKATAK_COOLIFY_API_URL }}
+      COOLIFY_API_TOKEN: ${{ secrets.SEOTAKATAK_COOLIFY_API_TOKEN }}
+      STALE_DEPLOYMENT_UUID: 0y0vmva9zfynqbfvoyf752hx
+    steps:
+      - name: Verify and cancel only the stale queued SEOTAKATAK deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${COOLIFY_API_URL:?missing COOLIFY_API_URL}"
+          : "${COOLIFY_API_TOKEN:?missing COOLIFY_API_TOKEN}"
+          base="${COOLIFY_API_URL%/}"
+          before=$(mktemp)
+          cancel=$(mktemp)
+          after=$(mktemp)
+          trap 'rm -f "$before" "$cancel" "$after"' EXIT
+
+          before_code=$(curl --silent --show-error --max-time 30             --output "$before" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/deployments/$STALE_DEPLOYMENT_UUID")
+          echo "BEFORE_HTTP=$before_code"
+          [[ "$before_code" == "200" ]]
+
+          status=$(jq -r '.status // empty' "$before")
+          app=$(jq -r '.application_name // empty' "$before")
+          server=$(jq -r '.server_name // empty' "$before")
+          is_api=$(jq -r '.is_api // false' "$before")
+          echo "BEFORE status=$status app=$app server=$server is_api=$is_api"
+
+          [[ "$app" == "seotakatak" ]]
+          [[ "$server" == "vps1" ]]
+          [[ "$is_api" == "true" ]]
+
+          if [[ "$status" != "queued" ]]; then
+            echo "NO_ACTION status=$status"
+            exit 0
+          fi
+
+          cancel_code=$(curl --silent --show-error --max-time 30             --output "$cancel" --write-out '%{http_code}'             -X POST -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/deployments/$STALE_DEPLOYMENT_UUID/cancel")
+          echo "CANCEL_HTTP=$cancel_code"
+          [[ "$cancel_code" == "200" ]]
+          jq '{message:(.message // null),deployment_uuid:(.deployment_uuid // null),status:(.status // null)}' "$cancel"
+
+          after_code=$(curl --silent --show-error --max-time 30             --output "$after" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/deployments/$STALE_DEPLOYMENT_UUID")
+          echo "AFTER_HTTP=$after_code"
+          [[ "$after_code" == "200" ]]
+          after_status=$(jq -r '.status // empty' "$after")
+          echo "AFTER status=$after_status"
+          [[ "$after_status" == cancelled* ]]
