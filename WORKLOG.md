@@ -1,3 +1,11 @@
+## 2026-12-10 17:42 EST — SEOTAKATAK · PR #5
+
+PR #5 reconciled locally with main db1dfb55. Verified 103 tests locally, including cross-workspace denials. No production result from these tests. Check the current deployment and DNS before retrying.
+
+2026-12-09 18:50 EST | Claude (Opus 5.5) | HEAD 9a41e2b | Coolify seotakatak Running/Healthy (vps1, port 3000, domaine https://seo.takatak.ca) ; déploiement 48369023911 : Coolify a terminé 9a41e2b, échec seulement car seo.takatak.ca ne résout pas (NXDOMAIN). /ready et 401 non vérifiés de l'extérieur. Réglage à poser : seo A <IP vps1>, IP à confirmer (31.220.96.134 vs 209.145.49.63). Aucun DNS ni réglage Coolify modifié. — Claude
+
+2026-12-08 16:15 EST | Claude (Opus 5.5) | HEAD d96481b | 4 déploiements échoués (48145717793, 48145922289, 48146090914, 48146092446) : même cause, 4 réglages GitHub `production` absents (COOLIFY_API_URL, COOLIFY_API_TOKEN, COOLIFY_APP_UUID, SEOTAKATAK_HEALTH_URL). « d96481b ×2 » = dac4828 + d96481b (affichage workflow_run). Aucun code modifié. Redéploiement/vérification live bloqués : réglages et Coolify réservés au propriétaire, jeton gh invalide, aucun domaine SEOTAKATAK. Notes GitHub + Drive mises à jour. — Claude
+
 ## 2026-12-06 — MODE FINALISATION / Taktak
 
 Baseline main `dcff0b04f177ec18b004eb9887909364784cc785`, PR #4 merged, CI `47653572660` success. No push-event deployment run returned for that SHA; last documented deployment failed before Coolify. Browser access again failed: originating browser context required. Drive living handoff reviewed. No owner secrets, database migrations, purchases or external sends. Coolify PostgreSQL only; preserve V1 identity. Semrush public comparison (https://www.semrush.com/features/site-audit/): technical crawl, internal links, indexability, AI crawler and performance checks exceed verified SEO backend coverage. Independent incremental improvement: `GET /v1/sites/:siteId/opportunity-insights` computes weighted CTR and bounded low-CTR candidates from existing tenant-scoped stored Search Console rows; no network, no paid dependency, no fabricated metrics. Source files `src/opportunity-insights.mjs`, `src/app.mjs`, `tests/opportunity-insights.test.mjs`; code commits fbe86faf, 3c406bce, e12f1f87. CI for new branch not yet verified; not LIVE. Do not claim crawler/audit parity. Existing V1 audit must be reviewed before duplicating. Next: CI, authorized Coolify PostgreSQL/gateway and four production settings, migrations 0001–0005 approval, deployed SHA and real V1 A/B and Google evidence. Existing accounts and feeds untouched. — Taktak
@@ -65,3 +73,9 @@ Baseline main `dcff0b04f177ec18b004eb9887909364784cc785`, PR #4 merged, CI `4765
 
 
 2026-10-15 | ChatGPT agent | main | initial backend built | Node 22 SEO service, JWT auth, portfolio, opportunities, outreach, briefs, Supabase schema, Docker and CI | integrate V1 via PR, configure approved DB/Coolify and run end-to-end production checks
+
+
+2026-12-08 14:46 EST | GPT-6 / Taktak | Workflow deployment guard corrected at 927e01f69131aa738510f6afd03bc5fde5f91f32: removed comparison to github.sha from workflow_run condition; checkout remains pinned to workflow_run.head_sha and deploy script enforces EXPECTED_COMMIT_SHA. CI 48145834679 SUCCESS. Deploy 48145922289 FAILURE before Coolify: all four production values still blank (COOLIFY_API_URL, COOLIFY_API_TOKEN, COOLIFY_APP_UUID, SEOTAKATAK_HEALTH_URL). No release, DB, migration, health/readiness, or live tenant verification. Drive living handoff updated. Owner configuration/approval remains blocking. No Resend/SMTP integration exists in this repo; no email send. — Taktak
+
+
+2026-12-10 14:10 EST | Chat / Taktak | af5eabd8c69dc7e9c5b60d42f75b6cb6ebf55b30 · CI 48624751672 SUCCESS | Audit technique tenant-scoped + validation d'observations backlink + vérification backlink indépendante HTTPS bornée/SSRF-hardened; tests tenant, scopes, site vérifié, IP privées et redirections | Aucun changement DB/Coolify/OAuth; LIVE encore soumis au DNS seo.takatak.ca, /ready, smoke A/B V1, migrations PostgreSQL et Merchant OAuth. Lecture Drive échoue par erreur interne du connecteur; synchronisation Drive à retenter. — Taktak

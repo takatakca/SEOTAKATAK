@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {auditPageSet} from '../src/audit-page-set.mjs';
+
+const domain='example.com';
+const page=(path,extra={})=>({url:'https://example.com/'+path,status:200,title:'Page '+path,
+ description:'Specific description '+path,canonical:'/'+path,robots:'index',h1Count:1,
+ imagesWithoutAlt:0,viewport:true,...extra});
+const report=(pages,previousPages)=>auditPageSet(domain,{pages,previousPages});
+
+test('groups duplicates, sorts by severity and count, and uses a distinct page index for each affected URL',()=>{
+ const r=report([page('1',{title:' Café   jeudi ',description:'A'}),page('2',{title:'cafe\u0301 Jeudi',description:'a'}),
+  page('3',{title:'Different',viewport:false}),page('4',{status:404,title:'',h1Count:0})]);
+ assert.deepEqual(r.issues.map(i=>[i.id,i.pages]),[
+  ['http_status',[3]],['duplicate_title',[0,1]],['viewport_missing',[2]],['duplicate_description',[0,1]]]);
+ assert.equal(r.independentlyFetched,false);
+ assert.equal(r.comparison,null);
+ assert.ok(!JSON.stringify(r).includes('Café'));
+});
+
+test('a link is checked only against a supplied target, with per-source deduplication and no fragment',()=>{
+ const r=report([page('a',{internalLinks:['/b','/b#fragment','/other','/c?x=1']}),
+  page('b',{status:503}),page('c?x=1')]);
+ assert.deepEqual(r.links,{linkSources:1,checkedLinks:2,unsampledLinks:1,brokenLinks:[{from:0,to:1,status:503}]});
+ assert.deepEqual(r.issues.find(f=>f.id==='internal_link_error').pages,[0]);
+});
+
+test('an omitted URL, missing optional evidence or failed fetch never counts as a repaired page',()=>{
+ const r=report([page('a',{viewport:false}),page('b',{status:500}),page('added')],
+  [page('a#top',{title:'',requiresJavaScript:true}),page('b',{title:''}),page('gone',{title:''})]);
+ assert.deepEqual(r.comparison.notResampled,['https://example.com/gone']);
+ assert.deepEqual(r.comparison.addedPages,[2]);
+ assert.deepEqual(r.comparison.changes,[
+  {page:0,contentComparable:true,appeared:['viewport_missing'],stillPresent:[],noLongerObserved:['title_missing']},
+  {page:1,contentComparable:false,appeared:['http_status'],stillPresent:[],noLongerObserved:[]}]);
+});
+
+test('rejects duplicate pages, excessive samples, credentials and unrelated observations in either sample',()=>{
+ const bad=page('x',{url:'https://example.com.other.test/'});
+ const large=Array.from({length:26},(_,i)=>page(String(i)));
+ for(const pages of [null,[],large,[bad],[page('a'),page('a#other')],[page('a',{internalLinks:['//other.test/']})],
+  [page('a',{internalLinks:['https://user:password@sub.example.com/']})],
+  [page('a',{internalLinks:new Array(51).fill('/b')})],[page('a',{internalLinks:['javascript:void(0)']})]]){
+  assert.throws(()=>report(pages),TypeError);
+  assert.throws(()=>report([page('ok')],pages),TypeError);
+ }
+});
+
+test('observations for separate groups or different crawler policies retain their affected URLs',()=>{
+ const r=report(['a','a','b','b'].map((title,i)=>page(i,{title,
+  aiCrawlerRules:{[i<2?'GPTBot':'ClaudeBot']:'disallow'}})));
+ for(const id of ['duplicate_title','ai_crawler_blocked'])
+  assert.deepEqual(r.issues.filter(x=>x.id===id).map(x=>x.pages),[[0,1],[2,3]]);
+});
