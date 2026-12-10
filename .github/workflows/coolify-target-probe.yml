@@ -22,9 +22,10 @@ jobs:
           base="${COOLIFY_API_URL%/}"
           app=$(mktemp)
           servers=$(mktemp)
-          trap 'rm -f "$app" "$servers"' EXIT
+          detail=$(mktemp)
+          trap 'rm -f "$app" "$servers" "$detail"' EXIT
 
-          app_code=$(curl --silent --show-error --max-time 20             --output "$app" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/applications/$COOLIFY_APP_UUID") || true
+          app_code=$(curl --silent --show-error --retry 2 --retry-delay 2 --retry-all-errors --max-time 60             --output "$app" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/applications/$COOLIFY_APP_UUID") || true
           echo "APP_HTTP=$app_code"
           if [[ "$app_code" =~ ^2[0-9][0-9]$ ]]; then
             echo "APP_SAFE_METADATA="
@@ -45,15 +46,45 @@ jobs:
                   id:(.destination.server.id // null),
                   uuid:(.destination.server.uuid // null),
                   name:(.destination.server.name // null),
-                  ip:(.destination.server.ip // null)
+                  ip:(.destination.server.ip // null),
+                  public_ipv4:(.destination.server.public_ipv4 // null),
+                  public_ipv6:(.destination.server.public_ipv6 // null)
                 } else null end)
               } else null end)
             }' "$app"
           fi
 
-          server_code=$(curl --silent --show-error --max-time 20             --output "$servers" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/servers") || true
+          server_code=$(curl --silent --show-error --max-time 30             --output "$servers" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/servers") || true
           echo "SERVERS_HTTP=$server_code"
           if [[ "$server_code" =~ ^2[0-9][0-9]$ ]]; then
             echo "SERVERS_SAFE_METADATA="
-            jq '[.[]? | {id:(.id // null),uuid:(.uuid // null),name:(.name // null),ip:(.ip // null),description:(.description // null)}]' "$servers"
+            jq '[.[]? | {
+              id:(.id // null),uuid:(.uuid // null),name:(.name // null),
+              ip:(.ip // null),public_ipv4:(.public_ipv4 // null),
+              public_ipv6:(.public_ipv6 // null),description:(.description // null),
+              settings:(if (.settings|type)=="object" then {
+                concurrent_builds:(.settings.concurrent_builds // null),
+                deployment_queue_limit:(.settings.deployment_queue_limit // null),
+                server_role:(.settings.server_role // null),
+                is_reachable:(.settings.is_reachable // null)
+              } else null end)
+            }]' "$servers"
           fi
+
+          for server_uuid in vciqinvdsxjknbwztsuosthj ohcfcjzr1bk4lluxnaxgcjfi; do
+            detail_code=$(curl --silent --show-error --max-time 30               --output "$detail" --write-out '%{http_code}'               -H "Authorization: Bearer $COOLIFY_API_TOKEN"               "$base/api/v1/servers/$server_uuid") || true
+            echo "SERVER_DETAIL_HTTP uuid=$server_uuid code=$detail_code"
+            if [[ "$detail_code" =~ ^2[0-9][0-9]$ ]]; then
+              jq '{
+                uuid:(.uuid // null),name:(.name // null),ip:(.ip // null),
+                public_ipv4:(.public_ipv4 // null),public_ipv6:(.public_ipv6 // null),
+                description:(.description // null),
+                settings:(if (.settings|type)=="object" then {
+                  concurrent_builds:(.settings.concurrent_builds // null),
+                  deployment_queue_limit:(.settings.deployment_queue_limit // null),
+                  server_role:(.settings.server_role // null),
+                  is_reachable:(.settings.is_reachable // null)
+                } else null end)
+              }' "$detail"
+            fi
+          done
