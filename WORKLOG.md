@@ -78,3 +78,5 @@
 2026-12-10 17:09+ EST | Chat / Taktak | main db1dfb55 · CI 48659930403 SUCCESS | Ahrefs AEO/AI Discoverability gap revalidated; bounded JS/HTML/structured-data/AI-crawler observations added with score=null; deploy 48660003436 running and 48660018742 pending at checkpoint | Public seo.takatak.ca still unresolved; no DNS/DB/OAuth/Coolify mutation; Drive bypassed by order. — Taktak
 
 2026-12-10 | Chat / Taktak | deploy 48660003436 for 055bf440 = FAILURE before public probes: Coolify stayed queued through 35 polls, repeated API timeouts + one 504. CI remains green; deploy 48660018742 for db1dfb55 still in progress. seo.takatak.ca still unresolved. No new deploy triggered. — Taktak
+
+2026-12-10 | Chat / Taktak | main 5f24ddbb after concurrent PR #5; official CI 48666336167 queued. Final deploy 48660018742 for db1dfb55 FAILURE before probes: Coolify stayed queued 35/35 with repeated status API timeouts. Draft PR #6 rebased on current main, head c1d9b125, CI 48666888205 queued; deploy-queue hardening only, not merged while DNS unresolved. Drive/Chrome bypassed. — Taktak
