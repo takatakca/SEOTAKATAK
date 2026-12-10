@@ -22,11 +22,39 @@ if [[ ! "$EXPECTED_COMMIT_SHA" =~ ^[a-fA-F0-9]{40}$ ]]; then
 fi
 COOLIFY_API_URL="${COOLIFY_API_URL%/}"
 SEOTAKATAK_HEALTH_URL="${SEOTAKATAK_HEALTH_URL%/}"
-payload=$(printf '{"uuid":"%s","force":false}' "$COOLIFY_APP_UUID")
-response=$(curl --fail --silent --show-error --max-time 25 \
-  -X POST "$COOLIFY_API_URL/api/v1/deploy" \
-  -H "Authorization: Bearer $COOLIFY_API_TOKEN" -H "Content-Type: application/json" \
-  --data "$payload")
+
+deploy_body=$(mktemp)
+probe_body=""
+trap 'rm -f "$deploy_body" "${probe_body:-}"' EXIT
+
+request_deployment() {
+  local payload=$1 status
+  status=$(curl --silent --show-error --max-time 25 \
+    --output "$deploy_body" --write-out '%{http_code}' \
+    -X POST "$COOLIFY_API_URL/api/v1/deploy" \
+    -H "Authorization: Bearer $COOLIFY_API_TOKEN" -H "Content-Type: application/json" \
+    --data "$payload") || return 1
+  printf '%s' "$status"
+}
+
+payload=$(printf '{"uuid":"%s","force":false,"cancel_previous":"queued"}' "$COOLIFY_APP_UUID")
+deploy_status=$(request_deployment "$payload") || {
+  echo "::error::Coolify deployment request failed at transport level."
+  exit 1
+}
+if [[ "$deploy_status" == "400" || "$deploy_status" == "422" ]]; then
+  echo "::warning::Coolify rejected queued-deployment cancellation; retrying with the legacy deploy payload."
+  payload=$(printf '{"uuid":"%s","force":false}' "$COOLIFY_APP_UUID")
+  deploy_status=$(request_deployment "$payload") || {
+    echo "::error::Coolify legacy deployment request failed at transport level."
+    exit 1
+  }
+fi
+if [[ ! "$deploy_status" =~ ^2[0-9][0-9]$ ]]; then
+  echo "::error::Coolify deployment request failed with HTTP $deploy_status."
+  exit 1
+fi
+response=$(cat "$deploy_body")
 deployment_uuid=$(printf '%s' "$response" | jq -er --arg resource "$COOLIFY_APP_UUID" \
   '[.deployments[]? | select(.resource_uuid == $resource) | .deployment_uuid] | first // empty') || {
   echo "::error::Coolify did not queue the requested app deployment."
@@ -36,8 +64,9 @@ if [[ ! "$deployment_uuid" =~ ^[a-zA-Z0-9_-]{8,100}$ ]]; then
   echo "::error::Unexpected deployment UUID."
   exit 1
 fi
+
 complete=false
-for attempt in $(seq 1 35); do
+for attempt in $(seq 1 60); do
   response=$(curl --fail --silent --show-error --max-time 25 \
     -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
     "$COOLIFY_API_URL/api/v1/deployments/$deployment_uuid") || {
@@ -56,7 +85,7 @@ for attempt in $(seq 1 35); do
       break
       ;;
     failed|error|cancelled|canceled) echo "::error::Deployment failed: $status";exit 1;;
-    *) echo "Awaiting Coolify deployment ($attempt/35): $status";sleep 12;;
+    *) echo "Awaiting Coolify deployment ($attempt/60): $status";sleep 12;;
   esac
 done
 if [[ "$complete" != true ]]; then
@@ -64,7 +93,6 @@ if [[ "$complete" != true ]]; then
   exit 1
 fi
 probe_body=$(mktemp)
-trap 'rm -f "$probe_body"' EXIT
 probe() {
   local path=$1 expected=$2 predicate=$3 status
   status=$(curl --silent --show-error --max-time 12 --max-filesize 8192 \
