@@ -201,3 +201,17 @@ After approved migrations 0001→0004, back up and review `sql/0005_shared_rate_
 - Blocage propriétaire inchangé et désormais confirmé : résoudre `seo.takatak.ca` vers l'IP publique correcte de vps1, sans deviner entre les valeurs contradictoires historiques; ensuite seulement vérifier `/health=200`, `/ready=200`, `/v1/sites=401`, puis les routes audit/backlink et l'isolation LIVE avec identités de test autorisées ou deux JWT V1 réels distincts.
 
 — Taktak / Chat
+
+
+## 2026-12-10 17:09+ EST — Reprise Matt : AEO concurrentiel intégré, CI verte, LIVE DNS toujours bloqué
+
+- `main` a avancé par deux commits non destructifs : `055bf440011487b820e6e58d4c863c4658f89934` (observations AI Discoverability bornées) puis `db1dfb5527cf7b542e20415a9209052ced15b524` (tests).
+- CI du HEAD `db1dfb55`, run `48659930403` : **SUCCESS**. Étapes explicitement vertes : `npm run check`, syntaxe shell, migrations + isolation PostgreSQL jetables, Docker build.
+- Benchmark Ahrefs revalidé : Site Audit annonce maintenant 180+ contrôles SEO/AEO et une catégorie AI Discoverability (accès bots IA, poids/lenteur, politiques robots incohérentes, dépendance JavaScript, structured data). SEOTAKATAK couvre désormais les observations sûres/autonomes correspondantes sans inventer de score : `aiDiscoverability.score=null`, provenance `caller_supplied_observations`, aucun crawl ou ranking prétendu.
+- Déploiements automatiques déclenchés par les deux commits : run `48660003436` en cours et `48660018742` en attente au dernier contrôle de ce checkpoint. Leur verdict final doit être relu avant toute conclusion LIVE.
+- Le dernier déploiement déjà terminé (`48625055669`, SHA `7a77b05`) avait bien franchi Coolify et la vérification de SHA, puis échoué sur les 12 sondes publiques avec `Could not resolve host: seo.takatak.ca`. Une résolution réseau directe de cette session échoue encore sur le même hôte.
+- Recoupement GitHub : une note TAKATAK V1 du 7 nov. nomme VPS1 = `209.145.49.63`, alors que d'autres dépôts historiques nomment `31.220.96.134` vps1. Aucun artefact propre à l'UUID SEOTAKATAK ne donne l'IP publique du serveur; conformément à la décision du 9 déc., aucun A record n'est deviné/modifié.
+- Google Drive est volontairement entièrement contourné sur ordre Matt; aucune reconnexion ni lecture/écriture Drive n'est tentée.
+- Aucun achat/paiement, aucune déconnexion, aucun secret, aucune migration réelle, aucune mutation DNS/Coolify/PostgreSQL/OAuth.
+
+— Taktak / Chat
