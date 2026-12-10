@@ -1,0 +1,53 @@
+name: SEOTAKATAK one-time exact-main deploy
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      COOLIFY_API_URL: ${{ vars.SEOTAKATAK_COOLIFY_API_URL }}
+      COOLIFY_API_TOKEN: ${{ secrets.SEOTAKATAK_COOLIFY_API_TOKEN }}
+      COOLIFY_APP_UUID: ${{ vars.SEOTAKATAK_COOLIFY_APP_UUID }}
+      SEOTAKATAK_HEALTH_URL: ${{ vars.SEOTAKATAK_HEALTH_URL }}
+      EXPECTED_COMMIT_SHA: be8728bf2048fa8c9559e64c13020e296aeb3876
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be8728bf2048fa8c9559e64c13020e296aeb3876
+          persist-credentials: false
+      - name: Refuse concurrent Coolify deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${COOLIFY_API_URL%/}"
+          history=$(mktemp)
+          trap 'rm -f "$history"' EXIT
+          code=$(curl --silent --show-error --max-time 30             --output "$history" --write-out '%{http_code}'             -H "Authorization: Bearer $COOLIFY_API_TOKEN"             "$base/api/v1/deployments/applications/$COOLIFY_APP_UUID?skip=0&take=25")
+          echo "HISTORY_HTTP=$code"
+          [[ "$code" == "200" ]]
+          active=$(jq '[.deployments[]? | select(
+            (.status=="queued") or
+            (.status=="in_progress") or
+            (.status=="running")
+          )] | length' "$history")
+          echo "ACTIVE_DEPLOYMENTS=$active"
+          if [[ "$active" != "0" ]]; then
+            jq '[.deployments[]? | select(
+              (.status=="queued") or
+              (.status=="in_progress") or
+              (.status=="running")
+            ) | {
+              deployment_uuid:(.deployment_uuid // null),
+              status:(.status // null),
+              commit:(.commit // null),
+              is_api:(.is_api // null),
+              is_webhook:(.is_webhook // null),
+              created_at:(.created_at // null)
+            }]' "$history"
+            exit 1
+          fi
+      - name: Deploy exact main through Coolify and run release gate
+        run: bash scripts/deploy-coolify.sh
