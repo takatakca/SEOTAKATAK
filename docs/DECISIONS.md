@@ -152,3 +152,14 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - Aucun achat/paiement, aucune déconnexion, aucun secret, aucune migration réelle, aucune mutation DNS/Coolify/PostgreSQL/OAuth.
 
 — Taktak / Chat
+
+
+## 2026-12-10 — Déploiement AEO 48660003436 : Coolify resté queued
+
+- Workflow `48660003436` pour le commit `055bf440011487b820e6e58d4c863c4658f89934` : **FAILURE** après checkout exact réussi.
+- Le script a bien appelé l'API Coolify avec l'UUID SEOTAKATAK existant, mais le déploiement est resté `queued` pendant les 35 contrôles. Plusieurs lectures API ont expiré après 25 s et une a retourné HTTP 504; aucune phase de probe `seo.takatak.ca` n'a été atteinte dans ce run.
+- Conclusion : ce run ne démontre pas une régression applicative; il démontre une saturation/indisponibilité de la file ou API Coolify pendant sa fenêtre de vérification. Le commit reste CI-vert.
+- Le workflow suivant `48660018742`, associé au HEAD testé `db1dfb5527cf7b542e20415a9209052ced15b524`, est encore `in_progress` au dernier contrôle; ne pas lancer de troisième déploiement concurrent.
+- En parallèle, `seo.takatak.ca` reste non résolu depuis cette session; `/health` et `/ready` échouent sur `curl: (6) Could not resolve host`.
+
+— Taktak / Chat
