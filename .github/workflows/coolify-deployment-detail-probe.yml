@@ -137,6 +137,17 @@ jobs:
           done
           echo "ZONE_NAMESERVERS:"
           dig +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+          echo "PARENT_CA_NAMESERVERS:"
+          parent_ns=$(dig +time=4 +tries=1 +short NS ca. | sort -u || true)
+          if [[ -z "$parent_ns" ]]; then
+            echo "PARENT_NS_DISCOVERY=unavailable"
+          else
+            while IFS= read -r parent; do
+              [[ -n "$parent" ]] || continue
+              echo "PARENT_AUTHORITY_SERVER=$parent"
+              dig @"$parent" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+            done <<< "$parent_ns"
+          fi
           nameservers=$(dig +time=4 +tries=1 +short NS "$zone" | sort -u || true)
           if [[ -z "$nameservers" ]]; then
             echo "AUTHORITATIVE_NS_DISCOVERY=unavailable"
