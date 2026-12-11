@@ -1,3 +1,15 @@
+## 2026-12-11 12:44 EST — Current continuation state
+
+- Main at start of recheck: d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 open/draft/unmerged at e535b4e7ea00076eca9a579815330f5357255bae.
+- CI #151 and public DNS/SNI probe #11 remain successful. Production run #142 remains failure; main deploy workflow #147 remains skipped. No production retry or manual rerun.
+- PR #13 workflow remains credential-free: no production environment, Coolify token, GitHub secrets, production variables or authenticated calls.
+- Latest public probe #11 remains negative for LIVE: parent .ca delegation is MochaHost latte/mocha, while the child apex NS records returned by both are MySecureCloudHost ns1–ns4. Both authorities return authoritative NXDOMAIN for seo.takatak.ca A/AAAA/CNAME; Google and Cloudflare also return NXDOMAIN.
+- Both candidate IPs present default Traefik certificates. In insecure diagnostic mode, 31.220.96.134 has health 200, readiness 503 and anonymous sites 401; 209.145.49.63 serves the Coolify default 503 page. Neither is verified as a trusted public LIVE route.
+- Local attempt could not resolve the hostname and could not connect directly to either candidate IP; this environment limitation is not authoritative public evidence.
+- Exact blockers: DNS owner aligns parent and child NS sets then creates seo record after vps1 IP confirmation; Coolify owner confirms server IP, live image, hostname route and trusted certificate; DB owner resolves readiness 503; V1 coordinator proves routes, tenant isolation and OAuth; repository admin enables required main branch protection.
+- Main currently unprotected; required checks disabled. Current integration cannot access branch-protection endpoint (403).
+- Drive remains DISABLED_BY_ADMIN / NOT_AVAILABLE; no tools exposed and no sync claimed. No email, purchase, infrastructure/database write, production rerun, secret access or personal-data approval/sharing. Gate remains NOT LIVE.
+
 ## Additional release-governance blocker
 
 - `main` currently reports `protected=false`; required status-check enforcement is off and no required contexts are configured.
