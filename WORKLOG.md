@@ -1,3 +1,6 @@
+## Repository governance observation
+- Rechecked default branch metadata: `main.protected=false`, status-check enforcement `off`, no required contexts. Protection endpoint returned 403 to this integration. Recorded repository-admin action: enable and verify a `main` ruleset/branch protection requiring CI checks; no governance setting changed.
+
 ## 2026-12-11 — Read-only continuation and recheck
 
 - Rechecked main, PR #12/#13, latest workflow runs, checks and public probe logs. Main at recheck start was `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 merged; PR #13 draft/open/unmerged.
