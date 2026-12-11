@@ -1,3 +1,8 @@
+## Additional release-governance blocker
+
+- `main` currently reports `protected=false`; required status-check enforcement is off and no required contexts are configured.
+- Repository admin must enable a suitable ruleset/branch protection and require the CI checks before release. The current integration received 403 on the protection endpoint, so no rule was changed.
+
 ## 2026-12-11 — Continued read-only state recheck
 
 - Main at recheck start: `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 merged; PR #13 remains draft/open/unmerged at `e535b4e7ea00076eca9a579815330f5357255bae`.
