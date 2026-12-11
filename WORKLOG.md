@@ -1,3 +1,14 @@
+## 2026-12-11 12:44 EST — Continued read-only recheck
+
+- Rechecked GitHub main, PR #12/#13, recent workflow runs and check-runs. Main at start d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 draft/open/unmerged.
+- CI #151 and public DNS/SNI probe #11 remain success. Deploy #142 remains failure; main deploy workflow #147 skipped. No production retry initiated.
+- Confirmed PR #13's workflow remains free of production environment, Coolify token, secrets, production variables and authenticated requests.
+- Latest public evidence #11 unchanged: parent delegation MochaHost latte/mocha; child apex NS returned by both = MySecureCloudHost ns1–ns4; both delegated authorities authoritative NXDOMAIN for seo A/AAAA/CNAME; recursive Google/Cloudflare also NXDOMAIN.
+- Both candidate IPs return default Traefik certificates. Diagnostic-only 31.220 results: health 200, ready 503, sites 401; 209.145 gives Coolify default 503 for all paths.
+- Local container check cannot resolve the hostname or connect to the candidate IPs. This local network failure is not a fresh authoritative public result.
+- Recorded owner next steps: DNS owner selects provider and aligns parent/child NS, then adds seo after vps1 IP confirmation; Coolify owner confirms server IP/image/routing/cert; DB owner resolves readiness; V1 coordinator completes required route/tenant/OAuth proof; repo admin enables main branch ruleset and required checks.
+- Google Drive rechecked DISABLED_BY_ADMIN / NOT_AVAILABLE; no tools exposed and no sync claimed. No email, purchase/payment, production rerun, DNS/Coolify/DB write, secrets inspected, or personal data approved/shared.
+
 ## Repository governance observation
 - Rechecked default branch metadata: `main.protected=false`, status-check enforcement `off`, no required contexts. Protection endpoint returned 403 to this integration. Recorded repository-admin action: enable and verify a `main` ruleset/branch protection requiring CI checks; no governance setting changed.
 
