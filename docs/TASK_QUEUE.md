@@ -1,3 +1,7 @@
+## 2026-12-11 12:46 EST — Drive sync restored
+
+Drive handoff read, appended and read back successfully; GitHub handoff commit 521154ce3356e9b9fbdd59332091747b590e405b records synchronization. Latest production #142 remains failed at public gate despite Coolify finished record; public probe #11 shows NXDOMAIN, parent/child NS mismatch, default TLS cert and readiness 503. Owner next: confirm vps1 IP, align DNS, trusted TLS, PostgreSQL readiness, V1 tenant/OAuth proof. No production mutation, email, reset, purchase, logout or merge. NOT LIVE.
+
 ## 2026-12-11 12:44 EST — Exact blocked owner actions
 
 ### DNS owner/operator — blocking public hostname
