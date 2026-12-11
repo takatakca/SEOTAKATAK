@@ -1,3 +1,14 @@
+## 2026-12-11 — Continued read-only recheck (after checkpoint bd96a09)
+
+- Re-read GitHub main, PR #12/#13, branch metadata, CI checks and recent workflow runs. Main was `bd96a09c1db7890ae7e2807f49358a44a11ae6ba` at recheck start; PR #12 remains merged; PR #13 remains open/draft/unmerged at `e535b4e7ea00076eca9a579815330f5357255bae`.
+- Latest verified PR checks are CI #151 `48832923640` SUCCESS and public DNS/SNI probe #11 `48832923642` SUCCESS. Latest production workflow remains #142 `48828743347` FAILURE; main workflow #147 `48832995189` is SKIPPED. No production deployment is running and no rerun was initiated.
+- PR #13's public-only workflow is still hardened: no `environment: production`, Coolify credential, repository secret, or production variable; only unauthenticated public DNS and HTTPS GET/SNI checks.
+- Public probe #11 remains the latest public evidence: parent .ca delegation `latte/mocha.ns.mochahost.com`; direct apex NS responses from both delegated servers are `ns1–ns4.mysecurecloudhost.com`; both delegated servers return AA NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME; Google and Cloudflare recursive resolvers also returned NXDOMAIN.
+- SNI proof #11: both candidate IPs still present `TRAEFIK DEFAULT CERT`; verified HTTPS for `seo.takatak.ca` fails. In insecure diagnostic mode `31.220.96.134` gives `/health=200`, `/ready=503`, `/v1/sites=401`; `209.145.49.63` serves Coolify default 503 on all three.
+- An independent local-container check in this session also failed to resolve `seo.takatak.ca`; HTTPS to the hostname returned curl HTTP 000. Direct external DNS/TLS requests from that container could not be completed because outbound name resolution/connections were unavailable there. This is a local execution limitation, not new authoritative evidence; PR probe #11 remains the authoritative public diagnostic record.
+- Exact outstanding owner actions are unchanged: DNS owner must reconcile parent and child NS sets (choose the intended DNS provider), then add the `seo` record only after the infrastructure owner confirms vps1's actual public IP. Coolify owner must confirm vps1 IP, vps2 role, live image SHA, hostname routing and trusted TLS. DB owner must resolve `/ready=503`. V1 coordinator must finish API-route, JWT tenant-isolation and Merchant OAuth proof.
+- Google Drive was rechecked: `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed; no Drive tools exposed. No sync claimed. No email, purchase, DNS/Coolify/DB mutation, production retry, credential inspection or personal-data approval/sharing.
+
 ## 2026-12-11 — Read-only continuation checkpoint after PR probe #11
 
 ### Repository and CI
