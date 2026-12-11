@@ -1,3 +1,23 @@
+## 2026-12-11 — Recheck status; external owner actions remain blocking
+
+### DNS owner
+- Choose the intended authoritative DNS service and make .ca parent delegation `latte/mocha.ns.mochahost.com` consistent with the active zone apex NS `ns1–ns4.mysecurecloudhost.com`. Preserve unrelated records.
+- Once infrastructure confirms the actual public IPv4 of app-assigned vps1, add `seo.takatak.ca` A to that verified address. Do not assume `31.220.96.134` is vps1.
+- Both delegated authorities currently give authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME.
+
+### Coolify/infrastructure owner
+- Confirm public IP of vps1 (`vciqinvdsxjknbwztsuosthj`), explain vps2 / `209.145.49.63`, confirm running image SHA and hostname route, and issue a trusted `seo.takatak.ca` certificate.
+- Wait for DNS and route/certificate inputs to be repaired before authorizing another production deployment.
+
+### Database owner / V1 coordinator
+- Resolve `/ready=503` on candidate `31.220.96.134`, and verify approved Postgres/PostgREST connectivity, schema, migrations and backup state.
+- Complete V1 bridge/permissions, `/opportunity-insights`, audit routes, backlink verification, JWT two-tenant isolation and Merchant OAuth mapping.
+
+### Latest verified checks
+- PR #13 head `e535b4e7ea00076eca9a579815330f5357255bae`; CI #151 and public DNS/SNI probe #11 passed. PR remains draft/open/unmerged and has no production credentials in its PR workflow.
+- Main at recheck start `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 merged; production #142 failure; latest main deploy workflow #147 skipped. Gate remains NOT LIVE.
+- Google Drive `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no sync. No email, purchase/payment, production retry, DNS/Coolify/DB mutation or personal-data approval/sharing.
+
 ## 2026-12-11 — Owner actions from latest public proof (#11)
 
 ### BLOCKED — DNS owner/operator
