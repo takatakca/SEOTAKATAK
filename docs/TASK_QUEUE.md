@@ -1,3 +1,7 @@
+### Repository administrator — branch governance
+- **Blocker:** GitHub reports `main.protected=false`, required status-check enforcement off, no required CI contexts.
+- **Next action:** repository administrator enables an appropriate `main` branch ruleset/branch protection, requires CI test checks, restricts direct/force pushes according to team policy, then re-reads and confirms the effective protection. Current integration receives 403 for the protection endpoint; no changes made here.
+
 ## 2026-12-11 — Recheck status; external owner actions remain blocking
 
 ### DNS owner
