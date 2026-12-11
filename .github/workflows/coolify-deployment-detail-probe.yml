@@ -96,3 +96,38 @@ jobs:
               done
             done
           done <<< "$nameservers"
+
+      - name: Probe public IP candidates by SNI without DNS changes (GET only)
+        shell: bash
+        run: |
+          set -u
+          host=seo.takatak.ca
+          for ip in 31.220.96.134 209.145.49.63; do
+            echo "PUBLIC_SNI_CANDIDATE_IP=$ip"
+            cert=$(mktemp)
+            body=$(mktemp)
+            err=$(mktemp)
+            if timeout 12 openssl s_client -connect "$ip:443" -servername "$host" -showcerts </dev/null >"$cert" 2>&1; then
+              echo "TLS_HANDSHAKE=true"
+            else
+              echo "TLS_HANDSHAKE=false"
+            fi
+            awk '/BEGIN CERTIFICATE/{flag=1} flag{print} /END CERTIFICATE/{exit}' "$cert" |
+              openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || true
+            for path in /health /ready /v1/sites; do
+              status=$(curl --silent --show-error --connect-timeout 5 --max-time 12 \
+                --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}' \
+                "https://$host$path" 2>"$err") || true
+              echo "VERIFIED_TLS $path HTTP=$status"
+              insecure=$(curl --insecure --silent --show-error --connect-timeout 5 --max-time 12 \
+                --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}' \
+                "https://$host$path" 2>"$err") || true
+              echo "INSECURE_DIAGNOSTIC $path HTTP=$insecure"
+              if grep -q "This site is not available at the moment" "$body"; then
+                echo "COOLIFY_DEFAULT_503_PAGE $path=true"
+              else
+                echo "COOLIFY_DEFAULT_503_PAGE $path=false"
+              fi
+            done
+            rm -f "$cert" "$body" "$err"
+          done
