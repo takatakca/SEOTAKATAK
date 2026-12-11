@@ -12,6 +12,7 @@ jobs:
       COOLIFY_API_URL: ${{ vars.SEOTAKATAK_COOLIFY_API_URL }}
       COOLIFY_API_TOKEN: ${{ secrets.SEOTAKATAK_COOLIFY_API_TOKEN }}
       DEPLOYMENT_UUID: xizq5iufichcf15jqrbvkqo6
+      COOLIFY_APP_UUID: ${{ vars.SEOTAKATAK_COOLIFY_APP_UUID }}
     steps:
       - name: Read sanitized exact deployment metadata (GET only)
         shell: bash
@@ -51,6 +52,41 @@ jobs:
             started_at:(.started_at // null),
             finished_at:(.finished_at // null)
           }' "$body"
+
+          history=$(mktemp)
+          active=$(mktemp)
+          trap 'rm -f "$body" "$history" "$active"' EXIT
+          history_code=$(curl --silent --show-error --max-time 30 \
+            --output "$history" --write-out '%{http_code}' \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
+            "$base/api/v1/deployments/applications/$COOLIFY_APP_UUID?skip=0&take=12") || true
+          echo "COOLIFY_APP_HISTORY_HTTP=$history_code"
+          if [[ "$history_code" =~ ^2[0-9][0-9]$ ]]; then
+            echo "COOLIFY_APP_HISTORY_SAFE="
+            jq '{count:(.count // null),deployments:[.deployments[]? | {
+              deployment_uuid:(.deployment_uuid // null),
+              commit:(.commit // null),
+              status:(.status // null),
+              server_name:(.server_name // null),
+              created_at:(.created_at // null),
+              updated_at:(.updated_at // null)
+            }]}' "$history"
+          fi
+          active_code=$(curl --silent --show-error --max-time 30 \
+            --output "$active" --write-out '%{http_code}' \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
+            "$base/api/v1/deployments") || true
+          echo "COOLIFY_GLOBAL_ACTIVE_HTTP=$active_code"
+          if [[ "$active_code" == "200" ]]; then
+            echo "COOLIFY_SEOTAKATAK_ACTIVE_SAFE="
+            jq '[.[]? | select(.application_name=="seotakatak") | {
+              deployment_uuid:(.deployment_uuid // null),
+              status:(.status // null),
+              commit:(.commit // null),
+              created_at:(.created_at // null),
+              updated_at:(.updated_at // null)
+            }]' "$active"
+          fi
 
       - name: Read public recursive and authoritative DNS answers (GET only)
         shell: bash
