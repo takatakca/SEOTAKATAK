@@ -88,8 +88,11 @@ jobs:
             echo "AUTHORITATIVE_SERVER=$ns"
             echo "AUTHORITATIVE_ZONE_SOA"
             dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" SOA || true
-            for type in A AAAA CNAME; do
-              echo "AUTHORITATIVE_$type"
-              dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
+            for name in "${names[@]}"; do
+              echo "AUTHORITATIVE_NAME=$name"
+              for type in A AAAA CNAME; do
+                echo "AUTHORITATIVE_$type"
+                dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$name" "$type" || true
+              done
             done
           done <<< "$nameservers"
