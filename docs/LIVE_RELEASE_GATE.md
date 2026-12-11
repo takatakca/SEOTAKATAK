@@ -1,3 +1,7 @@
+## Additional prerequisite — repository governance
+- `main` is currently unprotected (`protected=false`); required status-check enforcement is off and no required contexts are configured.
+- Repository administrator must configure and verify branch protection/rulesets with required CI checks before treating the release process as gated. The integration received 403 on the protection endpoint; no change was made.
+
 ## 2026-12-11 — Continued read-only LIVE gate recheck
 
 **Release gate: NOT LIVE.**
