@@ -1,3 +1,14 @@
+## 2026-12-11 12:44 EST — Deployment and origin recheck
+
+- Main at recheck start: d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 remains open/draft/unmerged.
+- Production workflow #142 48828743347 remains terminal FAILURE. Latest main deploy workflow #147 48832995189 remains SKIPPED. No deployment rerun or retry made.
+- PR #13 CI #151 48832923640 and public DNS/SNI probe #11 48832923642 remain successful. PR diagnostic workflow contains no production environment or secrets and makes only public DNS/HTTPS GET probes.
+- Public proof #11: parent .ca delegation latte/mocha.ns.mochahost.com; direct child apex NS on both delegated servers = ns1–ns4.mysecurecloudhost.com; authoritative A/AAAA/CNAME NXDOMAIN for seo hostname. Public recursive resolvers also NXDOMAIN.
+- TLS proof #11: both 31.220.96.134 and 209.145.49.63 present default Traefik certificates; normal verified HTTPS fails. Diagnostic-only results for first IP: health 200, ready 503, sites 401. Second IP: Coolify default 503 for all paths.
+- Local-container check could not resolve seo.takatak.ca or connect to either candidate IP. No new external proof from this local environment.
+- Owner blockers: DNS operator choose/align provider and add seo record after confirmed vps1 IP; Coolify operator verify actual server IP/image/domain/cert; DB operator fix readiness; V1 coordinator complete API/tenant/OAuth proof. Repository admin must enable branch protection and required CI checks.
+- Google Drive DISABLED_BY_ADMIN / NOT_AVAILABLE; no sync claimed. No email, purchase, DNS/Coolify/DB write, or production rerun.
+
 ## Repository governance prerequisite
 - `main` currently reports `protected=false` and no required status checks (enforcement off). Repository administrator must enable and verify branch protection/ruleset requiring CI before relying on status checks for production release control. Protection API access returned 403; no change was made.
 
