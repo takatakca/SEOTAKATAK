@@ -1,3 +1,13 @@
+## 2026-12-11 — Continued read-only state recheck
+
+- Main at recheck start: `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 merged; PR #13 remains draft/open/unmerged at `e535b4e7ea00076eca9a579815330f5357255bae`.
+- CI #151 (`48832923640`) and public probe #11 (`48832923642`) remain successful. Latest production deploy remains #142 (`48828743347`) failure; main workflow #147 (`48832995189`) skipped. No production workflow was manually rerun.
+- PR #13 remains credential-free for `pull_request`: no protected production environment, Coolify token, secrets or production variables.
+- Latest public evidence remains DNS NXDOMAIN and parent/child NS mismatch: .ca parent delegates to `latte/mocha.ns.mochahost.com`; both delegated authorities answer apex NS with `ns1–ns4.mysecurecloudhost.com`, and authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME. Google/Cloudflare also NXDOMAIN.
+- Both public candidate IPs continue to serve default Traefik certificates. Candidate `31.220.96.134` gives insecure-only health 200, readiness 503 and anonymous 401; candidate `209.145.49.63` gives Coolify default 503 on all three paths. No trusted public LIVE origin is proved.
+- Local container verification also could not resolve the hostname and could not complete outbound HTTPS probes; this does not supersede the successful public runner probe #11.
+- Gate remains **NOT LIVE**. Owner actions: align parent/child DNS NS; confirm vps1 public IP before adding seo record; correct Coolify routing and TLS; resolve DB readiness; finish V1 routes/tenant/OAuth proof. Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no sync claimed. No email, purchase, DNS/Coolify/DB write, production retry, or personal data sharing.
+
 ## 2026-12-11 — Verified recheck after public probe #11
 
 - `main`: `e2160c2200d6410bdade49d02626c3e781ede1da` (unchanged). PR #12 merged. PR #13 open/draft/unmerged, head `e535b4e7ea00076eca9a579815330f5357255bae`.
