@@ -1,3 +1,13 @@
+## 2026-12-11 12:44 EST — Continuation release and safety decisions
+
+- Keep release gate NOT LIVE. The latest public probe #11 proves authoritative NXDOMAIN for seo.takatak.ca, a parent/child NS mismatch, default Traefik certificates on both candidate IPs, and readiness 503 on the app candidate.
+- Do not merge PR #13 as a production release. It remains draft/open/unmerged; its pull-request workflow contains no production environment, Coolify credentials, GitHub secrets, production variables or authenticated calls.
+- Keep deploy #142 classified FAILURE; latest main deploy workflow #147 is SKIPPED. Do not retry production until DNS, hostname routing, trusted TLS and DB readiness are corrected and explicitly authorized.
+- Owner actions are recorded precisely in TASK_QUEUE: DNS owner selects the authority and aligns parent/child NS; infrastructure owner confirms vps1 IP/image/domain/cert; DB owner resolves readiness; V1 coordinator verifies routes, tenant isolation and Merchant OAuth; repo admin configures main branch protection.
+- Main is unprotected and no required status checks are enforced. Current integration gets HTTP 403 on branch-protection endpoint; repository admin action remains pending.
+- Local container could not resolve the hostname or connect to candidate IPs. Do not treat this local networking limitation as authoritative public evidence.
+- Google Drive is DISABLED_BY_ADMIN / NOT_AVAILABLE; do not claim a sync. No email, purchase, secret access, production rerun, DNS/Coolify/DB change or personal-data sharing.
+
 ## Branch protection decision
 - Do not describe `main` as protected. GitHub metadata currently reports `protected=false` and no required status checks. The repository administrator must configure and verify a `main` ruleset before relying on CI as an enforced merge/release gate. The current integration cannot read/write the protection endpoint (403); no change was made.
 
