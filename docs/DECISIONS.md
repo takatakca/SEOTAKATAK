@@ -1,3 +1,12 @@
+## 2026-12-11 — Safety and release decisions after PR probe #11
+
+- Keep release gate **NOT LIVE**: authoritative DNS NXDOMAIN for `seo.takatak.ca`, parent/child NS disagreement, invalid default Traefik certificate on both candidate IPs, and `/ready=503` on the application candidate.
+- Do not change DNS, Coolify, database, or infrastructure from this session. Exact ownership is required: DNS owner selects intended DNS provider and aligns parent/child NS; infrastructure owner confirms vps1 public IP and domain routing; DB owner diagnoses readiness.
+- Keep PR #13 draft/unmerged and diagnostic-only. Security decision: remove `environment: production`, Coolify token, and production variables from all `pull_request` workflows. New workflow performs only public DNS and HTTPS GET probes. Head `e535b4e7ea00076eca9a579815330f5357255bae`; CI #151 and probe #11 passed. Do not reintroduce protected credentials on PR events.
+- Do not interpret a successful diagnostic workflow or `/health=200` obtained with TLS verification disabled as production LIVE.
+- `main` remains `e2160c2200d6410bdade49d02626c3e781ede1da`; deployment #142 remains failure. Docs updates must include `[skip ci]` to avoid triggering production automation.
+- Drive remains unavailable (`DISABLED_BY_ADMIN / NOT_AVAILABLE`); no sync claimed. No email, payment, secret access, or personal-data approval/sharing.
+
 ## 2026-12-11 11:54 EST — deployment #142 terminal result and definitive parent DNS delegation
 
 ### Production deployment result (automatic workflow; no manual rerun)
