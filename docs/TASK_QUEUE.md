@@ -1,3 +1,24 @@
+## 2026-12-11 — Owner actions from latest public proof (#11)
+
+### BLOCKED — DNS owner/operator
+- Reconcile the actual delegation: .ca parent delegates to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`; direct NS answers on both delegated servers list child apex `ns1`, `ns2`, `ns3`, `ns4.mysecurecloudhost.com`.
+- Choose the intended DNS provider and align the registrar parent NS with the active zone's apex NS; preserve all unrelated records.
+- After infrastructure confirms vps1's actual public IPv4, add the intended `seo.takatak.ca` A record to that confirmed IP. Do not assume the apex IP is vps1.
+
+### BLOCKED — Coolify/infrastructure owner
+- Confirm actual public IP for app-assigned `vps1` (`vciqinvdsxjknbwztsuosthj`); explain `vps2` / `209.145.49.63`.
+- Confirm live image/container SHA and route mapping; issue valid hostname certificate for `seo.takatak.ca`.
+- Do not trigger a deploy until DNS, route, certificate and readiness inputs are repaired.
+
+### BLOCKED — DB owner and V1 coordinator
+- Investigate `/ready=503` on candidate `31.220.96.134`; verify Postgres/PostgREST, schema, migrations and backups through approved channels.
+- Verify V1 bridge/permissions, `/opportunity-insights`, audit endpoints, backlink verification routes, JWT two-tenant isolation, and Merchant OAuth mapping.
+
+### Verified state
+- PR #13 head `e535b4e7ea00076eca9a579815330f5357255bae` remains draft/open/unmerged. Credentialed production access was removed from its PR workflow; the public DNS/SNI probe and CI both pass (#11 / #151).
+- Main remains `e2160c2200d6410bdade49d02626c3e781ede1da`; deploy #142 failed; latest main workflow #146 skipped. Release gate remains **NOT LIVE**.
+- Drive remains unavailable (`DISABLED_BY_ADMIN / NOT_AVAILABLE`); no sync claimed. No email/purchase/production rerun or DNS/Coolify/DB change made.
+
 ## 2026-12-11 11:54 EST — deployment #142 terminal result and definitive parent DNS delegation
 
 ### Production deployment result (automatic workflow; no manual rerun)
