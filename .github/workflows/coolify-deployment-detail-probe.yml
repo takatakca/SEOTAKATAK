@@ -61,17 +61,17 @@ jobs:
           echo "DNS_LOCAL_RESOLVER:"
           for type in A AAAA CNAME; do
             echo "LOCAL_$type"
-            dig +time=4 +tries=1 +noall +answer "$host" "$type" || true
+            dig +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
           done
           for resolver in 8.8.8.8 1.1.1.1; do
             echo "PUBLIC_RESOLVER=$resolver"
             for type in A AAAA CNAME; do
               echo "PUBLIC_$type"
-              dig @"$resolver" +time=4 +tries=1 +noall +answer "$host" "$type" || true
+              dig @"$resolver" +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
             done
           done
           echo "ZONE_NAMESERVERS:"
-          dig +time=4 +tries=1 +noall +answer "$zone" NS || true
+          dig +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
           nameservers=$(dig +time=4 +tries=1 +short NS "$zone" | sort -u || true)
           if [[ -z "$nameservers" ]]; then
             echo "AUTHORITATIVE_NS_DISCOVERY=unavailable"
@@ -80,8 +80,10 @@ jobs:
           while IFS= read -r ns; do
             [[ -n "$ns" ]] || continue
             echo "AUTHORITATIVE_SERVER=$ns"
+            echo "AUTHORITATIVE_ZONE_SOA"
+            dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" SOA || true
             for type in A AAAA CNAME; do
               echo "AUTHORITATIVE_$type"
-              dig @"$ns" +norecurse +time=4 +tries=1 +noall +answer +authority "$host" "$type" || true
+              dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
             done
           done <<< "$nameservers"
