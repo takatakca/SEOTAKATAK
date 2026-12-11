@@ -1,3 +1,14 @@
+## 2026-12-11 — Continued deployment-state recheck
+
+- Main at start of recheck: `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 remains merged; PR #13 remains open/draft/unmerged at `e535b4e7ea00076eca9a579815330f5357255bae`.
+- Production run #142 `48828743347` remains terminal FAILURE; latest main deploy workflow #147 `48832995189` is SKIPPED. No manual production retry or rerun was performed.
+- PR #13 CI #151 `48832923640` and public DNS/SNI probe #11 `48832923642` passed. PR workflow contains no production environment binding, Coolify token, secrets or production variables.
+- Probe #11's direct authoritative DNS results: parent .ca delegation `latte/mocha.ns.mochahost.com`; both delegated servers return apex child NS `ns1–ns4.mysecurecloudhost.com`; both return authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME. Recursive Google/Cloudflare DNS also NXDOMAIN.
+- Probe #11's TLS/origin results: both `31.220.96.134` and `209.145.49.63` present `TRAEFIK DEFAULT CERT` and fail verified HTTPS. In insecure diagnostic mode, first IP reports health 200, ready 503, sites 401; second IP serves default Coolify 503.
+- Independent local-container attempt failed DNS resolution and could not connect outbound to either IP; no independent result established. Public workflow #11 remains the latest successful external diagnostic.
+- Blockers: DNS owner aligns delegation then creates seo record only after vps1 IP confirmed; Coolify owner confirms server IP/image/route and trusted TLS; DB owner resolves /ready; V1 coordinator verifies API, tenant and OAuth requirements.
+- Drive `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no sync. No email, purchase, DNS/Coolify/DB write, production rerun or personal data shared.
+
 ## 2026-12-11 — Deployment and public origin recheck
 
 - Production run #142: `48828743347`, job `150137033699`, checked out expected commit `894986754fcfd7fb3341bdf76768f70532e977f5`. Coolify deployment record `g7np0b9numeht3gzssntsdvz` was observed finished, but the workflow subsequently failed its origin health/readiness/anonymous-access gate. The log shows DNS-resolution retries for `seo.takatak.ca` followed by the gate failure. No retry initiated.
