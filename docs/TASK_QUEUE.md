@@ -1,3 +1,29 @@
+## 2026-12-11 12:44 EST — Exact blocked owner actions
+
+### DNS owner/operator — blocking public hostname
+1. Choose which DNS provider is intended to serve the authoritative zone.
+2. Make .ca parent delegation and child apex NS agree. Current parent delegation is latte.ns.mochahost.com + mocha.ns.mochahost.com; both servers answer apex NS with ns1–ns4.mysecurecloudhost.com.
+3. Preserve unrelated records. Only after infrastructure confirms vps1's actual public IPv4, publish seo.takatak.ca to that confirmed origin. Do not presume 31.220.96.134 is vps1.
+4. Re-run authoritative and recursive A/AAAA/CNAME checks and require non-NXDOMAIN answers.
+
+### Coolify/infrastructure owner — blocking trusted origin
+1. Confirm the public IPv4 for app-assigned vps1 (vciqinvdsxjknbwztsuosthj) and explain vps2 / 209.145.49.63.
+2. Confirm the deployed container/image SHA and that the hostname routes to the intended app.
+3. Issue a certificate trusted for seo.takatak.ca; verify normal TLS to health/readiness and anonymous routes after DNS is corrected.
+
+### Database owner / V1 coordinator
+- Resolve /ready=503 via approved Postgres/PostgREST, schema, migration and backup checks.
+- Complete V1 bridge/permissions, opportunity insights, technical/page audits, backlink verification, JWT two-tenant isolation and Merchant OAuth mapping.
+
+### Repository administrator
+- Blocker: GitHub reports main.protected=false, required status check enforcement off, no required contexts.
+- Next action: enable and verify a suitable main ruleset/branch protection requiring CI tests; current integration receives 403 for the protection endpoint, so no settings changed.
+
+### Latest verified state
+- Main at start of checkpoint d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 open/draft/unmerged. CI #151 and public probe #11 successful; deploy #142 failed; production workflow #147 skipped.
+- Public DNS/TLS still fails as described in the release gate. Local container could not resolve/connect; not treated as external proof.
+- Google Drive DISABLED_BY_ADMIN / NOT_AVAILABLE, no sync. No email, purchases, manual deploy retry, DNS/Coolify/DB mutation, or personal-data approval/sharing.
+
 ### Repository administrator — branch governance
 - **Blocker:** GitHub reports `main.protected=false`, required status-check enforcement off, no required CI contexts.
 - **Next action:** repository administrator enables an appropriate `main` branch ruleset/branch protection, requires CI test checks, restricts direct/force pushes according to team policy, then re-reads and confirms the effective protection. Current integration receives 403 for the protection endpoint; no changes made here.
