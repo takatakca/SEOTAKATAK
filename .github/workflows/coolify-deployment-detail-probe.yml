@@ -123,6 +123,12 @@ jobs:
                 --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}' \
                 "https://$host$path" 2>"$err") || true
               echo "INSECURE_DIAGNOSTIC $path HTTP=$insecure"
+              if jq -e 'type == "object"' "$body" >/dev/null 2>&1; then
+                echo "INSECURE_JSON_SAFE_FIELDS $path="
+                jq '{ok:(.ok // null),service:(.service // null),status:(.status // null),database:(.database // null),schema:(.schema // null)}' "$body"
+              else
+                echo "INSECURE_JSON_SAFE_FIELDS $path=not-json"
+              fi
               if grep -q "This site is not available at the moment" "$body"; then
                 echo "COOLIFY_DEFAULT_503_PAGE $path=true"
               else
