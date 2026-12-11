@@ -1,3 +1,9 @@
+## Repository governance blocker — main branch protection
+
+- Latest GitHub branch metadata reports `main.protected=false`, with required status-check enforcement `off` and no required contexts/checks.
+- The branch-protection endpoint returned HTTP 403 `Resource not accessible by integration`; no protection/ruleset write was attempted.
+- Repository administrator next action: enable an appropriate branch protection rule or ruleset for `main`, require the CI test/status checks used by PRs, prevent direct pushes/force pushes as appropriate, and verify the resulting rule via GitHub. Do this before treating CI success as an enforced release gate.
+
 ## 2026-12-11 — Continued read-only recheck (after checkpoint bd96a09)
 
 - Re-read GitHub main, PR #12/#13, branch metadata, CI checks and recent workflow runs. Main was `bd96a09c1db7890ae7e2807f49358a44a11ae6ba` at recheck start; PR #12 remains merged; PR #13 remains open/draft/unmerged at `e535b4e7ea00076eca9a579815330f5357255bae`.
