@@ -1,3 +1,26 @@
+## 2026-12-11 12:44 EST — Continuation recheck
+
+### GitHub state
+- Re-read main, branch metadata, PR #12/#13, recent runs and PR check-runs. Main at start of this checkpoint was d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 remains merged at 4bd243c605f2b8922ec3b60690adc6a25116d20f; PR #13 remains open/draft/unmerged at e535b4e7ea00076eca9a579815330f5357255bae.
+- CI #151 (48832923640) and public DNS/SNI probe #11 (48832923642) remain completed SUCCESS. Latest production deployment run #142 (48828743347) remains terminal FAILURE; main production workflow #147 (48832995189) remains SKIPPED. No production run is active and no retry/rerun was initiated.
+- PR #13 workflow was re-read and still contains no production environment, Coolify token, GitHub secrets, production variables, or authenticated requests. It is public DNS/TLS GET diagnostics only.
+
+### Latest public LIVE evidence (probe #11)
+- .ca parent delegation: latte.ns.mochahost.com, mocha.ns.mochahost.com.
+- Direct, non-recursive apex NS responses from both delegated servers: ns1.mysecurecloudhost.com, ns2.mysecurecloudhost.com, ns3.mysecurecloudhost.com, ns4.mysecurecloudhost.com. Parent/child delegation mismatch confirmed.
+- Both currently delegated authorities answer authoritative NXDOMAIN for seo.takatak.ca A, AAAA and CNAME; public recursive resolvers 8.8.8.8 and 1.1.1.1 also answer NXDOMAIN.
+- SNI probes of 31.220.96.134 and 209.145.49.63 still return CN=TRAEFIK DEFAULT CERT; verified HTTPS fails. In insecure diagnostic mode only: first candidate /health=200, /ready=503, /v1/sites=401; second candidate serves the Coolify default 503 for all three.
+- Local container recheck: seo.takatak.ca does not resolve; direct HTTPS connection attempts to both candidate IPs fail at TCP connect. This execution environment's network result is not authoritative public proof and does not supersede probe #11. The web fetch tool also could not open these origin routes.
+
+### Exact remaining owner/operator actions
+1. DNS owner: choose the intended DNS provider. Either update the registrar/.ca delegation to the intended active child-zone NS set, or deploy/replicate the intended zone on the currently delegated MochaHost servers; ensure parent delegation and child apex NS agree. Preserve unrelated records. After Coolify owner confirms the actual public IP of app-assigned vps1, publish seo.takatak.ca to that verified origin. Do not guess that 31.220.96.134 is vps1.
+2. Coolify/infrastructure owner: confirm public IPv4 for vps1 (vciqinvdsxjknbwztsuosthj), explain vps2 / 209.145.49.63, confirm running container/image SHA, bind the hostname and issue a trusted certificate for seo.takatak.ca.
+3. Database owner: diagnose /ready=503; verify Postgres/PostgREST connectivity, schema, migrations and backups via approved channels without sharing credentials.
+4. V1 coordinator: complete bridge/permission proof, /opportunity-insights, /audit/technical, /audit/pages, backlink verification routes, JWT two-tenant isolation and Merchant OAuth mapping.
+5. Repository administrator: main.protected=false; required-status-check enforcement is off and there are no required contexts. Enable and verify a suitable main ruleset/branch protection with required CI checks. The current integration's branch protection endpoint returns HTTP 403; no rule change made.
+
+Google Drive rechecked: DISABLED_BY_ADMIN / NOT_AVAILABLE, not installed; no Drive tools exposed. No sync claimed. No email sent; no purchase/payment; no DNS/Coolify/DB write; no production rerun; no secret values inspected; no personal data approved or shared. Release gate remains NOT LIVE.
+
 ## Repository governance blocker — main branch protection
 
 - Latest GitHub branch metadata reports `main.protected=false`, with required status-check enforcement `off` and no required contexts/checks.
