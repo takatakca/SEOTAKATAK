@@ -1,4 +1,4 @@
-name: SEOTAKATAK Coolify deployment detail and DNS probe
+name: SEOTAKATAK public DNS and SNI probe
 on:
   pull_request:
 permissions:
@@ -7,110 +7,7 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: production
-    env:
-      COOLIFY_API_URL: ${{ vars.SEOTAKATAK_COOLIFY_API_URL }}
-      COOLIFY_API_TOKEN: ${{ secrets.SEOTAKATAK_COOLIFY_API_TOKEN }}
-      DEPLOYMENT_UUID: xizq5iufichcf15jqrbvkqo6
-      COOLIFY_APP_UUID: ${{ vars.SEOTAKATAK_COOLIFY_APP_UUID }}
     steps:
-      - name: Read sanitized exact deployment metadata (GET only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          : "${COOLIFY_API_URL:?missing Coolify API URL}"
-          : "${COOLIFY_API_TOKEN:?missing Coolify token}"
-          : "${DEPLOYMENT_UUID:?missing deployment UUID}"
-          base="${COOLIFY_API_URL%/}"
-          body=$(mktemp)
-          trap 'rm -f "$body"' EXIT
-          code=$(curl --silent --show-error --max-time 30 \
-            --output "$body" --write-out '%{http_code}' \
-            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
-            "$base/api/v1/deployments/$DEPLOYMENT_UUID") || {
-              echo "COOLIFY_DEPLOYMENT_TRANSPORT=failed"
-              exit 1
-            }
-          echo "COOLIFY_DEPLOYMENT_HTTP=$code"
-          if [[ ! "$code" =~ ^2[0-9][0-9]$ ]]; then
-            echo "COOLIFY_DEPLOYMENT_READ=unavailable"
-            exit 1
-          fi
-          echo "COOLIFY_DEPLOYMENT_SAFE_METADATA="
-          jq '{
-            uuid:(.uuid // null),
-            deployment_uuid:(.deployment_uuid // null),
-            resource_uuid:(.resource_uuid // null),
-            commit:(.commit // null),
-            status:(.status // null),
-            application_name:(.application_name // null),
-            server_name:(.server_name // null),
-            server_id:(.server_id // null),
-            destination_id:(.destination_id // null),
-            created_at:(.created_at // null),
-            updated_at:(.updated_at // null),
-            started_at:(.started_at // null),
-            finished_at:(.finished_at // null)
-          }' "$body"
-
-          history=$(mktemp)
-          active=$(mktemp)
-          latest=$(mktemp)
-          trap 'rm -f "$body" "$history" "$active" "$latest"' EXIT
-          history_code=$(curl --silent --show-error --max-time 30 \
-            --output "$history" --write-out '%{http_code}' \
-            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
-            "$base/api/v1/deployments/applications/$COOLIFY_APP_UUID?skip=0&take=12") || true
-          echo "COOLIFY_APP_HISTORY_HTTP=$history_code"
-          if [[ "$history_code" =~ ^2[0-9][0-9]$ ]]; then
-            echo "COOLIFY_APP_HISTORY_SAFE="
-            jq '{count:(.count // null),deployments:[.deployments[]? | {
-              deployment_uuid:(.deployment_uuid // null),
-              commit:(.commit // null),
-              status:(.status // null),
-              server_name:(.server_name // null),
-              created_at:(.created_at // null),
-              updated_at:(.updated_at // null)
-            }]}' "$history"
-            latest_uuid=$(jq -r '.deployments[0].deployment_uuid // empty' "$history")
-            if [[ "$latest_uuid" =~ ^[a-zA-Z0-9_-]{8,100}$ ]]; then
-              latest_code=$(curl --silent --show-error --max-time 30 \
-                --output "$latest" --write-out '%{http_code}' \
-                -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
-                "$base/api/v1/deployments/$latest_uuid") || true
-              echo "COOLIFY_LATEST_DEPLOYMENT_HTTP=$latest_code"
-              if [[ "$latest_code" =~ ^2[0-9][0-9]$ ]]; then
-                echo "COOLIFY_LATEST_DEPLOYMENT_SAFE="
-                jq '{
-                  deployment_uuid:(.deployment_uuid // null),
-                  commit:(.commit // null),
-                  status:(.status // null),
-                  application_name:(.application_name // null),
-                  server_name:(.server_name // null),
-                  created_at:(.created_at // null),
-                  updated_at:(.updated_at // null),
-                  started_at:(.started_at // null),
-                  finished_at:(.finished_at // null)
-                }' "$latest"
-              fi
-            fi
-          fi
-          active_code=$(curl --silent --show-error --max-time 30 \
-            --output "$active" --write-out '%{http_code}' \
-            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
-            "$base/api/v1/deployments") || true
-          echo "COOLIFY_GLOBAL_ACTIVE_HTTP=$active_code"
-          if [[ "$active_code" == "200" ]]; then
-            echo "COOLIFY_SEOTAKATAK_ACTIVE_SAFE="
-            jq '[.[]? | select(.application_name=="seotakatak") | {
-              deployment_uuid:(.deployment_uuid // null),
-              status:(.status // null),
-              commit:(.commit // null),
-              created_at:(.created_at // null),
-              updated_at:(.updated_at // null)
-            }]' "$active"
-          fi
-
       - name: Read public recursive and authoritative DNS answers (GET only)
         shell: bash
         run: |
