@@ -1,3 +1,13 @@
+## 2026-12-11 — Deployment and public origin recheck
+
+- Production run #142: `48828743347`, job `150137033699`, checked out expected commit `894986754fcfd7fb3341bdf76768f70532e977f5`. Coolify deployment record `g7np0b9numeht3gzssntsdvz` was observed finished, but the workflow subsequently failed its origin health/readiness/anonymous-access gate. The log shows DNS-resolution retries for `seo.takatak.ca` followed by the gate failure. No retry initiated.
+- The latest main production workflow run #146 (`48832648619`) was skipped after a `[skip ci]` docs-only update. Main remains `e2160c2200d6410bdade49d02626c3e781ede1da`.
+- Latest public-only PR probe #11 (`48832923642`) completed success. It queried all four .ca parent servers and directly queried apex NS on both delegated authoritative servers. Parent delegation is `latte/mocha.ns.mochahost.com`; child apex NS RRset from both is `ns1–ns4.mysecurecloudhost.com`; SOA MNAME `ns1.mysecurecloudhost.com`, serial `2026121001`. Both delegated authorities answer authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME.
+- Public SNI diagnostics: `31.220.96.134` returns default Traefik certificate; with verification disabled only, GETs are health 200, ready 503, sites 401. `209.145.49.63` returns default Traefik certificate and Coolify default 503 pages for each path. Verified TLS to the requested hostname fails at both IPs.
+- PR #13 was hardened so its `pull_request` workflow does not use the production environment, Coolify token, or production variables; it only performs public DNS and HTTPS GET probes. PR #13 remains draft/open/unmerged; CI #151 passed.
+- Owner actions: reconcile DNS parent/child NS; confirm vps1's public IP before publishing `seo`; verify Coolify domain routing and trusted certificate; resolve DB readiness. No production config changes here.
+- Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no sync. No email, purchase, manual deploy rerun, DNS/Coolify/DB write, or secret inspection.
+
 ## 2026-12-11 11:54 EST — deployment #142 terminal result and definitive parent DNS delegation
 
 ### Production deployment result (automatic workflow; no manual rerun)
