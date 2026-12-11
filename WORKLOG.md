@@ -1,3 +1,14 @@
+## 2026-12-11 — Read-only continuation and recheck
+
+- Rechecked main, PR #12/#13, latest workflow runs, checks and public probe logs. Main at recheck start was `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 merged; PR #13 draft/open/unmerged.
+- CI #151 `48832923640` and public DNS/SNI probe #11 `48832923642` are successful. Latest production deploy #142 `48828743347` remains failure; latest main workflow #147 `48832995189` skipped.
+- Reconfirmed PR #13's `pull_request` workflow has no production environment or Coolify credentials; it runs only public DNS and GET/TLS probes.
+- Public proof #11 remains: parent .ca delegation to MochaHost latte/mocha; both delegated authorities' child apex NS = MySecureCloudHost ns1–ns4; authoritative NXDOMAIN for seo A/AAAA/CNAME on both; Google/Cloudflare recursive resolvers NXDOMAIN.
+- TLS proof #11: Traefik default certificate on both candidate IPs; verified TLS fails; 31.220 candidate diagnostic health 200/ready 503/sites 401; 209.145 candidate diagnostic Coolify 503 on all.
+- Tried independent local DNS and HTTPS checks; this container could not resolve external hostnames or connect to the candidate IPs. This is only a local network limitation, not a new public proof.
+- Exact next owner actions: DNS owner reconcile parent/child NS and create seo record only after verified vps1 IP; Coolify operator confirm vps1 IP, vps2 role, live image SHA, route and trusted certificate; DB owner resolve /ready; V1 coordinator finish route/tenant/OAuth checks.
+- Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, no tools exposed and no sync claimed. No email, purchase, DNS/Coolify/DB writes, production rerun, secret inspection or personal-data sharing.
+
 ## 2026-12-11 — Continuation actions and verification (public probe #11)
 
 - Re-read `main`, PR #12/#13, workflow runs, check-runs and job logs. Main SHA remains `e2160c2200d6410bdade49d02626c3e781ede1da`; PR #12 merged; PR #13 remains draft/open/unmerged.
