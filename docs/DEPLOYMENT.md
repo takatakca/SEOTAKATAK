@@ -1,3 +1,6 @@
+## Repository governance prerequisite
+- `main` currently reports `protected=false` and no required status checks (enforcement off). Repository administrator must enable and verify branch protection/ruleset requiring CI before relying on status checks for production release control. Protection API access returned 403; no change was made.
+
 ## 2026-12-11 — Continued deployment-state recheck
 
 - Main at start of recheck: `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`; PR #12 remains merged; PR #13 remains open/draft/unmerged at `e535b4e7ea00076eca9a579815330f5357255bae`.
