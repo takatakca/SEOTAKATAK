@@ -1,3 +1,6 @@
+## Branch protection decision
+- Do not describe `main` as protected. GitHub metadata currently reports `protected=false` and no required status checks. The repository administrator must configure and verify a `main` ruleset before relying on CI as an enforced merge/release gate. The current integration cannot read/write the protection endpoint (403); no change was made.
+
 ## 2026-12-11 — Continued safety and release decision checkpoint
 
 - Keep release gate **NOT LIVE**. Latest public probe #11 shows NXDOMAIN on authoritative DNS, parent/child NS disagreement, untrusted Traefik default certificates on both candidate IPs, and DB readiness 503 on the app candidate.
