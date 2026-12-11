@@ -1,3 +1,31 @@
+## 2026-12-11 — Read-only continuation checkpoint after PR probe #11
+
+### Repository and CI
+- `main` remains `e2160c2200d6410bdade49d02626c3e781ede1da`; no production-triggering main push was made in this continuation.
+- PR #12 is merged (merge commit `4bd243c605f2b8922ec3b60690adc6a25116d20f`).
+- PR #13 remains open/draft/unmerged; current head `e535b4e7ea00076eca9a579815330f5357255bae`. It has been security-hardened: the PR workflow no longer attaches `environment: production` or references Coolify secrets/production variables. It now runs only public DNS and SNI/HTTPS GET probes.
+- On PR #13 head, CI #151 and public DNS/SNI probe #11 both completed successfully. Probe workflow run `48832923642`, job `150151876615`; CI run `48832923640`, job `150151876849`.
+- The main production workflow run #142 `48828743347` remains terminal FAILURE. Latest main workflow-run #146 `48832648619` is SKIPPED after the docs-only `[skip ci]` commit. No production rerun was initiated.
+
+### Current authoritative DNS evidence (run #11, 2026-12-11 17:08 UTC)
+- All four .ca parent authority servers return the delegation NS set `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`.
+- Direct, non-recursive NS queries to both delegated authorities (`latte` and `mocha`) return the in-zone apex NS set `ns1.mysecurecloudhost.com`, `ns2.mysecurecloudhost.com`, `ns3.mysecurecloudhost.com`, `ns4.mysecurecloudhost.com`. This confirms a parent/child delegation mismatch. The SOA MNAME is also `ns1.mysecurecloudhost.com` (serial `2026121001`).
+- Both currently delegated authorities return authoritative NXDOMAIN for `seo.takatak.ca` A, AAAA and CNAME. Public resolvers 8.8.8.8 and 1.1.1.1 also returned NXDOMAIN.
+- Keep the release gate **NOT LIVE**. Do not modify DNS here.
+
+### Public origin/TLS evidence (run #11)
+- Candidate `31.220.96.134`: verified TLS to `seo.takatak.ca` fails (HTTP 000) because the server presents `CN=TRAEFIK DEFAULT CERT` with a non-matching generated `.traefik.default` SAN. In explicitly insecure diagnostic mode only: `/health=200` (`ok=true`, service `seotakatak`), `/ready=503`, `/v1/sites=401`.
+- Candidate `209.145.49.63`: same default Traefik certificate and verified-TLS HTTP 000; insecure diagnostic GETs for `/health`, `/ready`, `/v1/sites` all return the Coolify default 503 page.
+- The earlier credentialed GET-only Coolify diagnostic (run #9, before the security hardening) reported deployment record `g7np0b9numeht3gzssntsdvz` as finished on exact SHA `894986754fcfd7fb3341bdf76768f70532e977f5`; do not reintroduce that credential into PR-triggered workflows.
+
+### Exact owner/operator blockers and next actions
+1. DNS owner: decide which DNS provider is authoritative, then make the registrar parent delegation and apex child NS RRset agree. Current parent = MochaHost `latte/mocha`; child = MySecureCloudHost `ns1–ns4`. Preserve unrelated records. After Coolify confirms vps1's actual public IP, publish `seo.takatak.ca` A to that confirmed address (or the intended verified target); do not guess that `31.220.96.134` is vps1.
+2. Coolify/infrastructure owner: confirm public IP and routing for app-assigned `vps1` (server UUID `vciqinvdsxjknbwztsuosthj`), explain the role of `vps2` / `209.145.49.63`, verify the live container/image commit, bind the correct hostname, and issue a trusted `seo.takatak.ca` certificate.
+3. Database owner: investigate `/ready=503` on the working app candidate; verify approved Postgres/PostgREST connectivity, schema, migrations and backups without sharing secrets.
+4. Product/API coordinator: V1 bridge/permissions, `/opportunity-insights`, `/audit/technical`, `/audit/pages`, `/backlinks/verify-observation`, `/backlinks/verify`, JWT two-tenant isolation and Merchant OAuth mapping remain unverified.
+
+Google Drive remains unavailable: previous connector state was `DISABLED_BY_ADMIN / NOT_AVAILABLE`, and no Google Drive tools are exposed in this session. No Drive sync is claimed. No email sent; no purchase/payment; no DNS/Coolify/DB mutation; no manual production rerun; no secret values inspected; no personal data approved or shared.
+
 ## 2026-12-11 11:54 EST — deployment #142 terminal result and definitive parent DNS delegation
 
 ### Production deployment result (automatic workflow; no manual rerun)
