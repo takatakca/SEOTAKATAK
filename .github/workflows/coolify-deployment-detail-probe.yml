@@ -55,7 +55,8 @@ jobs:
 
           history=$(mktemp)
           active=$(mktemp)
-          trap 'rm -f "$body" "$history" "$active"' EXIT
+          latest=$(mktemp)
+          trap 'rm -f "$body" "$history" "$active" "$latest"' EXIT
           history_code=$(curl --silent --show-error --max-time 30 \
             --output "$history" --write-out '%{http_code}' \
             -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
@@ -71,6 +72,28 @@ jobs:
               created_at:(.created_at // null),
               updated_at:(.updated_at // null)
             }]}' "$history"
+            latest_uuid=$(jq -r '.deployments[0].deployment_uuid // empty' "$history")
+            if [[ "$latest_uuid" =~ ^[a-zA-Z0-9_-]{8,100}$ ]]; then
+              latest_code=$(curl --silent --show-error --max-time 30 \
+                --output "$latest" --write-out '%{http_code}' \
+                -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
+                "$base/api/v1/deployments/$latest_uuid") || true
+              echo "COOLIFY_LATEST_DEPLOYMENT_HTTP=$latest_code"
+              if [[ "$latest_code" =~ ^2[0-9][0-9]$ ]]; then
+                echo "COOLIFY_LATEST_DEPLOYMENT_SAFE="
+                jq '{
+                  deployment_uuid:(.deployment_uuid // null),
+                  commit:(.commit // null),
+                  status:(.status // null),
+                  application_name:(.application_name // null),
+                  server_name:(.server_name // null),
+                  created_at:(.created_at // null),
+                  updated_at:(.updated_at // null),
+                  started_at:(.started_at // null),
+                  finished_at:(.finished_at // null)
+                }' "$latest"
+              fi
+            fi
           fi
           active_code=$(curl --silent --show-error --max-time 30 \
             --output "$active" --write-out '%{http_code}' \
