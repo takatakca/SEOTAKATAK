@@ -1,3 +1,21 @@
+## 2026-12-11 — Latest public LIVE proof (#11)
+
+**Gate: NOT LIVE.** Required trusted HTTPS origin and ready database are not established.
+
+| Gate item | Latest read-only evidence | Result |
+|---|---|---|
+| Authoritative DNS | Parent .ca delegation = `latte/mocha.ns.mochahost.com`; direct apex NS on both child authorities = `ns1–ns4.mysecurecloudhost.com` | FAIL — parent/child mismatch |
+| `seo.takatak.ca` records | Both delegated servers give AA NXDOMAIN for A/AAAA/CNAME; 8.8.8.8 and 1.1.1.1 also NXDOMAIN | FAIL |
+| TLS on `31.220.96.134` | `TRAEFIK DEFAULT CERT`; verified HTTPS HTTP 000 | FAIL |
+| Origin candidate `31.220.96.134` | Insecure diagnostic GET: `/health=200`, `/ready=503`, `/v1/sites=401` | FAIL — not trusted TLS; DB not ready |
+| Candidate `209.145.49.63` | `TRAEFIK DEFAULT CERT`; all three insecure paths serve Coolify default 503 | FAIL |
+| Production deployment | #142 `48828743347` terminal failure after Coolify polling; origin gate error | FAIL |
+| CI/diagnostic code | PR #13 head `e535b4e7ea00076eca9a579815330f5357255bae`; CI #151 and public probe #11 success | PASS for code/probe only, not LIVE |
+
+Owner handoff: DNS owner must align parent/child NS and create the `seo` record only after the infrastructure owner confirms the assigned vps1's actual public IP. Coolify operator must bind the hostname, verify deployed image SHA and issue trusted TLS. DB owner must resolve readiness 503. Product/API coordinator must finish V1 routes, tenant isolation and Merchant OAuth checks.
+
+PR #13 remains draft/open/unmerged; its PR workflow no longer has production environment/secrets. Main SHA remains `e2160c2200d6410bdade49d02626c3e781ede1da`. Google Drive still unavailable (`DISABLED_BY_ADMIN / NOT_AVAILABLE`); no sync claimed. No DNS/Coolify/DB write, manual deploy retry, email, payment or personal-data sharing.
+
 ## 2026-12-11 11:54 EST — deployment #142 terminal result and definitive parent DNS delegation
 
 ### Production deployment result (automatic workflow; no manual rerun)
