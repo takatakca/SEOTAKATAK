@@ -1,3 +1,23 @@
+## 2026-12-11 — Continued read-only LIVE gate recheck
+
+**Release gate: NOT LIVE.**
+
+| Gate | Current evidence | State |
+|---|---|---|
+| CI / diagnostic | PR #13 CI #151 and public DNS/SNI probe #11 succeeded | PASS for diagnostic only |
+| Production deploy | #142 failure; latest main workflow #147 skipped | FAIL |
+| Parent/child DNS | .ca parent = `latte/mocha.ns.mochahost.com`; delegated-zone apex NS = `ns1–ns4.mysecurecloudhost.com` | FAIL |
+| `seo.takatak.ca` | Authoritative A/AAAA/CNAME NXDOMAIN on both delegated servers; recursive 8.8.8.8/1.1.1.1 NXDOMAIN | FAIL |
+| Trusted TLS | Both candidate IPs return `TRAEFIK DEFAULT CERT`; verified HTTPS fails | FAIL |
+| Application readiness | Insecure-only `31.220.96.134`: health 200, ready 503, anonymous sites 401 | FAIL |
+| Alternate candidate | `209.145.49.63`: Coolify default 503 for all three tested routes | FAIL |
+
+PR #13 remains draft/open/unmerged and its public-only workflow uses no protected environment or credentials. Main at recheck start was `bd96a09c1db7890ae7e2807f49358a44a11ae6ba`. No production retry.
+
+Owner handoff: DNS owner aligns parent/child NS, then creates seo record only after vps1 public IP is confirmed; infrastructure owner confirms vps1/vps2 roles, image SHA, hostname route and trusted certificate; DB owner resolves readiness; V1 coordinator completes remaining routes, tenant-isolation and OAuth evidence.
+
+A local-container attempt could not independently resolve the domain or complete outbound HTTPS; this is not a replacement for the public GitHub runner probe #11. Google Drive is `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no sync claimed. No email, purchase, infrastructure or database write, production rerun, or personal data sharing.
+
 ## 2026-12-11 — Latest public LIVE proof (#11)
 
 **Gate: NOT LIVE.** Required trusted HTTPS origin and ready database are not established.
