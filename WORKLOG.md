@@ -1,3 +1,14 @@
+## 2026-12-11 — Continuation actions and verification (public probe #11)
+
+- Re-read `main`, PR #12/#13, workflow runs, check-runs and job logs. Main SHA remains `e2160c2200d6410bdade49d02626c3e781ede1da`; PR #12 merged; PR #13 remains draft/open/unmerged.
+- Improved PR #13 security: removed production environment binding and all Coolify credentials/production vars from its `pull_request` workflow. Updated PR title/body to describe public DNS/SNI checks only. Current PR head `e535b4e7ea00076eca9a579815330f5357255bae`.
+- Added direct apex NS lookups on both currently delegated authorities. Public probe #11 `48832923642` / job `150151876615` passed; CI #151 `48832923640` / job `150151876849` passed.
+- DNS #11 confirmed parent delegation `latte.ns.mochahost.com` + `mocha.ns.mochahost.com`, while direct child apex NS answers from both delegated authorities list `ns1–ns4.mysecurecloudhost.com`. Both delegated authorities answer AA NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME; 8.8.8.8/1.1.1.1 return NXDOMAIN.
+- TLS/origin #11: `31.220.96.134` certificate is `TRAEFIK DEFAULT CERT`; verified HTTPS HTTP 000. Insecure diagnostics: health 200, ready 503, sites 401. `209.145.49.63` also has default Traefik cert and returns Coolify default 503 for all three paths.
+- Production deploy #142 remains failure; latest main workflow #146 is skipped; no production retry performed. Gate remains **NOT LIVE**.
+- Exact handoff: DNS owner chooses provider and aligns parent/child NS, then writes `seo` record only after operator confirms vps1 public IP; Coolify operator confirms vps1 IP/domain route/image/certificate; DB owner resolves readiness; V1 coordinator closes routes, tenant isolation and OAuth.
+- Google Drive not available (`DISABLED_BY_ADMIN / NOT_AVAILABLE`; no Drive tools exposed); no sync claimed. No email, purchase/payment, DNS/Coolify/DB mutation, secret values read, or personal data approved/shared.
+
 ## 2026-12-11 11:54 EST — deployment #142 terminal result and definitive parent DNS delegation
 
 ### Production deployment result (automatic workflow; no manual rerun)
