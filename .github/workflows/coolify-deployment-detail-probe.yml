@@ -56,18 +56,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          host=seo.takatak.ca
           zone=takatak.ca
+          names=(seo.takatak.ca takatak.ca coolify.takatak.ca)
           echo "DNS_LOCAL_RESOLVER:"
-          for type in A AAAA CNAME; do
-            echo "LOCAL_$type"
-            dig +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
+          for name in "${names[@]}"; do
+            echo "LOCAL_NAME=$name"
+            for type in A AAAA CNAME; do
+              echo "LOCAL_$type"
+              dig +time=4 +tries=1 +comments +question +answer +authority "$name" "$type" || true
+            done
           done
           for resolver in 8.8.8.8 1.1.1.1; do
             echo "PUBLIC_RESOLVER=$resolver"
-            for type in A AAAA CNAME; do
-              echo "PUBLIC_$type"
-              dig @"$resolver" +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
+            for name in "${names[@]}"; do
+              echo "PUBLIC_NAME=$name"
+              for type in A AAAA CNAME; do
+                echo "PUBLIC_$type"
+                dig @"$resolver" +time=4 +tries=1 +comments +question +answer +authority "$name" "$type" || true
+              done
             done
           done
           echo "ZONE_NAMESERVERS:"
