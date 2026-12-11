@@ -1,3 +1,12 @@
+## 2026-12-11 — Continued safety and release decision checkpoint
+
+- Keep release gate **NOT LIVE**. Latest public probe #11 shows NXDOMAIN on authoritative DNS, parent/child NS disagreement, untrusted Traefik default certificates on both candidate IPs, and DB readiness 503 on the app candidate.
+- Keep PR #13 open/draft/unmerged and diagnostic-only. Its PR workflow remains free of production environment binding, Coolify credentials, secrets and production variables. CI #151 and public probe #11 passed; neither is proof of a production release.
+- Keep production deploy #142 classified as FAILURE. Latest main workflow #147 is SKIPPED; no manual rerun.
+- Exact next work belongs to owners: DNS operator reconciles parent and child nameservers and creates seo record only after confirmed vps1 IP; Coolify operator confirms vps1 IP, container/image SHA, route and trusted certificate; DB owner fixes readiness; V1 coordinator completes route/tenant/OAuth proof.
+- Independent local checks failed because the local execution container could not resolve public names or make outbound HTTPS connections; this is a tool-network limitation and does not alter the public-runner proof.
+- Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`; do not claim synchronization. No email, purchase, secret inspection, production retry, DNS/Coolify/DB changes, or personal-data sharing.
+
 ## 2026-12-11 — Safety and release decisions after PR probe #11
 
 - Keep release gate **NOT LIVE**: authoritative DNS NXDOMAIN for `seo.takatak.ca`, parent/child NS disagreement, invalid default Traefik certificate on both candidate IPs, and `/ready=503` on the application candidate.
