@@ -1,3 +1,28 @@
+## 2026-12-11 12:44 EST — Latest continuation gate review
+
+**Release gate: NOT LIVE.**
+
+| Gate | Read-only evidence | State |
+|---|---|---|
+| PR code / CI | PR #13 open/draft; CI #151 successful | PASS for code checks only |
+| Public diagnostic | Probe #11 successful | PASS as a diagnostic only |
+| Production deploy | #142 failed; main workflow #147 skipped | FAIL |
+| Parent/child DNS | Parent delegation = MochaHost latte/mocha; child apex NS = MySecureCloudHost ns1–ns4 | FAIL |
+| Host records | Both delegated authorities answer AA NXDOMAIN for seo A/AAAA/CNAME; 8.8.8.8 and 1.1.1.1 NXDOMAIN | FAIL |
+| Trusted TLS | Both candidate IPs serve TRAEFIK DEFAULT CERT; normal verified HTTPS fails | FAIL |
+| Application readiness | Candidate 31.220.96.134 diagnostic-only: health 200, ready 503, anonymous sites 401 | FAIL |
+| Alternate candidate | 209.145.49.63 returns Coolify default 503 for all tested paths | FAIL |
+| Repository governance | main.protected=false; no required status contexts | FAIL |
+
+### Exact owner next actions
+- DNS owner: select intended DNS authority; align the registrar parent delegation and child zone apex NS; preserve unrelated records; publish seo only after vps1 public IP is confirmed.
+- Coolify operator: confirm vps1/vps2 public IP roles, running image SHA, domain routing and trusted hostname certificate.
+- DB owner: investigate and resolve readiness 503.
+- V1 coordinator: prove required routes, JWT two-tenant separation and Merchant OAuth mapping.
+- Repository administrator: configure and verify required branch protection/status checks for main; current integration has 403 access to the protection endpoint.
+
+Latest local-container checks failed to resolve/connect externally and are not treated as authoritative public results. Google Drive remains DISABLED_BY_ADMIN / NOT_AVAILABLE; no sync claimed. No email, purchase, production rerun, infrastructure/database write, secret inspection or personal-data sharing.
+
 ## Additional prerequisite — repository governance
 - `main` is currently unprotected (`protected=false`); required status-check enforcement is off and no required contexts are configured.
 - Repository administrator must configure and verify branch protection/rulesets with required CI checks before treating the release process as gated. The integration received 403 on the protection endpoint; no change was made.
