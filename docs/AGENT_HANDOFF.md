@@ -1,3 +1,14 @@
+## 2026-12-12 14:30 EST — Read-only recheck since 9 Dec · Claude (Opus 5.5)
+
+- **Main:** `bc6cf8b` (docs only, `[skip ci]`). PR #13 and PR #14 still open/draft/unmerged (per their notes; not changed here).
+- **Deployment 48369023911 (9a41e2b, 9 Dec):** unchanged, terminal FAILURE, attempt 1. Coolify finished the exact SHA; only the public gate failed (`Could not resolve host: seo.takatak.ca`). Not rerun.
+- **Fresh public DNS (probe run 48832923642 attempt 2, job 150681909693, 2026-12-12 15:12 UTC):** `seo.takatak.ca` A/AAAA/CNAME = NXDOMAIN from the runner, 8.8.8.8, 1.1.1.1 and both delegated MochaHost authorities. Parent `.ca` delegation = `latte/mocha.ns.mochahost.com`; child apex NS = `ns1–ns4.mysecurecloudhost.com` (mismatch persists). SOA serial `2026121001`. `takatak.ca` A = 31.220.96.134.
+- **Origin/TLS (same run):** both candidate IPs present `CN=TRAEFIK DEFAULT CERT`; strict TLS = HTTP 000 on /health, /ready, /v1/sites. Diagnostic-only (insecure): 31.220.96.134 → 200 / **503** / 401; 209.145.49.63 → Coolify default 503 on all three. So DNS resolving is not enough: `/ready=503` (database readiness) is also open.
+- **Coolify (read-only, owner's Chrome):** app `seotakatak` on vps1 still **Running**. Latest Success = `8949867` (API). History since 9 Dec: Success 8949867, 515694e, 7a77b05, 3733562, 43d696a, b4bd1b1; two Cancelled (HEAD). No `[skip ci]` docs commit appears in the Coolify history.
+- **Owner answer (Matt) on vps1 IP or DNS since 9 Dec 17:40:** none found in GitHub notes, the Drive SEOTAKATAK handoff, `00 — JOURNAL — État en direct` or `2026-12-12.md`. Journals still list SEOTAKATAK as "NXDOMAIN, geste Matt".
+- **Not done (by instruction):** no DNS change, no deploy or rerun, no email or external send, no reset. /health, /ready and anonymous 401 were not verified on the public name because DNS still does not resolve.
+- **Unchanged owner actions:** confirm vps1 public IPv4 privately; align parent/child NS for takatak.ca on one DNS provider; add `seo A <confirmed IP>`; trusted TLS for seo.takatak.ca; fix `/ready=503` (PostgreSQL/PostgREST); then strict HTTPS 200/200/401, V1 tenant A/B and Google reads. Release NOT LIVE.
+
 ## 2026-12-11 12:46 EST — Drive synchronization restored
 
 Google Drive handoff was read, updated and read back successfully in Chat. The new entry reconciles production #142 failure, public probe #11, DNS delegation mismatch, TLS default certificates, readiness 503, PR #13 draft and main governance blocker. Earlier Drive unavailable notes are historical. No production mutation or rerun, email, reset, purchase, logout or merge. Next action remains owner-confirmed vps1 IP, DNS alignment, trusted TLS, PostgreSQL readiness and V1 tenant/OAuth verification. Release NOT LIVE.
