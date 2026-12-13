@@ -1,0 +1,108 @@
+name: SEOTAKATAK public DNS and SNI probe
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read public recursive and authoritative DNS answers (GET only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          zone=takatak.ca
+          names=(seo.takatak.ca takatak.ca coolify.takatak.ca)
+          echo "DNS_LOCAL_RESOLVER:"
+          for name in "${names[@]}"; do
+            echo "LOCAL_NAME=$name"
+            for type in A AAAA CNAME; do
+              echo "LOCAL_$type"
+              dig +time=4 +tries=1 +comments +question +answer +authority "$name" "$type" || true
+            done
+          done
+          for resolver in 8.8.8.8 1.1.1.1; do
+            echo "PUBLIC_RESOLVER=$resolver"
+            for name in "${names[@]}"; do
+              echo "PUBLIC_NAME=$name"
+              for type in A AAAA CNAME; do
+                echo "PUBLIC_$type"
+                dig @"$resolver" +time=4 +tries=1 +comments +question +answer +authority "$name" "$type" || true
+              done
+            done
+          done
+          echo "ZONE_NAMESERVERS:"
+          dig +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+          echo "PARENT_CA_NAMESERVERS:"
+          parent_ns=$(dig +time=4 +tries=1 +short NS ca. | sort -u || true)
+          if [[ -z "$parent_ns" ]]; then
+            echo "PARENT_NS_DISCOVERY=unavailable"
+          else
+            while IFS= read -r parent; do
+              [[ -n "$parent" ]] || continue
+              echo "PARENT_AUTHORITY_SERVER=$parent"
+              dig @"$parent" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+            done <<< "$parent_ns"
+          fi
+          nameservers=$(dig +time=4 +tries=1 +short NS "$zone" | sort -u || true)
+          if [[ -z "$nameservers" ]]; then
+            echo "AUTHORITATIVE_NS_DISCOVERY=unavailable"
+            exit 0
+          fi
+          while IFS= read -r ns; do
+            [[ -n "$ns" ]] || continue
+            echo "AUTHORITATIVE_SERVER=$ns"
+            echo "AUTHORITATIVE_ZONE_SOA"
+            dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" SOA || true
+            echo "AUTHORITATIVE_ZONE_NS"
+            dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+            for name in "${names[@]}"; do
+              echo "AUTHORITATIVE_NAME=$name"
+              for type in A AAAA CNAME; do
+                echo "AUTHORITATIVE_$type"
+                dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$name" "$type" || true
+              done
+            done
+          done <<< "$nameservers"
+
+      - name: Probe public IP candidates by SNI without DNS changes (GET only)
+        shell: bash
+        run: |
+          set -u
+          host=seo.takatak.ca
+          for ip in 31.220.96.134 209.145.49.63; do
+            echo "PUBLIC_SNI_CANDIDATE_IP=$ip"
+            cert=$(mktemp)
+            body=$(mktemp)
+            err=$(mktemp)
+            if timeout 12 openssl s_client -connect "$ip:443" -servername "$host" -showcerts </dev/null >"$cert" 2>&1; then
+              echo "TLS_HANDSHAKE=true"
+            else
+              echo "TLS_HANDSHAKE=false"
+            fi
+            awk '/BEGIN CERTIFICATE/{flag=1} flag{print} /END CERTIFICATE/{exit}' "$cert" |
+              openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || true
+            for path in /health /ready /v1/sites; do
+              status=$(curl --silent --show-error --connect-timeout 5 --max-time 12 \
+                --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}' \
+                "https://$host$path" 2>"$err") || true
+              echo "VERIFIED_TLS $path HTTP=$status"
+              insecure=$(curl --insecure --silent --show-error --connect-timeout 5 --max-time 12 \
+                --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}' \
+                "https://$host$path" 2>"$err") || true
+              echo "INSECURE_DIAGNOSTIC $path HTTP=$insecure"
+              if jq -e 'type == "object"' "$body" >/dev/null 2>&1; then
+                echo "INSECURE_JSON_SAFE_FIELDS $path="
+                jq '{ok:(.ok // null),service:(.service // null),status:(.status // null),database:(.database // null),schema:(.schema // null)}' "$body"
+              else
+                echo "INSECURE_JSON_SAFE_FIELDS $path=not-json"
+              fi
+              if grep -q "This site is not available at the moment" "$body"; then
+                echo "COOLIFY_DEFAULT_503_PAGE $path=true"
+              else
+                echo "COOLIFY_DEFAULT_503_PAGE $path=false"
+              fi
+            done
+            rm -f "$cert" "$body" "$err"
+          done
