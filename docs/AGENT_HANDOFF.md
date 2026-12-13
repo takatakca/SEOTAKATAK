@@ -1,3 +1,28 @@
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+Read the signed GitHub and Drive handoffs before continuing. Requested main 62cd1921195890aa6a043354e07a89620d213c77 (07:09:48 UTC, [skip ci]) updates only WORKLOG and this handoff. It is already in GitHub. No Actions run. The 75 commits since Coolify record 894986754fcfd7fb3341bdf76768f70532e977f5 change only seven Markdown files. Latest historical production job [#142](https://github.com/takatakca/SEOTAKATAK/actions/runs/48828743347/job/150137033699) failed public resolution. No evidence that main is served.
+
+Synchronized draft 90a5f84c with main 62cd1921 without rewriting history. Added release_sha to HTTP health/readiness in src/server.mjs and a standalone anonymous scripts/verify-origin.sh used by scripts/deploy-coolify.sh. Updated tests, CI syntax coverage and release notes. Local Node 22.24.0 checks passed on main (105), synchronized draft (110), then patch (112), along with 24 qualification cases and queue simulation. Disposable PostgreSQL 16.16 passed migrations 0001–0005, schema-smoke and 20 concurrent calls (8 admitted, 12 denied). Docker absent locally. Check current CI and final evidence on [issue #1](https://github.com/takatakca/SEOTAKATAK/issues/1) and the [Drive handoff](https://docs.google.com/document/d/1P5GAckYDjLu3jZD7-RxhyW80i1II1CmglYBv7KcvZNw/edit) before any release. Keep #13 diagnostic only and #14 draft pending gates. No V1 changes.
+
+## 2026-12-13 02:15 EST — Checkpoint: no owner decision · Claude (Opus 5.5)
+
+- Since the 01:30 EST pass: **no change**. main `b152218`; no new commit, workflow run or PR/issue comment. PR #13 and #14 still open/draft (PR #14 head `90a5f84c`, behind main; rebase needed before any merge).
+- Drive (SEOTAKATAK handoff, live journals 00 and 2026-12-13.md): no decision from Matt on the vps1 public IP, DNS delegation, `seo` record, certificate or `/ready=503`. Journal lists SEOTAKATAK head `b152218d` unchanged.
+- Last DNS evidence unchanged: `seo.takatak.ca` NXDOMAIN, SOA serial 2026121001. Last Coolify state: Running, latest Success `8949867` (12 Dec; Coolify page did not load at 01:30).
+- Nothing authorized to advance; nothing advanced. No DNS/Coolify change, deploy, rerun, email, reset, purchase or sign-out. Release **NOT LIVE**.
+- Owner steps (Matt): confirm vps1 public IPv4; align .ca delegation with zone NS; add `seo A <IP>`; trusted TLS; fix `/ready=503`.
+
+## 2026-12-12 14:30 EST — Read-only recheck since 9 Dec · Claude (Opus 5.5)
+
+- **Main:** `bc6cf8b` (docs only, `[skip ci]`). PR #13 and PR #14 still open/draft/unmerged (per their notes; not changed here).
+- **Deployment 48369023911 (9a41e2b, 9 Dec):** unchanged, terminal FAILURE, attempt 1. Coolify finished the exact SHA; only the public gate failed (`Could not resolve host: seo.takatak.ca`). Not rerun.
+- **Fresh public DNS (probe run 48832923642 attempt 2, job 150681909693, 2026-12-12 15:12 UTC):** `seo.takatak.ca` A/AAAA/CNAME = NXDOMAIN from the runner, 8.8.8.8, 1.1.1.1 and both delegated MochaHost authorities. Parent `.ca` delegation = `latte/mocha.ns.mochahost.com`; child apex NS = `ns1–ns4.mysecurecloudhost.com` (mismatch persists). SOA serial `2026121001`. `takatak.ca` A = 31.220.96.134.
+- **Origin/TLS (same run):** both candidate IPs present `CN=TRAEFIK DEFAULT CERT`; strict TLS = HTTP 000 on /health, /ready, /v1/sites. Diagnostic-only (insecure): 31.220.96.134 → 200 / **503** / 401; 209.145.49.63 → Coolify default 503 on all three. So DNS resolving is not enough: `/ready=503` (database readiness) is also open.
+- **Coolify (read-only, owner's Chrome):** app `seotakatak` on vps1 still **Running**. Latest Success = `8949867` (API). History since 9 Dec: Success 8949867, 515694e, 7a77b05, 3733562, 43d696a, b4bd1b1; two Cancelled (HEAD). No `[skip ci]` docs commit appears in the Coolify history.
+- **Owner answer (Matt) on vps1 IP or DNS since 9 Dec 17:40:** none found in GitHub notes, the Drive SEOTAKATAK handoff, `00 — JOURNAL — État en direct` or `2026-12-12.md`. Journals still list SEOTAKATAK as "NXDOMAIN, geste Matt".
+- **Not done (by instruction):** no DNS change, no deploy or rerun, no email or external send, no reset. /health, /ready and anonymous 401 were not verified on the public name because DNS still does not resolve.
+- **Unchanged owner actions:** confirm vps1 public IPv4 privately; align parent/child NS for takatak.ca on one DNS provider; add `seo A <confirmed IP>`; trusted TLS for seo.takatak.ca; fix `/ready=503` (PostgreSQL/PostgREST); then strict HTTPS 200/200/401, V1 tenant A/B and Google reads. Release NOT LIVE.
+
 ## 2026-12-11 12:46 EST — Drive synchronization restored
 
 Google Drive handoff was read, updated and read back successfully in Chat. The new entry reconciles production #142 failure, public probe #11, DNS delegation mismatch, TLS default certificates, readiness 503, PR #13 draft and main governance blocker. Earlier Drive unavailable notes are historical. No production mutation or rerun, email, reset, purchase, logout or merge. Next action remains owner-confirmed vps1 IP, DNS alignment, trusted TLS, PostgreSQL readiness and V1 tenant/OAuth verification. Release NOT LIVE.
@@ -720,4 +745,3 @@ Point de départ `05350377`. [CI réussie](https://github.com/takatakca/SEOTAKAT
 - Source review covers JWT, route scoping, PostgREST, SQL migrations, page/backlink audits, Merchant API and tests. No code change yet at this checkpoint. Planned branch-only work: prevent docs/tests/tooling-only pushes from starting production Coolify deploys; align JWT issuer constraints with verifier; add regression tests; then update all handoff files and Drive. No merge or deployment.
 - Owner gates: DNS owner aligns parent/child NS; infrastructure owner privately confirms vps1 public IPv4 and correct host routing/trusted TLS; DB owner resolves `/ready=503` and verifies approved PostgreSQL schema/migrations; V1 coordinator proves real routes, tenant A/B isolation and Merchant OAuth. Do not guess/publish an origin address. Release NOT LIVE.
 - No email, purchase, account/email change, sign-in/out, reset, DNS/Coolify/database mutation, production rerun, migration, secret-value inspection or other-app action.
-

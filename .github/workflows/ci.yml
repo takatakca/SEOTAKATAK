@@ -16,7 +16,7 @@ jobs:
       - run: npm run check
       - name: Validate shell syntax
         run: |
-          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh scripts/test-release-gate.sh; do
+          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh scripts/test-release-gate.sh scripts/verify-origin.sh; do
             bash -n "$script"
           done
       - name: Release qualification regression (mock GitHub only)

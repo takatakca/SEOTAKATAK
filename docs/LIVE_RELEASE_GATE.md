@@ -1,3 +1,7 @@
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+BLOCKED. A successful controller job does not establish public delivery. Draft #14 checks each responding /health and /ready revision against the approved SHA and rejects a missing or stale value. See [standalone command](RELEASE_GATE_PROPOSAL.md#verify-the-responding-revision-without-deploying). At 02:36 EST the GET-only probe against main failed with curl 6 (hostname unresolved). The historic origin /ready 503 cannot be measured through the missing public DNS record.
+
 ## 2026-12-11 12:44 EST — Latest continuation gate review
 
 **Release gate: NOT LIVE.**

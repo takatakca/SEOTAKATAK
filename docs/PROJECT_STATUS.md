@@ -1,3 +1,7 @@
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+NOT LIVE. Google and Cloudflare returned NXDOMAIN for seo.takatak.ca A, AAAA and CNAME at 02:33 EST, serial 2026121001. No trusted response from the service. takatak.ca and www returned the same HTTP 503 page on ten checks, without a revision. V1 main d807861a is a separate, read-only incident. The existing [Ahrefs comparison](COMPETITIVE_GAP_AHREFS_2026-12-06.md) remains applicable.
+
 ## 2026-12-11 12:46 EST — Drive sync restored
 
 Drive handoff read, appended and read back successfully; GitHub handoff commit 521154ce3356e9b9fbdd59332091747b590e405b records synchronization. Latest production #142 remains failed at public gate despite Coolify finished record; public probe #11 shows NXDOMAIN, parent/child NS mismatch, default TLS cert and readiness 503. Owner next: confirm vps1 IP, align DNS, trusted TLS, PostgreSQL readiness, V1 tenant/OAuth proof. No production mutation, email, reset, purchase, logout or merge. NOT LIVE.

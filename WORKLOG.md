@@ -1,3 +1,9 @@
+2026-12-13 02:37 EST | ChatGPT / Codex | draft #14 synchronized with 62cd1921 | Public revision checks and tests, 112 Node + 24 simulated cases passing locally. DNS NXDOMAIN, V1 503. NOT LIVE. Next check CI, operator DNS/TLS/DB and release evidence in #1.
+
+2026-12-13 02:15 EST | Claude (Opus 5.5) | main b152218 | Checkpoint: no change since 01:30, no Matt decision on IP/DNS/TLS/DB. NOT LIVE. No DNS/Coolify/deploy/email/reset. — Claude
+
+2026-12-12 14:30 EST | Claude (Opus 5.5) | main bc6cf8b | Read-only recheck: seo.takatak.ca still NXDOMAIN (probe 48832923642 attempt 2, 15:12 UTC); NS mismatch MochaHost parent vs MySecureCloudHost child; Traefik default cert on both IPs; candidate 31.220.96.134 diag 200/503/401. Coolify seotakatak Running, latest Success 8949867. No Matt answer on IP/DNS. No DNS/deploy/email/reset. NOT LIVE. — Claude
+
 ## 2026-12-11 12:44 EST — Continued read-only recheck
 
 - Rechecked GitHub main, PR #12/#13, recent workflow runs and check-runs. Main at start d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 draft/open/unmerged.

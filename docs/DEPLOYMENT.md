@@ -1,3 +1,7 @@
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+Public .ca RDAP lists latte and mocha.ns.mochahost.com while the apex advertises ns1–ns4.mysecurecloudhost.com. Coolify controller reads timed out at 02:34–02:35 EST and the connected browser context was unavailable. No queue or image confirmation. Use the [public verifier](RELEASE_GATE_PROPOSAL.md#verify-the-responding-revision-without-deploying) without triggering another deployment. Do not replay #142.
+
 ## 2026-12-11 12:44 EST — Deployment and origin recheck
 
 - Main at recheck start: d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 remains open/draft/unmerged.

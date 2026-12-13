@@ -1,3 +1,7 @@
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+Confirm the intended authoritative zone and vps1 public IPv4 directly with the operator. Reconcile parent and child nameservers without disrupting unrelated records, publish seo only on the confirmed origin and verify trusted TLS. Inspect running image, queue, rollback, parallel auto-deploy and database readiness. Check the reported existing five migrations before any SQL action. Confirm protected branch checks and production approvals. After green GitHub CI and authorized release, verify both public revisions and the anonymous denial, then test V1 tenant isolation, bridge, Search Console and Merchant mappings.
+
 ## 2026-12-11 12:46 EST — Drive sync restored
 
 Drive handoff read, appended and read back successfully; GitHub handoff commit 521154ce3356e9b9fbdd59332091747b590e405b records synchronization. Latest production #142 remains failed at public gate despite Coolify finished record; public probe #11 shows NXDOMAIN, parent/child NS mismatch, default TLS cert and readiness 503. Owner next: confirm vps1 IP, align DNS, trusted TLS, PostgreSQL readiness, V1 tenant/OAuth proof. No production mutation, email, reset, purchase, logout or merge. NOT LIVE.

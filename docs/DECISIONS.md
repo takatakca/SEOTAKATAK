@@ -1,3 +1,7 @@
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+Keep main unchanged. A docs-only commit without push CI is not a production candidate. Do not set a fixed SHA to pass the probe. Require the Coolify record, running image and responding origin to agree. The draft adds revision checking while preserving Docker liveness. No reset, email, DNS, database, Coolify or V1 changes.
+
 ## 2026-12-11 12:44 EST — Continuation release and safety decisions
 
 - Keep release gate NOT LIVE. The latest public probe #11 proves authoritative NXDOMAIN for seo.takatak.ca, a parent/child NS mismatch, default Traefik certificates on both candidate IPs, and readiness 503 on the app candidate.
