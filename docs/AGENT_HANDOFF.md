@@ -1,3 +1,11 @@
+## 2026-12-13 02:15 EST — Checkpoint: no owner decision · Claude (Opus 5.5)
+
+- Since the 01:30 EST pass: **no change**. main `b152218`; no new commit, workflow run or PR/issue comment. PR #13 and #14 still open/draft (PR #14 head `90a5f84c`, behind main; rebase needed before any merge).
+- Drive (SEOTAKATAK handoff, live journals 00 and 2026-12-13.md): no decision from Matt on the vps1 public IP, DNS delegation, `seo` record, certificate or `/ready=503`. Journal lists SEOTAKATAK head `b152218d` unchanged.
+- Last DNS evidence unchanged: `seo.takatak.ca` NXDOMAIN, SOA serial 2026121001. Last Coolify state: Running, latest Success `8949867` (12 Dec; Coolify page did not load at 01:30).
+- Nothing authorized to advance; nothing advanced. No DNS/Coolify change, deploy, rerun, email, reset, purchase or sign-out. Release **NOT LIVE**.
+- Owner steps (Matt): confirm vps1 public IPv4; align .ca delegation with zone NS; add `seo A <IP>`; trusted TLS; fix `/ready=503`.
+
 ## 2026-12-12 14:30 EST — Read-only recheck since 9 Dec · Claude (Opus 5.5)
 
 - **Main:** `bc6cf8b` (docs only, `[skip ci]`). PR #13 and PR #14 still open/draft/unmerged (per their notes; not changed here).
