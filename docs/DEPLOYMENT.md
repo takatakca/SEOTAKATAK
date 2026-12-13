@@ -1,3 +1,24 @@
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+## Read-only service access check
+
+Run [scripts/check-service-access.sql](../scripts/check-service-access.sql) through an approved read-only SQL session on the confirmed SEO database. It reads the PostgreSQL catalog only. It never invokes the quota function, reads customer rows or changes privileges. The output has one row per expected table.
+
+1. Check that the role, schema access, six relations and quota function exist. Missing objects produce false or null flags. Validate the actual target and migrations before considering any changes.
+2. For a readiness failure, check `can_read_table` on all six rows. If any flag is false, compare against the intended grants and column access with the database owner.
+3. For a signed GET that returns `rate_limit_unavailable`, check `can_call_quota` and the bucket row's `quota_insert` and `quota_update`. The quota function runs with caller privileges. A signed read can consume quota even when health and readiness pass.
+4. The flags do not prove effective row policies, PostgREST configuration, schema cache freshness or the identity of the runtime role. Verify those separately. Do not change grants or replay migrations based on these flags alone.
+
+Local reproduction on PostgreSQL 16.16 and PostgREST 16.8 with synthetic accounts and the five existing migrations
+
+| Disposable role state | /ready | Signed GET /v1/sites |
+| --- | --- | --- |
+| No table access | 503, six upstream 403 responses | Not attempted |
+| Read access to six tables | 200 | 503, rate_limit_unavailable |
+| Reads plus quota insert and update | 200 | 200, all nine sample checks passed |
+
+No change to browser role access. These results do not diagnose production.
+
 ## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
 
 Public .ca RDAP lists latte and mocha.ns.mochahost.com while the apex advertises ns1–ns4.mysecurecloudhost.com. Coolify controller reads timed out at 02:34–02:35 EST and the connected browser context was unavailable. No queue or image confirmation. Use the [public verifier](RELEASE_GATE_PROPOSAL.md#verify-the-responding-revision-without-deploying) without triggering another deployment. Do not replay #142.

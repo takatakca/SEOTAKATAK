@@ -1,3 +1,7 @@
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+After confirming the authorized origin, DNS and TLS, compare the deployed image and both reported revisions to the approved commit. If database or quota checks fail, inspect the [catalog flags](DEPLOYMENT.md#read-only-service-access-check) on the confirmed SEO target before any owner decision. Preserve the V1 hold, existing migrations and current access controls. Complete V1 tenant, Search Console and Merchant tests only on approved fixtures.
+
 ## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
 
 Confirm the intended authoritative zone and vps1 public IPv4 directly with the operator. Reconcile parent and child nameservers without disrupting unrelated records, publish seo only on the confirmed origin and verify trusted TLS. Inspect running image, queue, rollback, parallel auto-deploy and database readiness. Check the reported existing five migrations before any SQL action. Confirm protected branch checks and production approvals. After green GitHub CI and authorized release, verify both public revisions and the anonymous denial, then test V1 tenant isolation, bridge, Search Console and Merchant mappings.

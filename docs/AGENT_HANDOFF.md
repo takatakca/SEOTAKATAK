@@ -1,3 +1,7 @@
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+Resumed from #14 at 6f577ed4, green CI #153. Main 62cd1921 still has no push CI. The 03:35 EST checks returned NXDOMAIN for SEO (six queries) and HTTP 503 for V1 (ten GETs). No operator session. This draft updates scripts/verify-live-tenant-isolation.mjs, tests/live-smoke.test.mjs, scripts/test-sql.sh, scripts/check-service-access.sql and the operator notes. Six new regression cases failed before the change. All 118 Node tests and 24 simulated release checks now pass locally. The two-workspace test passed 9/9 against local PostgREST with synthetic clients. No live credentials, deployment, migrations or account changes. Recheck CI on the new head in [PR #14](https://github.com/takatakca/SEOTAKATAK/pull/14) and see [operator steps](DEPLOYMENT.md#read-only-service-access-check).
+
 ## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
 
 Read the signed GitHub and Drive handoffs before continuing. Requested main 62cd1921195890aa6a043354e07a89620d213c77 (07:09:48 UTC, [skip ci]) updates only WORKLOG and this handoff. It is already in GitHub. No Actions run. The 75 commits since Coolify record 894986754fcfd7fb3341bdf76768f70532e977f5 change only seven Markdown files. Latest historical production job [#142](https://github.com/takatakca/SEOTAKATAK/actions/runs/48828743347/job/150137033699) failed public resolution. No evidence that main is served.

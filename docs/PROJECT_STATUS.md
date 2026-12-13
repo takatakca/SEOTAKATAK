@@ -1,3 +1,7 @@
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+NOT LIVE. On disposable PostgreSQL 16.16 and PostgREST 16.8, a service role with only table reads can pass readiness and still fail an authenticated GET at quota accounting. The public DNS failure prevents testing that hypothesis on the actual service.
+
 ## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
 
 NOT LIVE. Google and Cloudflare returned NXDOMAIN for seo.takatak.ca A, AAAA and CNAME at 02:33 EST, serial 2026121001. No trusted response from the service. takatak.ca and www returned the same HTTP 503 page on ten checks, without a revision. V1 main d807861a is a separate, read-only incident. The existing [Ahrefs comparison](COMPETITIVE_GAP_AHREFS_2026-12-06.md) remains applicable.

@@ -1,3 +1,7 @@
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+Keep authenticated isolation separate from readiness. Run `npm run smoke:live-tenants` with the approved EXPECTED_COMMIT_SHA and freshly issued V1 view-only tokens as described in the README. Require nine successful checks. The standalone smoke samples visible portfolios, first export pages and one site lookup. It cannot certify unsampled records or Google integrations.
+
 ## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
 
 BLOCKED. A successful controller job does not establish public delivery. Draft #14 checks each responding /health and /ready revision against the approved SHA and rejects a missing or stale value. See [standalone command](RELEASE_GATE_PROPOSAL.md#verify-the-responding-revision-without-deploying). At 02:36 EST the GET-only probe against main failed with curl 6 (hostname unresolved). The historic origin /ready 503 cannot be measured through the missing public DNS record.

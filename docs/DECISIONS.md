@@ -1,3 +1,7 @@
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+Require the intended SHA on both anonymous health responses before using V1 tokens. Compare every observed site UUID across portfolios and both first export pages. Never print site IDs in errors. Database diagnostics remain read-only. No production grants or new migrations.
+
 ## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
 
 Keep main unchanged. A docs-only commit without push CI is not a production candidate. Do not set a fixed SHA to pass the probe. Require the Coolify record, running image and responding origin to agree. The draft adds revision checking while preserving Docker liveness. No reset, email, DNS, database, Coolify or V1 changes.

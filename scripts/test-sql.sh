@@ -15,6 +15,16 @@ docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
 for file in sql/0001_seo_core.sql sql/0002_domain_verification.sql sql/0003_brief_editorial_review.sql sql/0004_site_deletion_receipts.sql sql/0005_shared_rate_limits.sql; do
   docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < "$file" >/dev/null
 done
+# Compile the operator diagnostic in a read-only transaction. The disposable
+# role is intentionally bare, so check object discovery separately from access.
+catalog=$(docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
+  -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-service-access.sql)
+awk -F '|' '
+  NF != 9 || $2 != "t" || $3 != "t" || $8 != "t" || $9 != "t" {exit 1}
+  $1 == "seo_api_rate_buckets" && $6 ~ /^[tf]$/ && $7 ~ /^[tf]$/ {quota++}
+  END {if (NR != 6 || quota != 1) exit 1}
+' <<<"$catalog"
+echo "Service access diagnostic found six tables and the quota function"
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/schema-smoke.sql
 # Exercise the shared rate quota under real concurrent PostgreSQL connections.
 # 20 parallel requests for an 8/minute import bucket must admit exactly 8,
