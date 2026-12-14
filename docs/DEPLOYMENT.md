@@ -603,3 +603,12 @@ Aucun merge, dispatch/deploy, DNS/Coolify/DB/V1 write, secret, email, achat, pai
 - Strict public HTTPS opens for \`/health\`, \`/ready\`, \`/v1/sites\` are inaccessible from this execution surface. 0/3 routes are positively certified; no new HTTP/TLS/DNS/SHA evidence. Last authoritative DNS/SNI evidence is historical PR #13 probe #11 (\`48832923642\`), not a fresh result.
 - No production Coolify session, running image SHA, approved production DB, backup/restore, real migrations, DNS change or tenant/provider smoke was obtained. Browser connector could not access the originating browser context.
 - Release remains NO-GO until DNS authority/vps1 IP, hostname routing decision, trusted TLS, Coolify running SHA/rollback/Auto Deploy, approved existing DB and migrations, V1 tenant/provider bridge, real A/B and GSC/Merchant checks, and required main protection/explicit exact-SHA approval are all evidenced.
+
+## 2026-12-14 00:26 EST — production release recheck
+
+- Main `62cd1921195890aa6a043354e07a89620d213c77` remains unprotected (`protected=false`). PR #14 documentation HEAD `223a9ecc9ac4fd52a8647b0ea7840c722acf56dd`; last code candidate `3630fb87063fcd38410f7455071bc57e0fdd1d4d`; OPEN/DRAFT/UNMERGED.
+- Exact-head CI #180 / `49218726571` SUCCESS. Production workflow #177 / `49218783730` SKIPPED. No deployment was started or proven.
+- Fresh strict opens: `https://seo.takatak.ca/health`, `/ready`, `/v1/sites`, and `https://takatak.ca/seo` inaccessible. No HTTP code, DNS answer, TLS certificate or served SHA. 0/3 API routes certified; marketing route unverified. This is not a fresh NXDOMAIN result.
+- Historical last authoritative public diagnostic: PR #13 probe #11 / `48832923642` (13 Dec), parent/child DNS delegation mismatch, authoritative NXDOMAIN and default Traefik certificate. Historical only.
+- Production database readiness is unverified; 0/49 catalog checks executed against a real approved target. No Coolify live image SHA, trusted TLS, backup/restore or real migration state verified.
+- GO remains blocked until DNS/vps1, hostname decision, Coolify route/TLS/SHA/rollback, approved DB/migrations/runtime grants, V1 tenant/provider evidence, protected main and explicit exact-SHA release authorization all pass.
