@@ -860,3 +860,36 @@ Code ajouté sur la branche PR #14 seulement, commit `3a95d0d5` puis correction 
 DNS correct et IP vps1 attestée; route Coolify correcte et TLS valide sans contournement; SHA approuvé identique au SHA servi; HTTPS /health=200, /ready=200 (DB/schéma vérifiés), /v1/sites anonyme=401; migrations/permissions réelles; isolation A/B et neuf contrôles read-only V1; lectures GSC et Merchant réelles; protection main/CI et décision release explicite.
 
 Aucune fusion, aucun dispatch/deploy production, aucun rerun production, aucune écriture DNS/Coolify/DB/V1, aucun secret consulté, aucun email, achat/paiement, reset ou déconnexion. `inntime.ca` intact.
+
+
+## 2026-12-13 22:44 EST — FINALISATION SEOTAKATAK — ChatGPT continuation
+
+### Reprise and verified GitHub state
+- Reprise from the latest GitHub/Drive handoff; no restart. Scope restricted to SEOTAKATAK. No work on inntime.ca or Délices d'Aden.
+- main remains `62cd1921195890aa6a043354e07a89620d213c77`. Latest PR #14 branch head recorded in Drive/GitHub is `a904b2010bd717b9e3a251b90e20f3cb70c88720`; PR #14 OPEN/DRAFT/UNMERGED. CI #173 `49206773357`, job `151376879475`, COMPLETED/SUCCESS. The catalog-only SQL check is included in disposable PostgreSQL 16 CI. PR #13 remains OPEN/DRAFT and diagnostic-only.
+- Main is still reported `protected=false`; required CI checks/ruleset are not enforced. No merge, deployment, production dispatch, migration or branch-protection change was made.
+
+### Work verified in this continuation
+- Read GitHub agent instructions and handoff, deployment/task/decision/status docs, current PR #13/#14 state and latest PR #14 comments; read the current Drive SEOTAKATAK handoff and latest 2026-12-13 checkpoint.
+- Confirmed PR #14 already contains the bounded HTTPS collector, disabled-by-default lease-aware worker, private dry-run operator, atomic lease/proof commit RPCs, disposable PostgREST HTTP integration, and strictly catalog-only 0006/worker SQL diagnostic. No duplicate implementation was added.
+- Reconfirmed CI #173 SUCCESS and its scope: npm check, shell syntax, release-gate mocks, Coolify queue regression, PostgreSQL migrations/tenant isolation/catalog checks, disposable PostgREST HTTP integration and Docker build.
+- Attempted current direct Web GETs for `/health`, `/ready`, and `/v1/sites`: all three endpoints were inaccessible through this surface. This is NOT a fresh NXDOMAIN result and supplies no HTTP/TLS/SHA/database evidence. Last external authoritative probe remains the previously documented negative DNS/TLS evidence; do not relabel this failed Web fetch as a new DNS observation.
+- Production remains NOT LIVE / NOT CERTIFIED: 0/3 production routes positively verified in this pass. Coolify/production DB were not accessed; no current served SHA was obtained.
+
+### Direct competitor analysis — Ahrefs Site Audit
+- Current official Ahrefs product page advertises 180+ SEO/AEO checks, JavaScript rendering, AI-discoverability scoring, crawl visualizations, bulk issue exports and always-on auditing. Its official help article describes continuous prioritized recrawling and near-real-time grouped alerts.
+- SEOTAKATAK's PR branch differentiators: tenant-bound signed server-to-server authorization, DNS ownership proof, no raw HTML retention, human-reviewed editorial decisions, strict public-host/DNS/IP/TLS and robots controls, bounded static collection, durable lease/provenance, CSV audit export and conservative non-claims about fixes/rankings.
+- Material gaps remain: no JavaScript rendering, no comparable full-site crawl/index/throughput, no active always-on scheduler, no verified live GSC reads or per-merchant OAuth/provider reads. Do not claim feature parity or live SEO outcomes.
+- Official references: https://ahrefs.com/site-audit ; https://help.ahrefs.com/en/articles/10957674-how-always-on-audit-works ; https://help.ahrefs.com/en/articles/9082329-how-should-i-configure-my-site-audit-settings . No Ahrefs account signup, paid access or purchase.
+
+### Remaining blockers / exact next actions
+1. DNS owner/ Matt: confirm intended authoritative provider and actual vps1 public IPv4; reconcile .ca parent delegation with child-zone NS; preserve apex/www/MX/TXT/DKIM and all unrelated records; only then publish `seo A` to the confirmed vps1 address.
+2. Coolify/infrastructure owner: confirm vps1/application mapping, actual image/SHA, hostname routing, trusted TLS certificate, deployment queue/Auto Deploy and rollback path.
+3. DB owner: approve existing non-billable PostgreSQL/PostgREST target and backup/restore; approve migrations 0001–0005 and separately 0006; only after approval run the catalog-only read-only check against that exact production target, then resolve `/ready=503` and verify effective grants.
+4. TAKATAK V1 coordinator: prove bridge/scopes and two real authorized tenants A/B; complete live route smoke checks, real GSC reads and individual Merchant OAuth/account mapping.
+5. Repository administrator: protect main and require CI; designated release owner must explicitly review/authorize PR #14 and exact release SHA after all external gates pass.
+
+### Release gate / safety
+GO only after DNS resolves to the confirmed origin, TLS validates normally, exact approved SHA is served, `/health=200`, `/ready=200` with DB/schema verified, anonymous `/v1/sites=401`, tenant A/B isolation and real GSC/Merchant reads pass, and branch protection/release approval are in force. CI success alone is not LIVE.
+
+No email, external send, purchase, payment, secret inspection, reset, sign-out, DNS/Coolify/DB/V1 mutation, real migration, real crawl, scheduler activation, merge or production deploy. Supabase paid tier prohibited; use only an approved existing/free resource. inntime.ca and Délices d'Aden remain untouched.
