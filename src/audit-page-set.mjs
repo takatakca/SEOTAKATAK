@@ -28,7 +28,8 @@ function sample(domain, pages) {
   const hrefs=input.internalLinks;
   if (hrefs!==undefined && (!Array.isArray(hrefs)||hrefs.length>50)) throw new TypeError('invalid links');
   const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
-  index.set(url,{id:index.size,url,status:input.status,findings,links,input});
+  index.set(url,{id:index.size,url,status:input.status,findings,links,input,
+   structuredDataTypes:audit.aiDiscoverability.observedStructuredDataTypes});
  }
  return index;
 }
@@ -126,7 +127,7 @@ export function auditPageSet(domain,{pages,previousPages}={}) {
  return {
   version:1,source:'caller_supplied_observations',coverage:'bounded_page_samples',
   independentlyFetched:false,siteDomain:domain,
-  pages:[...current.values()].map(({id,url,status})=>({id,url,status})),
+  pages:[...current.values()].map(({id,url,status,structuredDataTypes})=>({id,url,status,structuredDataTypes})),
   issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
   note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
  };

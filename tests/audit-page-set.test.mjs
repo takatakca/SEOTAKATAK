@@ -122,3 +122,18 @@ test('observed HTTP transitions preserve previous and current status even when t
  assert.ok(rows[1].includes(',"https://example.com/recovered","200","http_status",')&&rows[1].endsWith(',"503"'));
  assert.ok(rows.every(line=>line.includes('no repair or independent verification')));
 });
+
+
+test('page summaries distinguish observed schema types, measured absence, and unknown content',()=>{
+ const r=report([
+  page('known',{structuredDataTypes:['Organization','Article','Organization']}),
+  page('none',{structuredDataTypes:[]}),
+  page('unknown'),
+  page('error',{status:404,structuredDataTypes:['Organization']})
+ ]);
+ assert.deepEqual(r.pages.map(p=>p.structuredDataTypes),[['Organization','Article'],[],null,null]);
+ assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(0)));
+ assert.ok(r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(1)));
+ assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(2)));
+ assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(3)));
+});
