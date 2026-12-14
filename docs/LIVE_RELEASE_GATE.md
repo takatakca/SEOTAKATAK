@@ -205,3 +205,14 @@ No purchases, no external sending without Matt's per-item approval, LIVE deliver
 - Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed. Fresh Library search finds a general `takatak.ca` public audit note, but no dedicated SEO deployment note; the Library is not Google Drive and no Drive edit is claimed. Browser extension still lacks originating browser context; no Coolify or DNS connector was found.
 - No DNS, Coolify, database, migration, code merge, production deploy, email, external message, purchase, payment, reset or sign-out action was performed in this continuation.
 - **Disposition remains NO-GO / NOT LIVE for the SEO backend/API.** The marketing page has recent HTTP 200 evidence; the backend subdomain, production deployment, trusted TLS and application readiness remain unverified/blocked.
+
+
+## 2026-12-14 22:51 UTC — latest live-gate recheck
+
+**SEO API gate remains NO-GO / NOT LIVE.** Public diagnostic run 48832923642 attempt 16 / job 152091843052 completed SUCCESS, but it still finds a parent/child DNS authority mismatch and authoritative NXDOMAIN for `seo.takatak.ca`. Strict TLS to both IP candidates sees `TRAEFIK DEFAULT CERT` and HTTP 000 for `/health`, `/ready`, `/v1/sites`. In diagnostic-only insecure mode, candidate 31.220.96.134 returns /health 200 (`service=seotakatak`), /ready 503 and /v1/sites 401; 209.145.49.63 returns generic Coolify 503s. Do not treat insecure host-forced responses as trusted production proof.
+
+Public Coolify check attempt 7 / job 152092888665 failed because the separate lab hostname returned HTTP 503. The public Coolify endpoint itself has valid TLS; root GET 401, `/api/v1/health` GET 200, `/login` GET 200. Authenticated read-only console access is unavailable: browser context error and no Coolify connector. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed.
+
+Backend main `da05f63...` remains `[skip ci]`; deploy #189 remains SKIPPED. PR #17 exact CI PASS but draft; #14/#15 no exact-head CI and are diverged; #16 exact CI PASS but stacked. V1 main `5caadd1...` CI #2310 PASS, but latest production #1577 and staging #1890 workflows SKIPPED on that SHA; earlier code production #1555 failed with Coolify webhook HTTP 502 x3. PR #619 exact CI PASS but is 6 commits behind current V1 main and remains draft.
+
+**Exact blockers:** parent delegates to `latte.ns.mochahost.com` + `mocha.ns.mochahost.com`, child publishes `ns1–ns4.mysecurecloudhost.com`; `seo.takatak.ca` authoritative NXDOMAIN; default Traefik cert and strict TLS HTTP 000; candidate app `/ready` HTTP 503 under insecure diagnostic; no authenticated Coolify session; Drive disabled. No owner-approved DNS change, merge, deploy, migration or secret access.
