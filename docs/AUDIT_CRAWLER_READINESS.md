@@ -25,3 +25,5 @@ A private one-shot operator runner now validates all explicitly approved targets
 ## Disposable HTTP integration fixture
 
 CI adds a separate PostgreSQL 16 / PostgREST 16.8 fixture on an internal Docker network, with gateway bound to runner loopback. Synthetic JWT and database roles only. It exercises the real PostgREST adapter and worker transaction end to end, while all public-site DNS/HTTPS and TXT verification are injected fixtures (no real crawl). Tests signed A/B history isolation, anonymous denial, readiness, quota, claim/lease/commit, and no repeated same-slot crawl. This is staging preparation only, not a production gateway, network egress or DNS proof. See the exact-head CI result before claiming success.
+
+CI #170 exposed a Docker networking limitation: a published port is not available on the internal network. The corrected fixture publishes no host port at all; a read-only Node 22 container shares the disposable PostgREST network namespace and accesses only 127.0.0.1:3000. All external-site traffic remains injected fixtures.

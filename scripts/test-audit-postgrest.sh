@@ -39,19 +39,18 @@ INSERT INTO public.seo_sites(id,tenant_id,domain,niche,market,verified_at,audit_
 SELECT public.seo_configure_audit_policy('7d87a2c9-fb84-474a-8ccc-43d6fe47605c','7d87a2c9-fb84-474a-8ccc-43d6fe47605e',30,24);
 UPDATE public.seo_audit_policies SET next_due_at=now()-interval '1 minute';
 SQL
-# Gateway is reachable only from the runner loopback. No customer credentials.
-docker run -d --rm --network "$network" --name "$gateway" -p 127.0.0.1::3000 \
+# Keep the internal network, publish NO host port. The test client shares
+# the disposable gateway's network namespace and can only reach it locally.
+docker run -d --rm --network "$network" --name "$gateway" \
  -e "PGRST_DB_URI=postgres://authenticator:fixture-only@$pg:5432/seo_ci" \
  -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
  -e "PGRST_JWT_SECRET=$secret" postgrest/postgrest:v16.8 >/dev/null
-address=$(docker port "$gateway" 3000/tcp)
-[[ "$address" =~ ^127\.0\.0\.1:[0-9]+$ ]] || { echo "::error::Gateway not loopback-bound";exit 1; }
-ready=false
-for n in $(seq 1 40); do
- code=$(curl -s -o /dev/null --max-time 2 -w '%{http_code}' "http://$address/" || true)
- if [[ "$code" == 200 || "$code" == 401 || "$code" == 403 ]]; then ready=true;break;fi
- sleep 1
-done
-[[ "$ready" == true ]] || { echo "::error::Disposable PostgREST unavailable";docker logs "$gateway" 2>&1 | tail -15;exit 1; }
-AUDIT_CI_GATEWAY="http://$address" AUDIT_CI_JWT_SECRET="$secret" node scripts/smoke-audit-postgrest.mjs
+if ! docker run --rm --network "container:$gateway" --read-only \
+ -v "$PWD:/repo:ro" -w /repo \
+ -e AUDIT_CI_GATEWAY=http://127.0.0.1:3000 -e "AUDIT_CI_JWT_SECRET=$secret" \
+ node:22-alpine node scripts/smoke-audit-postgrest.mjs; then
+ echo "::error::Disposable PostgREST HTTP integration failed"
+ docker logs "$gateway" 2>&1 | tail -15
+ exit 1
+fi
 echo "Disposable PostgREST HTTP worker, readiness and tenant isolation PASS"

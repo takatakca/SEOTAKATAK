@@ -10,6 +10,16 @@ import {issueToken} from '../src/auth.mjs';
 const root=process.env.AUDIT_CI_GATEWAY,secret=process.env.AUDIT_CI_JWT_SECRET;
 assert.match(root??'',/^http:\/\/127\.0\.0\.1:[0-9]+$/);
 assert.equal(secret,'only-disposable-seo-ci-jwt-key-000000000000000000');
+let ready=false;
+for(let attempt=0;attempt<40;attempt++){
+ try{const response=await fetch(root+'/',{signal:AbortSignal.timeout(1000)});
+  if([200,401,403,404].includes(response.status)){await response.body?.cancel();ready=true;break;}
+  await response.body?.cancel();
+ }catch{}
+ await new Promise(resolve=>setTimeout(resolve,1000));
+}
+assert.ok(ready,'disposable gateway did not become ready');
+
 const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const unsigned=b64({alg:'HS256',typ:'JWT'})+'.'+b64({role:'service_role',exp:Math.floor(Date.now()/1000)+300});
 const jwt=unsigned+'.'+createHmac('sha256',secret).update(unsigned).digest('base64url');
