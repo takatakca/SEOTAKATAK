@@ -606,3 +606,12 @@ Aucune fusion, dispatch/deploy, mutation DNS/Coolify/DB/V1, secret, email, paiem
 - Aucun code, SQL, migration, secret, workflow rerun/dispatch, DNS/Coolify/DB/V1 mutation, merge, déploiement, crawl réel, scheduler, achat, paiement, email ou envoi externe effectué. PR #13 reste diagnostic-only. Release : NO-GO / NOT LIVE / non finalisée à 100 %.
 
 — ChatGPT / GPT-6.2
+
+## 2026-12-14 — Current SEOTAKATAK status
+
+- **Code candidate:** PR #14 branch \`3630fb87063fcd38410f7455071bc57e0fdd1d4d\`, CI #179 / run \`49218025283\` SUCCESS, 149/149 Node tests and all shell/release-mock/Coolify-queue/disposable-PostgreSQL/disposable-PostgREST/Docker checks green.
+- **Change in this pass:** single-page technical audit now analyzes content/AEO only for HTTP 200. Non-200 responses retain status/HTTPS evidence only; 3xx is informational, 4xx/5xx error; AEO observation coverage is not_observed/null when content was not observed. Validation of supplied inputs remains active.
+- **Git governance:** main \`62cd1921195890aa6a043354e07a89620d213c77\`, \`protected=false\`; PR #14 OPEN/DRAFT/UNMERGED, base main, 54 ahead/0 behind, mergeable=true. No merge.
+- **Production:** NO-GO / NOT LIVE. Production run #176 (\`49218091979\`) SKIPPED. Strict public opens for /health, /ready and /v1/sites inaccessible; 0/3 routes certified and no new HTTP/TLS/DNS/served-SHA evidence. No Coolify or real database access.
+- **Unresolved release gates:** DNS authority and actual vps1 IP; hostname/API-vs-301 architecture decision; Coolify route/TLS/Auto Deploy/running SHA/rollback; approved existing DB + backup/restore + migrations 0001–0005 and runtime permissions (0006 separate); V1 bridge route/permission and Merchant account mapping; tenant A/B and real GSC/Merchant reads; main branch protection and exact-SHA release authorization.
+- The green CI result is not a live deployment or production acceptance.

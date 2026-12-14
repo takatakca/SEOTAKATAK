@@ -523,3 +523,11 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - Aucun code, SQL, migration, secret, workflow rerun/dispatch, DNS/Coolify/DB/V1 mutation, merge, déploiement, crawl réel, scheduler, achat, paiement, email ou envoi externe effectué. PR #13 reste diagnostic-only. Release : NO-GO / NOT LIVE / non finalisée à 100 %.
 
 — ChatGPT / GPT-6.2
+
+## 2026-12-14 — Audit observation semantics
+
+- Decision: content and AEO findings are emitted only for HTTP 200 observations. A non-200 body is not treated as page content, even when caller-supplied title/description/schema fields are present; those inputs are still type/range validated.
+- Decision: 3xx is an informational HTTP-status observation and is not automatically treated as a broken link or an error. The destination is not followed; expected routing must be confirmed separately. 4xx/5xx remains an error. 2xx non-200 is informational; 1xx is a warning.
+- Decision: AEO coverage remains \`not_observed\` and observed crawler/schema fields remain null for non-200 responses. No score is inferred.
+- Verification: PR #14 head \`3630fb87063fcd38410f7455071bc57e0fdd1d4d\`, CI #179 / \`49218025283\` SUCCESS, 149/149 Node tests and all CI jobs passed. No production state changed.
+- Open architecture decision: choose whether \`seo.takatak.ca\` is reserved for the SEO API or redirected globally to the commercial \`takatak.ca/seo\` page. The current API release gate and V1 bridge reject redirects; do not change DNS/routing until owner/coordinator resolves the conflict.

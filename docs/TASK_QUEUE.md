@@ -594,3 +594,13 @@ Aucune tâche n'est LIVE tant que DNS/TLS/SHA/health/ready/anonymous 401/DB/tena
 - Aucun code, SQL, migration, secret, workflow rerun/dispatch, DNS/Coolify/DB/V1 mutation, merge, déploiement, crawl réel, scheduler, achat, paiement, email ou envoi externe effectué. PR #13 reste diagnostic-only. Release : NO-GO / NOT LIVE / non finalisée à 100 %.
 
 — ChatGPT / GPT-6.2
+
+## 2026-12-14 — Next SEOTAKATAK actions (owner gates)
+
+1. DNS owner: confirm authoritative DNS provider, reconcile .ca parent delegation with child-zone NS, and provide the actual public IPv4 assigned to vps1. Do not guess or publish an A record.
+2. Architecture owner + V1 coordinator: decide whether \`seo.takatak.ca\` is the API origin or a commercial 301 hostname. Current SEO release gate expects API routes on this host; V1 marketing proposes a global redirect; V1 bridge rejects redirects. Do not change routing until reconciled.
+3. Coolify operator: read-only verify app \`fclefk1pcb8syvkwljmpmkka\`, assigned server/IP, trusted TLS, hostname routing, Auto Deploy exclusion/queue, actual running image SHA and rollback.
+4. DB owner: identify the already-existing approved PostgreSQL/PostgREST target, backup/restore proof, migrations 0001–0005 and effective service-role permissions. Keep optional migration 0006 separately gated. Production catalogue verification remains 0/49 executed (NOT TESTED).
+5. V1 coordinator: add only the required audited route/method/permission mappings for audit pages/history, backlink verification and Merchant diagnostics; link merchant_account_id from an approved server-side relationship; prove A/B isolation and real GSC/Merchant reads.
+6. Repository admin/release operator: enable and verify required main protection/CI, then explicitly authorize exact-SHA promotion only after all production gates pass.
+7. Final public proof after authorization: exact served SHA, trusted HTTPS /health=200, /ready=200 with database/schema verified, anonymous /v1/sites=401, tenant A/B and provider evidence.

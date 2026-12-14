@@ -594,3 +594,12 @@ Aucun merge, dispatch/deploy, DNS/Coolify/DB/V1 write, secret, email, achat, pai
 - Aucun code, SQL, migration, secret, workflow rerun/dispatch, DNS/Coolify/DB/V1 mutation, merge, déploiement, crawl réel, scheduler, achat, paiement, email ou envoi externe effectué. PR #13 reste diagnostic-only. Release : NO-GO / NOT LIVE / non finalisée à 100 %.
 
 — ChatGPT / GPT-6.2
+
+## 2026-12-14 — Production release verification
+
+- Main remains \`62cd1921195890aa6a043354e07a89620d213c77\`, branch protection disabled. PR #14 head \`3630fb87063fcd38410f7455071bc57e0fdd1d4d\` is OPEN/DRAFT/UNMERGED, 54 ahead / 0 behind. No release authorization or merge recorded.
+- PR CI #179 (\`49218025283\`) SUCCESS on exact PR head: 149/149 Node tests, shell syntax, release qualification mocks, Coolify queue regression, disposable PostgreSQL migrations/tenant isolation, disposable PostgREST HTTP integration and Docker build. CI only.
+- Latest production workflow #176 (\`49218091979\`) SKIPPED. No production deploy was started by this pass.
+- Strict public HTTPS opens for \`/health\`, \`/ready\`, \`/v1/sites\` are inaccessible from this execution surface. 0/3 routes are positively certified; no new HTTP/TLS/DNS/SHA evidence. Last authoritative DNS/SNI evidence is historical PR #13 probe #11 (\`48832923642\`), not a fresh result.
+- No production Coolify session, running image SHA, approved production DB, backup/restore, real migrations, DNS change or tenant/provider smoke was obtained. Browser connector could not access the originating browser context.
+- Release remains NO-GO until DNS authority/vps1 IP, hostname routing decision, trusted TLS, Coolify running SHA/rollback/Auto Deploy, approved existing DB and migrations, V1 tenant/provider bridge, real A/B and GSC/Merchant checks, and required main protection/explicit exact-SHA approval are all evidenced.
