@@ -531,3 +531,11 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - Decision: AEO coverage remains \`not_observed\` and observed crawler/schema fields remain null for non-200 responses. No score is inferred.
 - Verification: PR #14 head \`3630fb87063fcd38410f7455071bc57e0fdd1d4d\`, CI #179 / \`49218025283\` SUCCESS, 149/149 Node tests and all CI jobs passed. No production state changed.
 - Open architecture decision: choose whether \`seo.takatak.ca\` is reserved for the SEO API or redirected globally to the commercial \`takatak.ca/seo\` page. The current API release gate and V1 bridge reject redirects; do not change DNS/routing until owner/coordinator resolves the conflict.
+
+## 2026-12-14 00:26 EST — release hold decision
+
+- Keep PR #14 OPEN / DRAFT / UNMERGED. No operational approval or reviewer approval appeared; the PR body explicitly states that merge/deployment is not authorized. Do not promote based on green CI.
+- Fresh strict HTTPS opens to `seo.takatak.ca` /health, /ready, /v1/sites and `takatak.ca/seo` were inaccessible from the current web surface. Treat as inconclusive; do not convert an inaccessible fetch into NXDOMAIN or success.
+- The last authoritative DNS/SNI evidence remains historical PR #13 probe #11 / run `48832923642`; it recorded parent/child delegation mismatch, authoritative NXDOMAIN and default Traefik certificate. Require a fresh authoritative probe after the DNS owner confirms the intended authority and vps1 IP.
+- Keep the hostname architecture decision open (API origin versus global commercial 301). No DNS or Coolify routing change before owner/coordinator arbitration.
+- No code, production, database, provider, DNS, Coolify or V1 mutation was approved or performed in this pass.
