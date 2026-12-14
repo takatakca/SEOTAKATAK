@@ -1,10 +1,11 @@
 import { opportunityInsights } from './opportunity-insights.mjs';
 import { verifyBearer,hasScope } from './auth.mjs';
 import { DatabaseError } from './store.mjs';
-import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from './verification.mjs';
+import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS,auditDnsProofHash} from './verification.mjs';
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
-import {auditPageSet} from './audit-page-set.mjs';
+import {auditPageSet,auditPageSetCsv} from './audit-page-set.mjs';
+import {auditHistoryRoute} from './audit-history.mjs';
 import {auditOwnedPage} from './technical-audit.mjs';
 import {verifyBacklinkObservation,verifyBacklink,BacklinkVerificationError} from './backlink-verification.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -181,7 +182,8 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     const token=issueChallenge(),details=challengeDetails(site.domain,token);
     if(!details)return fail(400,'domain_not_eligible_for_dns_verification');
     const changed=await store.updateSiteVerification(tenantId,siteId,{
-      verification_token:token,verification_issued_at:new Date().toISOString(),verified_at:null
+      verification_token:token,verification_issued_at:new Date().toISOString(),verified_at:null,
+      ...(store.auditHistoryEnabled===true?{audit_dns_proof_hash:null,audit_dns_proof_at:null}:{})
     });
     if(!changed.length)return fail(409,'verification_state_changed');
     return ok({verified:false,challenge:details},201);
@@ -196,11 +198,15 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     if(!matches)return fail(409,'dns_txt_not_verified');
     const verifiedAt=new Date().toISOString();
     const changed=await store.updateSiteVerification(tenantId,siteId,{
-      verified_at:verifiedAt,verification_token:null,verification_issued_at:null
+      verified_at:verifiedAt,verification_token:null,verification_issued_at:null,
+      ...(store.auditHistoryEnabled===true?{audit_dns_proof_hash:auditDnsProofHash(token),audit_dns_proof_at:verifiedAt}:{})
     },token);
     if(!changed.length)return fail(409,'verification_state_changed');
     return ok({verified:true,verifiedAt});
    }
+
+   if(parts[3]==='audit'&&['history','policy'].includes(parts[4]))
+    return await auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store});
 
    if(parts.length===5&&parts[3]==='audit'&&parts[4]==='pages'&&method==='POST'){
     if(!site.verified_at)return fail(409,'site_not_dns_verified');
@@ -212,6 +218,19 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
      throw error;
     }
    }
+   if(parts.length===6&&parts[3]==='audit'&&parts[4]==='pages'&&parts[5]==='export'&&method==='POST'){
+    if(!site.verified_at)return fail(409,'site_not_dns_verified');
+    try{
+     const processedAt=new Date().toISOString();
+     const report={...auditPageSet(site.domain,json),processedAt};
+     return {code:200,raw:auditPageSetCsv(report),contentType:'text/csv; charset=utf-8',
+      fileName:'seotakatak-audit-'+processedAt.slice(0,10)+'.csv'};
+    }catch(error){
+     if(error instanceof TypeError)return fail(400,'invalid_audit_pages');
+     throw error;
+    }
+   }
+
    if(parts.length===5&&parts[3]==='audit'&&parts[4]==='technical'&&method==='POST'){
     if(!site.verified_at)return fail(409,'site_not_dns_verified');
     try{

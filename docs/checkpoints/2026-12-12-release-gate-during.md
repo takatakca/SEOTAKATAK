@@ -1,0 +1,1 @@
+2026-12-12 — PENDANT / ChatGPT. Re-read GitHub/Drive; starting SHA 4ce462ee unchanged. Release gate strengthened 2b3cb4b7; 24 simulated GitHub shell cases added 8ab81c24; CI integration 3a6cdaf9. No production dispatch. Local git transport cannot resolve github.com; actual test execution pending CI. Next open draft PR, inspect exact head CI. — ChatGPT technical attribution.

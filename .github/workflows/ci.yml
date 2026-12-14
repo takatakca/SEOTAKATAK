@@ -16,11 +16,15 @@ jobs:
       - run: npm run check
       - name: Validate shell syntax
         run: |
-          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh; do
+          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh scripts/test-release-gate.sh scripts/verify-origin.sh; do
             bash -n "$script"
           done
+      - name: Release qualification regression (mock GitHub only)
+        run: bash scripts/test-release-gate.sh
       - name: Coolify deployment queue regression
         run: bash scripts/test-deploy-coolify.sh
       - name: PostgreSQL migration and tenant isolation checks
         run: bash scripts/test-sql.sh
+      - name: Disposable PostgREST HTTP audit integration
+        run: bash scripts/test-audit-postgrest.sh
       - run: docker build -t seotakatak:ci .

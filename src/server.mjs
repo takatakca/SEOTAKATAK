@@ -3,8 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { createStore } from './store.mjs';
 import { dispatch } from './app.mjs';
 const key=process.env.SEOTAKATAK_SIGNING_KEY;
+// Only publish the full revision supplied by the deployment platform.
+const revision=process.env.SOURCE_COMMIT;
+const releaseSha=/^[0-9a-f]{40}$/i.test(revision??'') ? revision.toLowerCase() : null;
 let store=null;
-try{store=createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY});}catch{}
+try{store=createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY,auditHistoryEnabled:process.env.SEO_AUDIT_HISTORY_ENABLED==='true'});}catch{}
 if(process.env.NODE_ENV==='production'&&(!store||!key||key.length<32)){console.error('SEOTAKATAK production configuration missing');process.exit(1);}
 const port=Number(process.env.PORT||3000);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
@@ -58,7 +61,9 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Disposition','attachment; filename="'+response.fileName+'"');
   res.writeHead(response.code).end(response.raw);
  }else{
-  res.writeHead(response.code).end(JSON.stringify(response.result));
+  const result=routeGroup==='health'||routeGroup==='ready'
+   ? {...response.result,release_sha:releaseSha} : response.result;
+  res.writeHead(response.code).end(JSON.stringify(result));
  }
 });
 server.requestTimeout=12000;server.headersTimeout=10000;

@@ -12,11 +12,11 @@ async function freePort(){
  await new Promise(resolve=>server.close(resolve));
  return port;
 }
-async function start(){
+async function start(sourceCommit){
  const port=await freePort();
  const child=spawn(process.execPath,['src/server.mjs'],{
   cwd:process.cwd(),env:{...process.env,NODE_ENV:'test',PORT:String(port),SEOTAKATAK_SIGNING_KEY:'a'.repeat(64),
-    SEO_SUPABASE_URL:'',SEO_SUPABASE_SERVICE_ROLE_KEY:''},
+    SEO_SUPABASE_URL:'',SEO_SUPABASE_SERVICE_ROLE_KEY:'',SOURCE_COMMIT:sourceCommit},
   stdio:['ignore','pipe','pipe']
  });
  let output='';
@@ -38,6 +38,24 @@ async function request(root,path,options){
  const response=await fetch(root+path,{...options,signal:AbortSignal.timeout(4000)});
  return {status:response.status,headers:response.headers,body:await response.json()};
 }
+test('health and readiness report only a full server-side revision, even if the database is unavailable',async()=>{
+ for(const [configured,expected] of [
+  ['A'.repeat(40),'a'.repeat(40)],[undefined,null],['bad-value',null],['c'.repeat(8),null]
+ ]){
+  const {root,child}=await start(configured);
+  try{
+   for(const [route,status] of [['/health',200],['/ready',503]]){
+    const fake='b'.repeat(40);
+    const response=await request(root,route+'?release_sha='+fake,{headers:{'X-Release-SHA':fake}});
+    assert.equal(response.status,status);
+    assert.equal(response.body.release_sha,expected);
+    assert.equal(response.headers.get('cache-control'),'no-store');
+   }
+   const anonymous=await request(root,'/v1/sites');
+   assert.deepEqual(anonymous.body,{ok:false,error:'unauthorized'});
+  }finally{child.kill('SIGTERM');}
+ }
+});
 test('real HTTP server rejects bad, multibyte and oversized JSON without leaking internals',async()=>{
  const {root,child,logs}=await start();
  try{

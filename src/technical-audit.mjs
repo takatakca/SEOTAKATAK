@@ -14,8 +14,10 @@ export function auditPage(input) {
  for(const value of [h1Count,imagesWithoutAlt])if(!Number.isSafeInteger(value)||value<0)throw new TypeError('invalid count');
  if(typeof viewport!=='boolean')throw new TypeError('invalid viewport');
 
- const aiObserved=requiresJavaScript!==undefined||htmlBytes!==undefined||
-  structuredDataTypes!==undefined||aiCrawlerRules!==undefined;
+ // Only HTTP 200 provides a page body suitable for content and AEO analysis.
+ const contentAnalyzed=status===200;
+ const aiObserved=contentAnalyzed&&(requiresJavaScript!==undefined||htmlBytes!==undefined||
+  structuredDataTypes!==undefined||aiCrawlerRules!==undefined);
  if(requiresJavaScript!==undefined&&typeof requiresJavaScript!=='boolean')throw new TypeError('invalid javascript observation');
  if(htmlBytes!==undefined&&(!Number.isSafeInteger(htmlBytes)||htmlBytes<0||htmlBytes>5_000_000))
   throw new TypeError('invalid html size');
@@ -45,32 +47,41 @@ export function auditPage(input) {
  const findings=[];
  const add=(id,severity,message)=>findings.push({id,severity,message});
  if(page.protocol!=='https:')add('https','warning','Use HTTPS.');
- if(status!==200)add('http_status','error','Observed status is not 200.');
- if(!title.trim())add('title_missing','error','Add a descriptive title.');
- else if(title.trim().length>60)add('title_length','info','Review title length; display width varies.');
- if(!description.trim())add('description_missing','warning','Add a descriptive meta description.');
- else if(description.trim().length>160)add('description_length','info','Review description length; snippets vary.');
- if(!canonical.trim())add('canonical_missing','info','Review whether a canonical URL is needed.');
- else {try{const c=parse(new URL(canonical,page).href);if(c.origin!==page.origin)add('canonical_external','info','Review cross-origin canonical intent.');}catch{add('canonical_invalid','warning','Review malformed canonical URL.');}}
- if(/(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i.test(robots))add('noindex','warning','Observed robots directive requests no indexing; verify intent.');
- if(h1Count===0)add('h1_missing','warning','Review primary heading.');
- if(h1Count>1)add('h1_multiple','info','Review heading structure; multiple H1 elements are not automatically an SEO error.');
- if(imagesWithoutAlt>0)add('image_alt','warning','Review images missing alt attributes; decorative images may use empty alt.');
- if(!viewport)add('viewport_missing','warning','Review mobile viewport configuration.');
+ if(!contentAnalyzed){
+  if(status>=300&&status<400)
+   add('http_status','info','Observed HTTP 3xx response; page content was not analyzed. Confirm whether this status is expected; redirects are not followed.');
+  else if(status>=400)
+   add('http_status','error','Observed HTTP 4xx/5xx response; page content was not analyzed.');
+  else if(status>=200)
+   add('http_status','info','Observed non-200 2xx response; page content was not analyzed.');
+  else
+   add('http_status','warning','Observed HTTP 1xx response; page content was not analyzed.');
+ }else{
+  if(!title.trim())add('title_missing','error','Add a descriptive title.');
+  else if(title.trim().length>60)add('title_length','info','Review title length; display width varies.');
+  if(!description.trim())add('description_missing','warning','Add a descriptive meta description.');
+  else if(description.trim().length>160)add('description_length','info','Review description length; snippets vary.');
+  if(!canonical.trim())add('canonical_missing','info','Review whether a canonical URL is needed.');
+  else {try{const c=parse(new URL(canonical,page).href);if(c.origin!==page.origin)add('canonical_external','info','Review cross-origin canonical intent.');}catch{add('canonical_invalid','warning','Review malformed canonical URL.');}}
+  if(/(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i.test(robots))add('noindex','warning','Observed robots directive requests no indexing; verify intent.');
+  if(h1Count===0)add('h1_missing','warning','Review primary heading.');
+  if(h1Count>1)add('h1_multiple','info','Review heading structure; multiple H1 elements are not automatically an SEO error.');
+  if(imagesWithoutAlt>0)add('image_alt','warning','Review images missing alt attributes; decorative images may use empty alt.');
+  if(!viewport)add('viewport_missing','warning','Review mobile viewport configuration.');
 
- if(requiresJavaScript===true)
-  add('ai_js_dependency','warning','Observed primary content requires JavaScript; review a server-rendered fallback for crawlers that do not execute it.');
- if(htmlBytes!==undefined&&htmlBytes>1_048_576)
-  add('ai_html_heavy','info','Observed HTML exceeds 1 MiB; review payload size and machine-readable content accessibility.');
- if(schemaTypes&&schemaTypes.length===0)
-  add('structured_data_missing','info','No structured-data types were observed; review whether relevant schema would improve machine readability.');
- if(crawlerPolicies){
-  const blocked=Object.entries(crawlerPolicies).filter(([,policy])=>policy==='disallow').map(([crawler])=>crawler);
-  const allowed=Object.values(crawlerPolicies).some(policy=>policy==='allow');
-  if(blocked.length)add('ai_crawler_blocked','warning','Observed policy blocks '+blocked.join(', ')+'; verify this is intentional.');
-  if(blocked.length&&allowed)add('ai_policy_mixed','info','Observed AI crawler policies differ; review whether the mixed policy is intentional.');
+  if(requiresJavaScript===true)
+   add('ai_js_dependency','warning','Observed primary content requires JavaScript; review a server-rendered fallback for crawlers that do not execute it.');
+  if(htmlBytes!==undefined&&htmlBytes>1_048_576)
+   add('ai_html_heavy','info','Observed HTML exceeds 1 MiB; review payload size and machine-readable content accessibility.');
+  if(schemaTypes&&schemaTypes.length===0)
+   add('structured_data_missing','info','No structured-data types were observed; review whether relevant schema would improve machine readability.');
+  if(crawlerPolicies){
+   const blocked=Object.entries(crawlerPolicies).filter(([,policy])=>policy==='disallow').map(([crawler])=>crawler);
+   const allowed=Object.values(crawlerPolicies).some(policy=>policy==='allow');
+   if(blocked.length)add('ai_crawler_blocked','warning','Observed policy blocks '+blocked.join(', ')+'; verify this is intentional.');
+   if(blocked.length&&allowed)add('ai_policy_mixed','info','Observed AI crawler policies differ; review whether the mixed policy is intentional.');
+  }
  }
-
  return {
   version:1,
   source:'caller_supplied_observations',
@@ -79,8 +90,8 @@ export function auditPage(input) {
    score:null,
    claim:'advisory_observations_only',
    coverage:aiObserved?'bounded_caller_supplied_observations':'not_observed',
-   observedCrawlerPolicies:crawlerPolicies,
-   observedStructuredDataTypes:schemaTypes
+   observedCrawlerPolicies:contentAnalyzed?crawlerPolicies:null,
+   observedStructuredDataTypes:contentAnalyzed?schemaTypes:null
   },
   findings
  };

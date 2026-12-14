@@ -54,10 +54,12 @@ const coreIds = new Set(['https','http_status','title_missing','title_length','d
  'description_length','canonical_missing','canonical_external','canonical_invalid','noindex',
  'h1_missing','h1_multiple','image_alt','viewport_missing']);
 function compare(previous,current) {
- const changes=[],notResampled=[],addedPages=[];
+ const changes=[],notResampled=[],addedPages=[],statusChanges=[];
  for (const [url,before] of previous) {
   const after=current.get(url);
   if (!after) {notResampled.push(url);continue;}
+  // Preserve observed HTTP transitions even when the same rule remains present.
+  if(before.status!==after.status) statusChanges.push({page:after.id,previousStatus:before.status,currentStatus:after.status});
   const measurable=id=>coreIds.has(id) && (id==='http_status'||id==='https'||
     (before.status===200 && after.status===200));
   const ids=p=>p.findings.map(f=>f.id).filter(measurable);
@@ -67,7 +69,23 @@ function compare(previous,current) {
    noLongerObserved:a.filter(id=>!b.includes(id))});
  }
  for (const [url,page] of current) if (!previous.has(url)) addedPages.push(page.id);
- return {scope:'required_single_page_checks',changes,notResampled,addedPages};
+ return {scope:'required_single_page_checks',changes,notResampled,addedPages,statusChanges};
+}
+
+// Reuse the same conservative comparison for immutable stored reports; do not
+// persist previous samples or infer repair from missing/optional observations.
+export function compareAuditReports(previous,current){
+ if(previous?.version!==1||current?.version!==1||!['caller_supplied_observations','independent_bounded_https_fetch'].includes(previous.source)||
+    current.source!==previous.source||current.independentlyFetched!==previous.independentlyFetched||previous.siteDomain!==current.siteDomain||
+    previous.coverage!=='bounded_page_samples'||current.coverage!==previous.coverage)
+  throw new TypeError('incompatible audit reports');
+ function index(report){
+  if(!Array.isArray(report.pages)||!Array.isArray(report.issues)||report.pages.length>25)
+   throw new TypeError('invalid stored report');
+  return new Map(report.pages.map(page=>[page.url,{...page,
+   findings:report.issues.filter(issue=>issue.pages.includes(page.id)).map(issue=>({id:issue.id}))}]));
+ }
+ return compare(index(previous),index(current));
 }
 
 export function auditPageSet(domain,{pages,previousPages}={}) {
@@ -112,4 +130,85 @@ export function auditPageSet(domain,{pages,previousPages}={}) {
   issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
   note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
  };
+}
+
+
+// Flatten the bounded report into one tenant-authenticated CSV snapshot.
+// The source and coverage columns deliberately preserve the observation limits.
+function auditCsvCell(value) {
+ let text=String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
+ if(/^[=+@-]/.test(text))text="'"+text;
+ return '"'+text.replace(/"/g,'""')+'"';
+}
+
+export function auditPageSetCsv(report) {
+ if(!report||report.version!==1||report.source!=='caller_supplied_observations'||
+    !Array.isArray(report.pages)||!Array.isArray(report.issues)||report.pages.length>25)
+  throw new TypeError('invalid audit report');
+ const processedAt=typeof report.processedAt==='string'?report.processedAt:'';
+ const header=['site_domain','source','coverage','independently_fetched','processed_at',
+  'row_type','page_url','http_status','issue_id','severity','state','message',
+  'target_url','target_http_status','link_sources','checked_links','unsampled_links','previous_http_status'];
+ const rows=[];
+ const meta=[report.siteDomain,report.source,report.coverage,String(report.independentlyFetched),processedAt];
+ const links=report.links??{};
+ const linkCoverage=[links.linkSources,links.checkedLinks,links.unsampledLinks];
+ const add=(rowType,url,status,issueId,severity,state,message,targetUrl='',targetStatus='',previousStatus='')=>
+  rows.push([...meta,rowType,url,status,issueId,severity,state,message,targetUrl,targetStatus,...linkCoverage,previousStatus].map(auditCsvCell).join(','));
+ const pageById=new Map(report.pages.map(page=>[page.id,page]));
+ for(const page of report.pages) {
+  const findings=report.issues.filter(issue=>Array.isArray(issue.pages)&&issue.pages.includes(page.id));
+  if(!findings.length) {
+   add('page',page.url,page.status,'','','no_finding_observed',
+    'No finding observed in this supplied page sample; this does not certify complete site health.');
+   continue;
+  }
+  for(const issue of findings)
+   add('finding',page.url,page.status,issue.id,issue.severity,'observed',issue.message);
+ }
+ // Preserve actionable source-to-target evidence without fetching any URL.
+ for(const link of Array.isArray(links.brokenLinks)?links.brokenLinks:[]) {
+  const from=pageById.get(link.from),to=pageById.get(link.to);
+  if(!from||!to)continue;
+  add('link',from.url,from.status,'internal_link_error','error','observed_target_http_error',
+   'Target returned an error in the supplied sample; not independently fetched.',to.url,link.status);
+ }
+ const comparison=report.comparison;
+ if(comparison&&Array.isArray(comparison.notResampled))
+  for(const url of comparison.notResampled)
+   add('comparison',url,'','','','not_resampled',
+    'Previous sample URL is absent from the current sample; it was not rechecked.');
+ if(comparison&&Array.isArray(comparison.statusChanges)) {
+  for(const transition of comparison.statusChanges) {
+   const page=pageById.get(transition.page);
+   if(!page)continue;
+   add('comparison',page.url,transition.currentStatus,'http_status','','http_status_changed',
+    'HTTP status differs between supplied samples; no repair or independent verification is inferred.','','',transition.previousStatus);
+  }
+ }
+ if(comparison&&Array.isArray(comparison.changes)) {
+  const states=[
+   ['appeared','appeared','Finding appears in the current sample.'],
+   ['stillPresent','still_present','Finding remains observable in both samples.'],
+   ['noLongerObserved','no_longer_observed_not_verified_fixed',
+    'Finding was not observed in the current sample; this is not proof of repair.']
+  ];
+  for(const change of comparison.changes) {
+   const page=pageById.get(change.page);
+   if(!page)continue;
+   if(change.contentComparable===false)
+    add('comparison',page.url,page.status,'','','content_not_comparable',
+     'Content comparison requires HTTP 200 in both samples; no content repair is inferred.');
+   for(const [field,state,message] of states)
+    for(const id of Array.isArray(change[field])?change[field]:[]) {
+     const issue=report.issues.find(item=>item.id===id&&Array.isArray(item.pages)&&item.pages.includes(page.id));
+     add('comparison',page.url,page.status,id,issue?.severity??'',state,message);
+    }
+  }
+  for(const id of Array.isArray(comparison.addedPages)?comparison.addedPages:[]) {
+   const page=pageById.get(id);
+   if(page)add('comparison',page.url,page.status,'','','added','Page appears only in the current sample.');
+  }
+ }
+ return [header.join(','),...rows].join('\r\n')+'\r\n';
 }

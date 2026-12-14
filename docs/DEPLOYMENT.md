@@ -1,3 +1,55 @@
+## 2026-12-13 — approved static crawler and worker (PR #14 draft)
+
+Resumed d23a6eb0 CI #164 127/127. Collector dde6991e CI #165 SUCCESS. Worker 4c0ba00b CI #166 Node passed, disposable SQL failed due malformed declaration from replacement-string expansion; Docker skipped. Current correction restores complete 0006 SQL header, with fresh TXT digest, dedicated atomic SQL independent capture, scoped purge and synthetic tests. See [collector readiness](AUDIT_CRAWLER_READINESS.md). Recheck exact current-head CI. No runtime scheduler/worker activation, real crawl, production migration, merge or deploy. Public GET 22:06:47 HNE failed DNS resolution for all 3 SEO endpoints; web also inaccessible. Main held. Next independent priority: disabled-by-default operator runner, global/tenant caps and cleanup, disposable PostgREST integration. Owner infrastructure and V1/Google gates unchanged. NOT LIVE.
+
+## 2026-12-13 — persistent audit history / schedule readiness (PR #14 draft)
+
+Baseline `757147354ce0f37d0738afea5a43cc8b5f6bd9e6`, CI #162 SUCCESS 121/121, main `62cd1921` untouched. New additive optional migration 0006, signed opt-in history API and database lease contract; no actual scheduler or crawler. See [audit history readiness](AUDIT_HISTORY_READINESS.md). Recheck exact current-head CI on PR #14; no LIVE claim. Public HTTPS attempts at 21:52 HNE failed DNS resolution; last externally verified authoritative probe at 21:23 HNE remains negative. DB-owner approval, retention/physical cleanup policy, approved staging role and V1 proof required; DNS/vps1, Coolify, TLS, production DB and Google provider gates unchanged. Next independent priority: bounded SSRF-safe observation collector and lease-aware worker on synthetic fixtures, no activation. No main change, merge, deploy, production migration, purchase or email.
+
+## 2026-12-13 20:21 EST — CI #156 confirmation
+
+PR #14 documentation commit `7f91e49f068de49cc1ee3e39f4cffbddb379db5a` passed pull_request CI #156. No deploy workflow ran. Main's automatic workflow_run deploy remains active; PR #14's manual exact-SHA gate is still unmerged. The public origin remains unverified and NOT LIVE.
+
+## 2026-12-13 20:06 EST — docs CI result
+
+PR #14 docs commit `9a69a3221df0a4edf56f2b9cbb49990f4f8d3e4f` passed CI #155 (`49190739832`). This PR pull_request run did not invoke the production workflow. Main still uses its existing workflow_run production path; PR #14's manual exact-SHA workflow remains only on the draft branch. No production dispatch, deployment or restart occurred.
+
+## 2026-12-13 20:06 EST — current production gate evidence
+
+The latest public-only PR #13 probe (#11, attempt 6) completed successfully as a diagnostic job, but the service did **not** pass production verification:
+- seo.takatak.ca A/AAAA/CNAME: authoritative and recursive NXDOMAIN; SOA serial 2026121001.
+- Candidate origins 31.220.96.134 and 209.145.49.63: CN=TRAEFIK DEFAULT CERT; strict TLS HTTP 000.
+- Insecure-only diagnostics: generic Coolify default HTTP 503 on /health, /ready and /v1/sites for both candidates. No exact serving SHA or healthy application route was established.
+
+Main remains 62cd1921 and its deploy workflow still listens to successful main push CI (workflow_run). PR #14's manual workflow_dispatch/exact-SHA gate exists only on its unmerged draft branch. Do not use a main push as a release trigger and do not dispatch production from the draft.
+
+Before release, obtain the confirmed vps1 public IPv4 and hostname route/certificate, approved existing PostgreSQL with migrations 0001–0005 and required service-role quota permissions, then verify exact deployed SHA and strict /health 200, /ready 200 and anonymous /v1/sites 401. Afterward, V1 coordinator must run the two-workspace read-only smoke and real provider checks. Use scripts/check-service-access.sql only as a catalog-only diagnostic on the confirmed database; it does not authorize grants or migration changes.
+
+## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
+
+## Read-only service access check
+
+Run [scripts/check-service-access.sql](../scripts/check-service-access.sql) through an approved read-only SQL session on the confirmed SEO database. It reads the PostgreSQL catalog only. It never invokes the quota function, reads customer rows or changes privileges. The output has one row per expected table.
+
+1. Check that the role, schema access, six relations and quota function exist. Missing objects produce false or null flags. Validate the actual target and migrations before considering any changes.
+2. For a readiness failure, check `can_read_table` on all six rows. If any flag is false, compare against the intended grants and column access with the database owner.
+3. For a signed GET that returns `rate_limit_unavailable`, check `can_call_quota` and the bucket row's `quota_insert` and `quota_update`. The quota function runs with caller privileges. A signed read can consume quota even when health and readiness pass.
+4. The flags do not prove effective row policies, PostgREST configuration, schema cache freshness or the identity of the runtime role. Verify those separately. Do not change grants or replay migrations based on these flags alone.
+
+Local reproduction on PostgreSQL 16.16 and PostgREST 16.8 with synthetic accounts and the five existing migrations
+
+| Disposable role state | /ready | Signed GET /v1/sites |
+| --- | --- | --- |
+| No table access | 503, six upstream 403 responses | Not attempted |
+| Read access to six tables | 200 | 503, rate_limit_unavailable |
+| Reads plus quota insert and update | 200 | 200, all nine sample checks passed |
+
+No change to browser role access. These results do not diagnose production.
+
+## 2026-12-13 02:37 EST — PR #14 draft — ChatGPT / Codex
+
+Public .ca RDAP lists latte and mocha.ns.mochahost.com while the apex advertises ns1–ns4.mysecurecloudhost.com. Coolify controller reads timed out at 02:34–02:35 EST and the connected browser context was unavailable. No queue or image confirmation. Use the [public verifier](RELEASE_GATE_PROPOSAL.md#verify-the-responding-revision-without-deploying) without triggering another deployment. Do not replay #142.
+
 ## 2026-12-11 12:44 EST — Deployment and origin recheck
 
 - Main at recheck start: d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 remains open/draft/unmerged.
@@ -481,3 +533,100 @@ After approved migrations 0001→0004, back up and review `sql/0005_shared_rate_
 - Historical GitHub issue #1 is currently CLOSED (last updated 2026-12-11T00:10:37Z), although its body and latest comments document the unresolved live deployment/DNS blockers. Its closed state must not be interpreted as LIVE acceptance. No issue-state change was made; the current owner action queue remains in these release-gate notes.
 - Exact owner/operator next actions remain: (1) DNS owner chooses the intended authoritative provider and aligns .ca parent delegation with child-zone NS; preserve apex/www/MX and all unrelated records; only add `seo` after infrastructure confirms the actual public IP of app-assigned vps1. (2) Coolify operator confirms vps1/vps2 public IP roles, running image SHA, domain routing and trusted TLS certificate. (3) DB owner resolves /ready 503 and verifies approved Postgres/PostgREST/schema/migrations/backups. (4) V1 coordinator completes required routes/permissions, JWT tenant A/B isolation and Merchant OAuth mapping. (5) Repository administrator enables and verifies required CI branch protection. Do not guess server IP, write DNS, alter Coolify/DB, merge PR #13 or retry production before those gates are resolved.
 - Google Drive remains `DISABLED_BY_ADMIN`, installation policy `NOT_AVAILABLE`, `installed=false`; no Drive tools available and no Drive sync claimed. No email, purchase/payment, production rerun, DNS/Coolify/database mutation, secret inspection, or personal-data approval/sharing. Release remains **NOT LIVE**.
+
+## 2026-12-13 21:06 EST — vérification de release après fonctionnalité CSV
+
+- Code de PR #14 `e826d815c74025b49e68591e4ba8b74268614f78` validé par CI #159 `49196502896`, job `151343642774`: 119/119 Node tests, shell syntax, release qualification mock, Coolify queue regression, PostgreSQL jetable/isolation et Docker build SUCCESS.
+- Le workflow de production main #156 `49196548366` est SKIPPED sur main `62cd1921`; aucun déploiement ou redémarrage. PR #14 demeure OPEN/DRAFT/UNMERGED; son workflow `workflow_dispatch` exact-SHA reste sur la branche draft. Main conserve son déclencheur `workflow_run` sur push CI main.
+- Main `protected=false`; aucune règle/check requis vérifié.
+
+### Dernière preuve publique
+Probe PR #13 `48832923642`, attempt 6, job `151267885161`, horodaté 17:32 EST le 13 décembre: A/AAAA/CNAME NXDOMAIN, SOA `2026121001`, parent .ca MochaHost vs NS enfant MySecureCloudHost; certificats Traefik par défaut sur les deux IP candidates; HTTPS strict HTTP 000; diagnostic insecure-only 503 sur /health, /ready, /v1/sites. Ce succès est celui du job diagnostic, pas de la production. L'accès web indépendant actuel aux endpoints/DNS est inaccessible; pas une nouvelle preuve NXDOMAIN. Aucun SHA public ni service SEO routé sain.
+
+### GO interdit avant
+1. DNS owner aligne autorité parent/enfant et ajoute seo uniquement vers IPv4 vps1 confirmée, en préservant apex/www/MX/TXT/DKIM.
+2. Coolify operator confirme IP vps1, image/SHA, route et certificat de confiance pour seo.takatak.ca.
+3. DB owner confirme cible existante PostgreSQL/PostgREST, sauvegardes, migrations 0001–0005, service-role reads et quota permissions; diagnostic catalog-only d'abord.
+4. V1 coordinator prouve URL/key runtime, tenant A/B et GSC/Merchant OAuth réels.
+5. Repo admin protège main et exige CI; release operator approuve le SHA exact.
+
+Recette finale: SHA approuvé = SHA servi; TLS strict; /health 200, /ready 200 avec schéma/DB vérifiés, /v1/sites anonyme 401; migrations et quota vérifiés; deux tenants isolés et providers réels. Ne pas utiliser curl -k comme preuve.
+
+Aucun merge, dispatch/deploy, DNS/Coolify/DB/V1 write, secret, email, achat, paiement, reset ou déconnexion. `inntime.ca` intact.
+
+
+## 2026-12-13 22:54 EST — Phase 2 successor verification (ChatGPT)
+
+- Re-read repository rules and current main/PR/Actions. Main is 62cd1921195890aa6a043354e07a89620d213c77; branch protection is disabled (protected=false, required checks off). PR #14 remains OPEN/DRAFT/UNMERGED on agent/seotakatak-finalization-20261211, head df9695a4a383581629b15d53a6de9f9a7c3988de, based on current main. No merge or deployment authorization is recorded in the PR body.
+- Latest Actions snapshot: CI run 49206773357 passed on earlier PR commit a904b2010bd717b9e3a251b90e20f3cb70c88720; later CI run 49207475548 failed on aa7049bb88b1f217b08b92f019277f4cbb615a7b at PostgreSQL migration/tenant isolation step (npm check, shell syntax, release-gate mock and Coolify queue regression passed; PostgREST integration and Docker were skipped). The current PR head df9695a4a383581629b15d53a6de9f9a7c3988de has no status checks yet (commit status pending, zero statuses); do not transfer the prior green result to this head.
+- Public LIVE: this execution environment could not resolve seo.takatak.ca (curl: could not resolve host); /health, /ready and /v1/sites therefore remain unverified here. Last valid GitHub-hosted external diagnostic remains probe #11: authoritative NXDOMAIN, parent/child NS mismatch and default Traefik certificate; insecure candidate-origin observations were /health 200, /ready 503, anonymous /v1/sites 401. No trusted public TLS or served release SHA proven. Release verdict remains NO-GO / NOT LIVE.
+- Competitor check (public product documentation/research): Ahrefs Site Audit provides broad crawl functionality, JavaScript rendering and ongoing/always-on recrawl capabilities; Semrush offers domain overview, organic keyword/traffic/backlink research and keyword-gap analysis; SE Ranking bundles organic/paid competitor research, ranking pages and backlinks. SEOTAKATAK's branch direction (tenant-scoped technical audit, bounded static HTTPS collector, evidence provenance, CSV export, optional history/lease design) is differentiated for controlled, multi-tenant agency delivery, but is not yet equivalent to JS-rendered full-site crawling, large-scale continuous crawl, or mature competitor keyword/backlink datasets. Third-party traffic/keyword figures are estimates and must be caveated. No signup, purchase or provider account created. Sources reviewed: https://ahrefs.com/site-audit ; https://help.ahrefs.com/en/articles/10957674-how-always-on-audit-works ; https://www.semrush.com/blog/competitor-analysis-tools/ ; https://www.socialinsider.io/blog/competitor-analysis-tools/ .
+- Remaining owner/operator gates (do not guess or mutate): (1) DNS owner confirms authoritative DNS provider and reconciles .ca parent delegation with child-zone NS; infra operator confirms actual vps1 public IPv4 before publishing seo A record. Preserve apex/www/MX/TXT/DKIM. (2) Coolify operator verifies app UUID fclefk1pcb8syvkwljmpmkka, assigned server/IP, running image SHA, domain routing, auto-deploy exclusion/queue and rollback; trusted certificate must validate. (3) DB owner approves existing PostgreSQL/PostgREST target, backup/restore and migrations 0001–0005; optional 0006/history remains separately gated and disabled. Verify /ready live DB read and catalog-only checks only after approval. (4) TAKATAK V1 coordinator verifies deployed bridge/runtime URL and signing key, fresh short-lived tenant A/B tokens, isolation smoke, real GSC and Merchant OAuth mapping/read evidence. (5) repo admin enables required main CI protection; release operator explicitly authorizes exact SHA and deployment.
+- Safe work in this pass: read-only verification and competitor research only. No DNS/Coolify/DB/V1 mutation, secret access, migration, real crawl, scheduler activation, dispatch/rerun, merge, email, external send, purchase, payment, reset or disconnect. inntime.ca and Délices d'Aden untouched.
+- Exact next actions: operator supplies authoritative DNS/confirmed vps1 IP and Coolify access/evidence; DB owner confirms approved DB + backup/migration status; V1 coordinator supplies approved live tenant fixtures and confirms bridge deployment; repository admin configures protection. Then rerun exact-head CI, public DNS/TLS/health/readiness/anonymous checks, and approved tenant/provider smoke. Until every gate passes, retain NOT LIVE.
+
+— ChatGPT / Phase 2 successor
+
+
+## 2026-12-13 — Phase 3 successor verification and CI repair
+
+- Re-read AGENTS.md, AGENT_HANDOFF.md, PROJECT_STATUS.md, TASK_QUEUE.md, DECISIONS.md, DEPLOYMENT.md and WORKLOG.md before changes; also reread the current Drive living handoff. Scope remained SEOTAKATAK only.
+- Verified main remains `62cd1921195890aa6a043354e07a89620d213c77`; PR #14 remains OPEN / DRAFT / UNMERGED on `agent/seotakatak-finalization-20261211`; PR #13 remains OPEN / DRAFT / public DNS/TLS diagnostics only. No merge, deploy, dispatch, main mutation or infrastructure mutation was made.
+- New head `b224a97ab4328a04b472354a899d07a400101e36`: `sql/0006_audit_history.sql` now grants only SELECT/INSERT/UPDATE on `seo_api_rate_buckets` to `service_role`, required because the quota RPC is SECURITY INVOKER; no DELETE grant. `scripts/check-audit-worker-catalog.sql` now verifies that least-privilege grant and checks snapshot expiry/size/page constraints using PostgreSQL-normalized catalog expressions rather than a brittle literal BETWEEN rendering.
+- The previous PR CI #175 (`49208764489`, SHA `4548f1e010120ad56939c7d0132a9eebaba47293`) failed at the disposable PostgreSQL step: `constraints:snapshot_expiry_size_and_page_bounds` and `quota:rate_bucket_rls_and_service_access`. The intermediate migration-only commit CI #176 (`49209545754`) also failed before the checker correction. Latest exact-head CI #177 (`49209563745`, job `151385827946`, SHA `b224a97ab4328a04b472354a899d07a400101e36`) is COMPLETED / SUCCESS: npm check, shell syntax, 24 release-gate mock cases, Coolify queue regression, PostgreSQL migrations/tenant isolation/catalog checks, disposable PostgREST HTTP integration and Docker build all passed. This is branch CI only, not production proof.
+- Production main workflow #172 (`49208811382`) is SKIPPED for main SHA; no production deploy was initiated. Main remains unchanged.
+- Public LIVE: fresh web GET attempts to `https://seo.takatak.ca/health`, `/ready`, and `/v1/sites` were inaccessible from this surface. This yields no HTTP/TLS/DNS status and is not proof of NXDOMAIN or success. Last external authoritative GitHub-hosted DNS/SNI evidence remains PR #13 probe #11 (`48832923642`): parent .ca delegation to MochaHost latte/mocha conflicts with child MySecureCloudHost NS, authoritative NXDOMAIN for seo host, default Traefik certificates, and candidate readiness 503. No positive public route or served SHA is certified; 0/3 production routes positively verified.
+- Direct competitor benchmark refreshed from official sources: Ahrefs Site Audit advertises 180+ SEO/AEO issues, JavaScript rendering and always-on crawling; Semrush Site Audit advertises 140+ technical/on-page checks, optional JS rendering, scheduled daily/weekly recrawls and up to 20,000 pages per audit on Pro/Guru (100,000 Business). SEOTAKATAK's branch differentiators are signed tenant scoping, DNS proof, SSRF-safe bounded static collection, robots fail-closed, lease/provenance controls and CSV export. Material gaps remain: no JS rendering, no comparable full-site/index throughput, no active scheduler, no live GSC reads and no real Merchant OAuth proof. No parity claim, account signup or purchase. Sources: https://ahrefs.com/site-audit ; https://www.semrush.com/knowledge-base/en/articles/18623983-site-audit ; https://www.semrush.com/knowledge-base/en/articles/18179391-configuring-site-audit .
+- Owner blockers / exact next actions: (1) DNS owner selects intended authority, reconciles parent/child NS while preserving apex/www/MX/TXT/DKIM, and confirms actual vps1 public IPv4 before publishing seo A. (2) Coolify operator confirms app/server, public IP, running image SHA, route, trusted TLS, queue/Auto Deploy and rollback. (3) DB owner confirms existing approved PostgreSQL/PostgREST target and backup/restore; verifies 0001–0005 and separately approves optional 0006; only then runs the catalog-only check read-only on that exact target and resolves /ready=200. (4) TAKATAK V1 coordinator verifies signed bridge/scopes, real tenant A/B isolation, real Search Console reads and per-merchant Merchant API v1 OAuth/account mapping. (5) Repository admin enables and verifies main protection/required CI; main currently reports protected=false. Release operator reviews PR #14 and explicitly authorizes exact SHA before any merge/dispatch/deploy.
+- GO requires trusted DNS/TLS, exact deployed SHA, /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401, real tenant A/B isolation, real provider authorization and enforced release governance. CI alone is not LIVE.
+- No email, external send, purchase, payment, secret access, reset, disconnect, DNS/Coolify/DB/V1 mutation, production migration, live crawl, scheduler activation, merge or production deploy. Existing customer/provider data and other projects untouched.
+- Verdict: CI-verified technical branch; production NO-GO / NOT LIVE / NOT 100% complete. Continue from PR #14 head b224a97; do not repeat completed crawler/worker/catalog implementation.
+
+
+## 2026-12-13 HNE — ChatGPT — revalidation complémentaire / continuité
+
+- GitHub vérifié : PR #14 reste OPEN / DRAFT / UNMERGED, base main 62cd1921195890aa6a043354e07a89620d213c77. La tête constatée au début de cette passe était b6432055ba8fe8f2c3d44d12000ec357bb112ac0; ce commit documentaire [skip ci] ne modifie que WORKLOG.md et n'a pas de run CI/status associé. Main demeure inchangée et `protected=false`. Ne pas attribuer la CI du code à une tête documentaire.
+- Dernière CI de code vérifiée : run #177, 49209563745 / job 151385827946, SUCCESS sur b224a97ab4328a04b472354a899d07a400101e36. Les tests Node, les migrations/isolation PostgreSQL et l'intégration PostgREST jetables, ainsi que Docker CI, sont verts. Ce n'est pas une preuve de base réelle, de déploiement ou de LIVE.
+- Trois ouvertures HTTPS strictes de `/health`, `/ready` et `/v1/sites` ont été tentées depuis cette surface mais restent inaccessibles; aucun code HTTP/TLS/DNS/SHA n'a été reçu. Ce n'est ni une nouvelle preuve NXDOMAIN ni une preuve de succès. La dernière preuve externe autoritative reste le probe PR #13 #11 (run 48832923642) : désaccord entre délégation .ca et NS enfant, NXDOMAIN antérieur, certificats Traefik par défaut. 0/3 routes LIVE positivement certifiées.
+- Base : aucune cible PostgreSQL/PostgREST SEO existante explicitement approuvée, connexion opérateur lecture seule ou preuve de backup/restore identifiée. Les cinq projets Supabase inventoriés ne désignent pas la base SEO; ne pas utiliser une DB d'un autre produit ni en créer une. 0/49 contrôles catalogue production exécutés (NON TESTÉS, pas 49 échecs); migrations 0001–0005 non vérifiées sur une cible réelle; 0006 reste soumise à approbation distincte. Aucun SQL exécuté.
+- Concurrent direct : le benchmark Ahrefs Site Audit / Semrush est documenté dans `docs/COMPETITIVE_GAP_AHREFS_2026-12-06.md`. La branche conserve ses différenciateurs déjà livrés : tenant signé, preuve DNS, collecte HTTPS statique bornée anti-SSRF, robots fail-closed, provenance/baux et export CSV. Écarts assumés : rendu JavaScript/crawl complet à grande échelle, scheduler LIVE, bases mots-clés/backlinks matures, lectures GSC réelles et OAuth Merchant API v1 réel. Aucune parité revendiquée; aucun élargissement du produit ni dépendance payante ajoutée.
+- Prochaine action propriétaire : Matt/DB owner identifie par nom non secret la base PostgreSQL/PostgREST existante liée à l'app Coolify SEOTAKATAK, confirme backup/restore et statut 0001–0005, puis autorise explicitement le diagnostic catalogue en lecture seule; 0006 doit être approuvée séparément. En parallèle, DNS owner confirme l'autorité parent/enfant et l'IPv4 publique réelle de vps1 avant tout A record; opérateur Coolify confirme image/SHA, routage, TLS, Auto Deploy et rollback; V1 coordinator prouve A/B, GSC et Merchant OAuth; admin GitHub protège main et exige CI; release operator autorise le SHA exact.
+- Aucun code, SQL, migration, secret, workflow rerun/dispatch, DNS/Coolify/DB/V1 mutation, merge, déploiement, crawl réel, scheduler, achat, paiement, email ou envoi externe effectué. PR #13 reste diagnostic-only. Release : NO-GO / NOT LIVE / non finalisée à 100 %.
+
+— ChatGPT / GPT-6.2
+
+## 2026-12-14 — Production release verification
+
+- Main remains \`62cd1921195890aa6a043354e07a89620d213c77\`, branch protection disabled. PR #14 head \`3630fb87063fcd38410f7455071bc57e0fdd1d4d\` is OPEN/DRAFT/UNMERGED, 54 ahead / 0 behind. No release authorization or merge recorded.
+- PR CI #179 (\`49218025283\`) SUCCESS on exact PR head: 149/149 Node tests, shell syntax, release qualification mocks, Coolify queue regression, disposable PostgreSQL migrations/tenant isolation, disposable PostgREST HTTP integration and Docker build. CI only.
+- Latest production workflow #176 (\`49218091979\`) SKIPPED. No production deploy was started by this pass.
+- Strict public HTTPS opens for \`/health\`, \`/ready\`, \`/v1/sites\` are inaccessible from this execution surface. 0/3 routes are positively certified; no new HTTP/TLS/DNS/SHA evidence. Last authoritative DNS/SNI evidence is historical PR #13 probe #11 (\`48832923642\`), not a fresh result.
+- No production Coolify session, running image SHA, approved production DB, backup/restore, real migrations, DNS change or tenant/provider smoke was obtained. Browser connector could not access the originating browser context.
+- Release remains NO-GO until DNS authority/vps1 IP, hostname routing decision, trusted TLS, Coolify running SHA/rollback/Auto Deploy, approved existing DB and migrations, V1 tenant/provider bridge, real A/B and GSC/Merchant checks, and required main protection/explicit exact-SHA approval are all evidenced.
+
+## 2026-12-14 00:26 EST — production release recheck
+
+- Main `62cd1921195890aa6a043354e07a89620d213c77` remains unprotected (`protected=false`). PR #14 documentation HEAD `223a9ecc9ac4fd52a8647b0ea7840c722acf56dd`; last code candidate `3630fb87063fcd38410f7455071bc57e0fdd1d4d`; OPEN/DRAFT/UNMERGED.
+- Exact-head CI #180 / `49218726571` SUCCESS. Production workflow #177 / `49218783730` SKIPPED. No deployment was started or proven.
+- Fresh strict opens: `https://seo.takatak.ca/health`, `/ready`, `/v1/sites`, and `https://takatak.ca/seo` inaccessible. No HTTP code, DNS answer, TLS certificate or served SHA. 0/3 API routes certified; marketing route unverified. This is not a fresh NXDOMAIN result.
+- Historical last authoritative public diagnostic: PR #13 probe #11 / `48832923642` (13 Dec), parent/child DNS delegation mismatch, authoritative NXDOMAIN and default Traefik certificate. Historical only.
+- Production database readiness is unverified; 0/49 catalog checks executed against a real approved target. No Coolify live image SHA, trusted TLS, backup/restore or real migration state verified.
+- GO remains blocked until DNS/vps1, hostname decision, Coolify route/TLS/SHA/rollback, approved DB/migrations/runtime grants, V1 tenant/provider evidence, protected main and explicit exact-SHA release authorization all pass.
+
+## 2026-12-14 00:42 EST — deployment verification
+
+- Repository main remains `62cd1921195890aa6a043354e07a89620d213c77`; main reports `protected=false`.
+- PR #14 branch code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de` passed exact PR CI #184 / run `49221371953`, job `151423536249`. CI includes disposable core 0001–0005 backup/restore, 14 core catalog flags, 49 optional worker catalog flags, non-superuser deletion fixture, tenant isolation, PostgREST and Docker. This does not deploy.
+- Production workflow #181 / run `49221442006` completed SKIPPED on main. No deployment was made or verified; no running image SHA was obtained.
+- Latest Drive public probe at 00:40:13 EST: five strict HTTPS GETs for SEO API, Coolify health and commercial SEO page all failed at name resolution (curl exit 6 / HTTP 000). This does not prove authoritative NXDOMAIN or any server HTTP status. Last authoritative DNS/SNI result remains historical run `48832923642`.
+- Before any release: resolve API-origin vs commercial-redirect decision; confirm authoritative DNS and actual vps1 public IPv4; operator verifies existing Coolify app `fclefk1pcb8syvkwljmpmkka`, route, trusted TLS, Auto Deploy exclusion/queue, running image SHA and rollback; DB owner approves existing PostgreSQL/PostgREST target, independent backup/restore, migrations 0001–0005 and runtime permissions (0006 separate); V1 coordinator proves bridge scopes, tenant A/B and real GSC/Merchant OAuth; repository admin enables main protection; release owner authorizes exact SHA.
+- Do not infer readiness from Docker health, green CI, historical Coolify Running status or closed issues. Required live acceptance remains trusted HTTPS /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401 and exact served SHA.
+
+
+## 2026-12-14 — Fresh Google Public DNS / public-route recheck (read-only)
+
+- New live fetch (TTL preference 0) of Google Public DNS JSON returned `Status: 3` (NXDOMAIN) for `seo.takatak.ca` A, AAAA and CNAME. The authority section returned the `takatak.ca` SOA with serial `2026121001` (TTL 1307/1800). A separate `takatak.ca` NS query returned `ns1–ns4.mysecurecloudhost.com`, through the `mocha.ns.mochahost.com` resolver path. This is a fresh recursive DoH result, not a direct query to the `.ca` parent delegation; the historical PR #13 probe #11 remains the detailed parent/child delegation evidence. Sources: https://dns.google/resolve?name=seo.takatak.ca&type=A ; https://dns.google/resolve?name=seo.takatak.ca&type=AAAA ; https://dns.google/resolve?name=seo.takatak.ca&type=CNAME ; https://dns.google/resolve?name=takatak.ca&type=NS .
+- The same fetch surface returned `target_http_error` HTTP 503 for `https://takatak.ca/seo`; its fetch of `/health`, `/ready` and `/v1/sites` on `seo.takatak.ca` returned `invalid_url`. Treat the 503 as a fetch-surface observation, not proof of which origin/intermediary generated it. Other execution surfaces in adjacent checkpoints could not resolve the hostname. No successful API HTTP response, trusted TLS certificate or served SHA was obtained; 0/3 API routes remain LIVE-certified.
+- GitHub release state remains: main `62cd1921195890aa6a043354e07a89620d213c77`, `protected=false`; PR #14 OPEN/DRAFT/UNMERGED, documentation HEAD `3b6aed4a179739c50dcbdcef9aafec64b6e4cbfc`; latest code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`, CI #184 / `49221371953` SUCCESS on that code SHA; production workflow #181 / `49221442006` SKIPPED. Do not transfer CI status to the later docs-only HEAD.
+- Production database checks remain core `0/14` and optional worker `0/49` executed = NOT TESTED, not failures. No approved production PostgreSQL/PostgREST target, Coolify running image SHA, trusted TLS, backup/restore, effective runtime grants or production migration evidence was obtained. Optional 0006 remains separately gated.
+- No DNS, routing, Coolify, DB or V1 mutation; no merge, dispatch/rerun, deploy, live crawl/scheduler, secret access, email, purchase/payment, reset, disconnect or external send. Owner gates and next actions are unchanged. Verdict: NO-GO / NOT LIVE.
