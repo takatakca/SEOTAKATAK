@@ -115,3 +115,75 @@ test('opt-in readiness fails closed when optional history migration is absent',a
    {status:new URL(url).pathname.endsWith('seo_audit_jobs')?404:200})});
  await assert.rejects(()=>store.schemaReady());
 });
+
+
+test('stored caller snapshot CSV preserves source, capture time, scope and safe download',async()=>{
+ const {req,calls}=setup();
+ const r=await req('GET','history/'+FIRST+'/export',null,null,A,['seo:view']);
+ assert.equal(r.code,200);
+ assert.equal(r.contentType,'text/csv; charset=utf-8');
+ assert.equal(r.fileName,'seotakatak-audit-'+FIRST+'.csv');
+ assert.match(r.raw,/snapshot_captured_at,requested_paths,observed_paths,robots_skipped/);
+ assert.match(r.raw,/"caller_supplied_observations","bounded_page_samples","false",""/);
+ assert.match(r.raw,/"2026-12-11T00:00:00.000Z"/);
+ assert.match(r.raw,/unsampled paths were not measured/);
+ assert.ok(!r.raw.includes('private raw'));assert.ok(!r.raw.includes(A));assert.ok(!r.raw.includes(REQ));
+ assert.deepEqual(calls,[['get',A,SITE,FIRST]]);
+});
+test('independent stored export keeps independent coverage and treats skips and redirects as unmeasured',async()=>{
+ const {req,store}=setup();
+ const captured=report([page('start'),page('redirect',302),page('broken',404)]);
+ captured.source='independent_bounded_https_fetch';captured.independentlyFetched=true;
+ captured.crawl={requested:5,observed:3,robotsSkipped:1,nonHtmlSkipped:1,redirectsNotFollowed:1,bytes:2048};
+ captured.issues.push({id:'synthetic_formula',severity:'info',message:'=HYPERLINK("x","x")',pages:[0]});
+ captured.unexported='RAW_PRIVATE_FIXTURE';
+ store.getAuditSnapshot=async(t,s,id)=>{
+  assert.deepEqual([t,s,id],[A,SITE,FIRST]);
+  return snapshot(FIRST,'2026-12-11T00:00:00Z',captured);
+ };
+ const r=await req('GET','history/'+FIRST+'/export',null,null,A,['seo:view']);
+ assert.equal(r.code,200);
+ assert.match(r.raw,/"independent_bounded_https_fetch","bounded_page_samples","true",""/);
+ assert.match(r.raw,/"5","3","1","1","1","2048","not_computed"/);
+ assert.match(r.raw,/skipped paths were not measured; redirects not followed; no JavaScript/);
+ assert.ok(r.raw.includes('"\'=HYPERLINK(""x"",""x"")"'));
+ assert.ok(!r.raw.includes('RAW_PRIVATE_FIXTURE'));
+ assert.ok(!r.raw.includes('not independently fetched'));
+ assert.ok(!r.raw.includes('no_longer_observed_not_verified_fixed'));
+});
+test('stored export rejects anonymous, missing scope, foreign site, bad UUID, missing snapshot and disabled history',async()=>{
+ const {req,store,calls}=setup(),route='history/'+FIRST+'/export';
+ assert.equal((await req('GET',route,null,null,null)).code,401);
+ assert.equal((await req('GET',route,null,null,A,['seo:manage'])).code,403);
+ assert.equal((await req('GET',route,null,null,B,['seo:view'])).code,404);
+ assert.equal((await req('GET','history/bad/export')).code,404);
+ assert.equal((await req('GET',route,null,{compareTo:SECOND})).code,400);
+ assert.equal((await req('GET','history/'+REQ+'/export')).code,404);
+ assert.deepEqual(calls,[['get',A,SITE,REQ]]);
+ store.auditHistoryEnabled=false;
+ assert.equal((await req('GET',route)).result.error,'audit_history_disabled');
+ store.auditHistoryEnabled=true;store.ownedSite=async()=>({domain:'example.com',verified_at:null});
+ assert.equal((await req('GET',route)).code,409);
+});
+test('stored CSV fails closed for inconsistent provenance, domain, counts or capture date',async()=>{
+ const {req,store}=setup(),route='history/'+FIRST+'/export';
+ const original=report([page('a')]);
+ for(const malformed of [
+  {...original,source:'independent_bounded_https_fetch'},
+  {...original,independentlyFetched:true},
+  {...original,source:'unknown'},
+  {...original,siteDomain:'other.test'},
+  {...original,pages:[{id:0,url:'https://example.com/a?secret=value',status:200}]},
+  {...original,pages:[{id:0,url:'https://other.test/a',status:200}]},
+  {...original,source:'independent_bounded_https_fetch',independentlyFetched:true,crawl:{requested:2,observed:1,robotsSkipped:0,nonHtmlSkipped:0,redirectsNotFollowed:0,bytes:0}},
+  {...original,comparison:{notResampled:['https://example.com/a']}},
+  {...original,unexported:'x'.repeat(180001)}
+ ]){
+  store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',malformed);
+  const r=await req('GET',route);assert.equal(r.code,503);assert.equal(r.raw,undefined);
+ }
+ store.getAuditSnapshot=async()=>snapshot(FIRST,'not-a-date',original);
+ assert.equal((await req('GET',route)).code,503);
+ store.getAuditSnapshot=async()=>snapshot(SECOND,'2026-12-11T00:00:00Z',original);
+ assert.equal((await req('GET',route)).code,503);
+});
