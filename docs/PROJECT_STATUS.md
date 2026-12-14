@@ -1,3 +1,15 @@
+# 2026-12-14 — current SEO live gates (NO-GO)
+
+Latest public-only probe [48832923642 attempt 13](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642/job/151651304323) finished SUCCESS at 12:44:13Z. It confirms: all four .ca parent authorities delegate to latte.ns.mochahost.com + mocha.ns.mochahost.com; both child authorities publish NS ns1–ns4.mysecurecloudhost.com and directly return NXDOMAIN for seo.takatak.ca; recursive local/8.8.8.8/1.1.1.1 also NXDOMAIN. Candidate IPs 31.220.96.134 and 209.145.49.63 both serve a generic Traefik default certificate. Strict HTTPS to /health, /ready, /v1/sites = HTTP 000; insecure diagnostics = generic Coolify 503. Application /ready has not been reached or certified.
+
+GitHub state: SEO main 4c233d8301272a8fa4faf44645158a1789cfecc2; deploy #188 (49280251831) SKIPPED. PR #14/#15 remain OPEN/DRAFT/UNMERGED and mergeable=false. PR #15's current SHA f53e4232efd43dd0c1777c74d577b567245fe68f has no exact-head CI run; its older successful CI relates to a different SHA. PR #16 remains draft; exact CI #189 passed for f814eb0ff64e965a61c5b9f922bbef962af83e12 only.
+
+V1 integration: PR #619 remains OPEN/DRAFT. First exact-head CI failed only because its new static contract assertion had incorrectly escaped regex syntax; typecheck/lint had passed. The assertion was replaced by a literal route-permission includes contract and branch head is now 8ab15de469b250bd05ab8256e4a355184bfd3498. Exact-head CI run 49289635447 was queued at 12:47:18Z; do not claim pass until terminal. The integration adds a private tenant-scoped history list + snapshot CSV reader only; it does not activate the optional backend feature.
+
+Full route map and hard release gates: [2026-12-14 checkpoint](checkpoints/2026-12-14-1244-public-dns-tls-and-route-coverage.md). Production status remains **NO-GO / NOT LIVE**. Google Drive is disabled by workspace admin; no Drive mirror can be updated.
+
+---
+
 ## 2026-12-11 10:20 EST — current-main / Coolify / public LIVE recheck (read-only)
 
 ### GitHub state
