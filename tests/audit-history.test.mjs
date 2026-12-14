@@ -154,7 +154,7 @@ test('independent stored export keeps independent coverage and treats skips and 
 test('stored export rejects anonymous, missing scope, foreign site, bad UUID, missing snapshot and disabled history',async()=>{
  const {req,store,calls}=setup(),route='history/'+FIRST+'/export';
  assert.equal((await req('GET',route,null,null,null)).code,401);
- assert.equal((await req('GET',route,null,null,A,['seo:manage'])).code,403);
+ assert.equal((await req('GET',route,null,null,A,['seo:import'])).code,403);
  assert.equal((await req('GET',route,null,null,B,['seo:view'])).code,404);
  assert.equal((await req('GET','history/bad/export')).code,404);
  assert.equal((await req('GET',route,null,{compareTo:SECOND})).code,400);
