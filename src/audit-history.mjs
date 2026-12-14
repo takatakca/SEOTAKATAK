@@ -38,7 +38,7 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
  }
  if(parts.length===5&&parts[4]==='history'){
   if(method==='POST'){
-   if(!ID.test(json.requestId??'')||json.previousPages!==undefined)return fail(400,'invalid_audit_history_request');
+   if(typeof json.requestId!=='string'||!ID.test(json.requestId)||json.previousPages!==undefined)return fail(400,'invalid_audit_history_request');
    let report;
    try{report=historyReport(site.domain,json.pages);}catch(e){if(e instanceof TypeError)return fail(400,'invalid_audit_pages');throw e;}
    const result=await store.captureAuditSnapshot(tenantId,siteId,json.requestId,report);
@@ -57,7 +57,7 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
  }
  if(parts.length===6&&parts[4]==='history'&&method==='GET'&&ID.test(parts[5])){
   const compareTo=query?.compareTo;
-  if(compareTo!==undefined&&(!ID.test(compareTo)||compareTo.toLowerCase()===parts[5].toLowerCase()))return fail(400,'invalid_audit_comparison');
+  if(compareTo!==undefined&&(typeof compareTo!=='string'||!ID.test(compareTo)||compareTo.toLowerCase()===parts[5].toLowerCase()))return fail(400,'invalid_audit_comparison');
   const current=await store.getAuditSnapshot(tenantId,siteId,parts[5]);
   if(!current)return fail(404,'audit_snapshot_not_found');
   let comparison=null;

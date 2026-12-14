@@ -23,3 +23,5 @@ Next independent step: implement a bounded public-site observation collector and
 ## Operator gates
 
 Check authorized DB and backup/restore; validate migrations 0001–0005 before separately approving 0006. Verify role grants, PostgREST schema cache, RLS, invoker view and RPC access, tenant A/B isolation, expiry and purge, then authorize feature flag. If migrating before code release, leave flag false; no production DB rollback or drop without separate authorization. Do not use a paid service. Preserve main, DNS, Coolify, V1 and inntime.ca. Production remains NO-GO until trusted DNS/TLS and exact SHA with health/ready/sites 200/200/401 and real provider proofs.
+
+Second-pass acceptance tests use a temporary disposable service_role with BYPASSRLS and the minimum existing site lock grants, then roll back. They check actual invoker RPC execution, cap 100, replay at capacity, immutable UPDATE denial, strict report shape, DNS revocation and the three-attempt terminal state. Separate multi-session tests race eight claims and eight identical snapshot captures. No production role grants are made by CI.

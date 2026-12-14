@@ -22,8 +22,11 @@ create table public.seo_audit_snapshots (
  report jsonb not null check (
   jsonb_typeof(report) = 'object' and octet_length(report::text) <= 196608
   and report @> '{"version":1,"source":"caller_supplied_observations","coverage":"bounded_page_samples","independentlyFetched":false,"comparison":null}'::jsonb
+  and report ?& array['siteDomain','pages','issues','links']
+  and jsonb_typeof(report->'siteDomain') = 'string'
   and jsonb_typeof(report->'pages') = 'array' and jsonb_array_length(report->'pages') between 1 and 25
-  and jsonb_typeof(report->'issues') = 'array'
+  and jsonb_typeof(report->'issues') = 'array' and jsonb_typeof(report->'links') = 'object'
+  and report - array['version','source','coverage','independentlyFetched','siteDomain','pages','issues','links','comparison','note'] = '{}'::jsonb
  ),
  foreign key (site_id,tenant_id) references public.seo_sites(id,tenant_id) on delete cascade,
  unique (tenant_id,site_id,request_id)
@@ -105,7 +108,15 @@ begin
  select * into v_policy from public.seo_audit_policies p where p.tenant_id=p_tenant_id and p.site_id=p_site_id;
  if not found then return jsonb_build_object('outcome','policy_required'); end if;
  if p_request_id is null or p_report is null or
-  not (p_report @> jsonb_build_object('siteDomain',v_site.domain,'version',1,'source','caller_supplied_observations','coverage','bounded_page_samples','independentlyFetched',false,'comparison',null)) then
+  not (p_report @> jsonb_build_object('siteDomain',v_site.domain,'version',1,'source','caller_supplied_observations','coverage','bounded_page_samples','independentlyFetched',false,'comparison',null)) or
+  not (p_report ?& array['pages','issues','links']) or
+  jsonb_typeof(p_report->'pages') is distinct from 'array' or
+  jsonb_typeof(p_report->'issues') is distinct from 'array' or
+  jsonb_typeof(p_report->'links') is distinct from 'object' or
+  p_report - array['version','source','coverage','independentlyFetched','siteDomain','pages','issues','links','comparison','note'] <> '{}'::jsonb then
+  return jsonb_build_object('outcome','invalid_report');
+ end if;
+ if jsonb_array_length(p_report->'pages') not between 1 and 25 or octet_length(p_report::text)>196608 then
   return jsonb_build_object('outcome','invalid_report');
  end if;
  -- Manual callers cannot impersonate a scheduled job. A future worker must

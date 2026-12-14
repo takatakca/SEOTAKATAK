@@ -52,7 +52,7 @@ test('policy requires explicit retention and bounded cadence; no scheduler is co
 });
 test('manual snapshot validates and persists only server-generated current report with signed scope',async()=>{
  const {req,store,calls}=setup();
- for(const body of [{requestId:'bad',pages:[page('a')]},{requestId:REQ,pages:[page('a')],previousPages:[page('b')]},
+ for(const body of [{requestId:'bad',pages:[page('a')]},{requestId:[REQ],pages:[page('a')]},{requestId:REQ,pages:[page('a')],previousPages:[page('b')]},
   {requestId:REQ,pages:[page('a?secret=value')]},{requestId:REQ,pages:[{...page('a'),url:'https://example.com:444/a'}]}]){
   assert.equal((await req('POST','history',body)).code,400);
  }
@@ -83,6 +83,7 @@ test('metadata pagination and comparison read both snapshots under same signed t
  assert.deepEqual(calls,[['list',A,SITE,25],['get',A,SITE,SECOND],['get',A,SITE,FIRST]]);
  assert.equal((await req('GET','history/'+FIRST,null,{compareTo:SECOND})).code,400);
  assert.equal((await req('GET','history/'+SECOND,null,{compareTo:REQ})).code,404);
+ assert.equal((await req('GET','history/'+SECOND,null,{compareTo:[FIRST]})).code,400);
  assert.throws(()=>compareAuditReports(report([page('a')]),{...report([page('a')]),siteDomain:'other.test'}),TypeError);
 });
 test('PostgREST history adapter uses scope, active-view reads, restricted columns, and service-only RPC',async()=>{

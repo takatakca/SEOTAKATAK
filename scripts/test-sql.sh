@@ -83,4 +83,24 @@ for n in $(seq 1 8); do
 done
 [[ "$leased" == 1 && "$busy" == 7 ]] || { echo "::error::Audit lease concurrency invariant failed"; exit 1; }
 echo "8 concurrent audit claims: 1 lease, 7 busy (PASS)"
+# Same idempotency key sent through eight real database sessions.
+for n in $(seq 1 8); do
+ (
+  docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci -tAc \
+   "SELECT public.seo_capture_audit_snapshot('7d87a2c9-fb84-474a-8ccc-43d6fe47605c','7d87a2c9-fb84-474a-8ccc-43d6fe47605e','7d87a2c9-fb84-474a-8ccc-43d6fe47607e','{\"version\":1,\"source\":\"caller_supplied_observations\",\"coverage\":\"bounded_page_samples\",\"independentlyFetched\":false,\"comparison\":null,\"siteDomain\":\"ci-schedule.test\",\"pages\":[{\"id\":0,\"url\":\"https://ci-schedule.test/\",\"status\":200}],\"issues\":[],\"links\":{}}'::jsonb)->>'outcome'" \
+   > "$quota_dir/capture-$n"
+ ) &
+done
+wait
+created=0
+existing=0
+for n in $(seq 1 8); do
+ case "$(tr -d '\r\n ' < "$quota_dir/capture-$n")" in
+  created) created=$((created+1));;
+  existing) existing=$((existing+1));;
+  *) echo "::error::Unexpected audit capture result"; exit 1;;
+ esac
+done
+[[ "$created" == 1 && "$existing" == 7 ]] || { echo "::error::Audit capture idempotency failed"; exit 1; }
+echo "8 concurrent snapshot captures: 1 created, 7 existing (PASS)"
 echo "SEO migrations and PostgreSQL invariants PASS"

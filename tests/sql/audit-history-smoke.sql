@@ -72,4 +72,54 @@ begin
    or not has_function_privilege('service_role','public.'||f,'EXECUTE') then raise exception 'Wrong RPC permission %',f; end if;
  end loop;
 end $permissions$;
+
+-- Exercise the real invoker role in the disposable DB, not just superuser SQL.
+-- Supabase's server role bypasses RLS; the original CI fixture is intentionally
+-- bare. These temporary role settings/grants are rolled back, never production.
+alter role service_role bypassrls;
+grant usage on schema public to service_role;
+grant select,update on public.seo_sites to service_role;
+insert into public.seo_sites(id,tenant_id,domain,niche,market,verified_at)
+ values('7d87a2c9-fb84-474a-8ccc-43d6fe47606e','7d87a2c9-fb84-474a-8ccc-43d6fe47605c','ci-role.test','SEO tests','Canada',now());
+set local role service_role;
+do $role_test$
+declare
+ a uuid:='7d87a2c9-fb84-474a-8ccc-43d6fe47605c'; b uuid:='8d87a2c9-fb84-474a-8ccc-43d6fe47605d';
+ site uuid:='7d87a2c9-fb84-474a-8ccc-43d6fe47606e'; first_req uuid:=gen_random_uuid();
+ r jsonb; job uuid; token uuid; i integer;
+ report jsonb:='{"version":1,"source":"caller_supplied_observations","coverage":"bounded_page_samples","independentlyFetched":false,"comparison":null,"siteDomain":"ci-role.test","pages":[{"id":0,"url":"https://ci-role.test/","status":200}],"issues":[],"links":{"linkSources":0,"checkedLinks":0,"unsampledLinks":0,"brokenLinks":[]}}';
+begin
+ if current_user<>'service_role' then raise exception 'Role not exercised'; end if;
+ if public.seo_configure_audit_policy(a,site,30,24)->>'outcome'<>'ok' then raise exception 'Role configure failed'; end if;
+ if public.seo_capture_audit_snapshot(a,site,first_req,report-'pages')->>'outcome'<>'invalid_report' then raise exception 'Missing pages accepted'; end if;
+ if public.seo_capture_audit_snapshot(a,site,first_req,report||'{"rawHtml":"private"}')->>'outcome'<>'invalid_report' then raise exception 'Unexpected report field accepted'; end if;
+ if public.seo_capture_audit_snapshot(a,site,first_req,report)->>'outcome'<>'created' then raise exception 'Role capture failed'; end if;
+ for i in 2..100 loop
+  if public.seo_capture_audit_snapshot(a,site,gen_random_uuid(),report)->>'outcome'<>'created' then raise exception 'Capacity early'; end if;
+ end loop;
+ if public.seo_capture_audit_snapshot(a,site,gen_random_uuid(),report)->>'outcome'<>'capacity' then raise exception 'Cap exceeded'; end if;
+ if public.seo_capture_audit_snapshot(a,site,first_req,report)->>'outcome'<>'existing' then raise exception 'Existing replay blocked at cap'; end if;
+ if (select count(*) from public.seo_active_audit_snapshots s where s.tenant_id=a and s.site_id=site)<>100 then raise exception 'Active count incorrect'; end if;
+ if public.seo_capture_audit_snapshot(b,site,first_req,report)->>'outcome'<>'site_unavailable' then raise exception 'Cross tenant service RPC'; end if;
+ begin
+  update public.seo_audit_snapshots s set report=s.report where s.tenant_id=a and s.site_id=site;
+  raise exception 'Service role modified immutable snapshot';
+ exception when insufficient_privilege then null; end;
+ update public.seo_audit_policies p set next_due_at=now()-interval '1 minute' where p.site_id=site;
+ r:=public.seo_claim_audit_job(a,site); job:=(r->>'job_id')::uuid; token:=(r->>'lease_token')::uuid;
+ if r->>'outcome'<>'leased' then raise exception 'Role claim failed'; end if;
+ for i in 2..3 loop
+  update public.seo_audit_jobs j set lease_until=now()-interval '1 second' where j.id=job;
+  r:=public.seo_claim_audit_job(a,site);
+  if r->>'outcome'<>'leased' or (r->>'attempts')::integer<>i or (r->>'job_id')::uuid<>job then raise exception 'Recovery attempt mismatch'; end if;
+ end loop;
+ update public.seo_audit_jobs j set lease_until=now()-interval '1 second' where j.id=job;
+ if public.seo_claim_audit_job(a,site)->>'outcome'<>'exhausted' then raise exception 'Retry cap not enforced'; end if;
+ if public.seo_claim_audit_job(a,site)->>'outcome'<>'not_due' then raise exception 'Exhausted job immediately repeated'; end if;
+ if not exists(select 1 from public.seo_audit_jobs j where j.id=job and j.state='failed' and j.lease_token is null) then raise exception 'Exhausted job not terminal'; end if;
+ update public.seo_sites s set verified_at=null where s.id=site;
+ if public.seo_capture_audit_snapshot(a,site,first_req,report)->>'outcome'<>'site_unavailable' or
+  public.seo_claim_audit_job(a,site)->>'outcome'<>'site_unavailable' then raise exception 'DNS revocation not rechecked'; end if;
+end $role_test$;
+reset role;
 rollback;
