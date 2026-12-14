@@ -424,3 +424,12 @@ Baseline main `dcff0b04f177ec18b004eb9887909364784cc785`, PR #4 merged, CI `4765
 - Read-only V1 check: main \`d807861abd15748d081d37f6f33cae568382ae65\`; bridge allowlist lacks audit/history/backlink/Merchant inspect routes and does not sign a merchant_account_id. V1 PRs #604/#605/#606 remain draft; #606 CI is queued. No V1 changes.
 - Blockers: DNS authority + actual vps1 IP; resolve API-origin vs global-301 hostname conflict; Coolify app route/TLS/Auto Deploy/running SHA/rollback; approved existing DB + backup/restore + migrations 0001–0005 and runtime role; V1 narrow route/permission and Merchant account integration; tenant A/B and GSC/Merchant evidence; main branch protection and explicit exact-SHA authorization.
 - No email, external send, purchase/payment, reset, secret access, DNS/Coolify/DB/V1 mutation, production SQL/migration, merge or production deploy.
+
+## 2026-12-14 00:26 EST — successor pass (ChatGPT / GPT-6.2)
+
+- Read the living Drive handoff and the existing GitHub handoff/status/queue/decision/deployment/worklog/release-gate notes before acting. Continued on existing repo/PR #14 branch only; no duplicate project or code implementation.
+- Rechecked main branch metadata: `62cd1921195890aa6a043354e07a89620d213c77`, protected=false. PR #14 remains OPEN/DRAFT/UNMERGED at documentation head `223a9ecc9ac4fd52a8647b0ea7840c722acf56dd`; code candidate `3630fb87063fcd38410f7455071bc57e0fdd1d4d`.
+- Verified exact-head CI #180 / run `49218726571` SUCCESS; production workflow #177 / `49218783730` SKIPPED. No production deployment.
+- Fresh direct opens of three API routes and the marketing page were inaccessible from the available web surface. No current HTTP/DNS/TLS/served-SHA result. Retain 0/3 positively certified; do not claim a fresh NXDOMAIN. Last valid authoritative public evidence is historical PR #13 probe #11 / run `48832923642`.
+- Confirmed no operational approval in PR #14 (draft, no requested reviewers/reviews, explicit no-merge/no-deploy statement). Therefore no merge, dispatch, rerun, deployment, DNS/Coolify/DB/V1 mutation, SQL/migration, secret access, crawl/scheduler activation, email, purchase/payment, reset, disconnect or external send.
+- This checkpoint is documentation-only. The exact owner blockers and next actions are recorded in AGENT_HANDOFF, PROJECT_STATUS, TASK_QUEUE, DECISIONS and DEPLOYMENT; Drive master handoff will receive the matching checkpoint.
