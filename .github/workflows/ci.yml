@@ -25,4 +25,6 @@ jobs:
         run: bash scripts/test-deploy-coolify.sh
       - name: PostgreSQL migration and tenant isolation checks
         run: bash scripts/test-sql.sh
+      - name: Disposable PostgREST HTTP audit integration
+        run: bash scripts/test-audit-postgrest.sh
       - run: docker build -t seotakatak:ci .

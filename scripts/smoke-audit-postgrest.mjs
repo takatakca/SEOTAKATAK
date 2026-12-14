@@ -1,0 +1,67 @@
+// Standalone disposable CI fixture; never accept a production gateway.
+// Public-site traffic is entirely synthetic. Only DB HTTP goes to loopback.
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {createStore} from '../src/store.mjs';
+import {createAuditWorker} from '../src/audit-worker.mjs';
+import {createAuditCollector} from '../src/audit-crawler.mjs';
+import {dispatch} from '../src/app.mjs';
+import {issueToken} from '../src/auth.mjs';
+const root=process.env.AUDIT_CI_GATEWAY,secret=process.env.AUDIT_CI_JWT_SECRET;
+assert.match(root??'',/^http:\/\/127\.0\.0\.1:[0-9]+$/);
+assert.equal(secret,'only-disposable-seo-ci-jwt-key-000000000000000000');
+const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+const unsigned=b64({alg:'HS256',typ:'JWT'})+'.'+b64({role:'service_role',exp:Math.floor(Date.now()/1000)+300});
+const jwt=unsigned+'.'+createHmac('sha256',secret).update(unsigned).digest('base64url');
+let actualHttp=0;
+const store=createStore({baseUrl:'https://ci-fixture.invalid',serviceKey:jwt,auditHistoryEnabled:true,
+ fetchImpl:async(url,init)=>{
+  const u=new URL(url);assert.equal(u.origin,'https://ci-fixture.invalid');assert.ok(u.pathname.startsWith('/rest/v1/'));
+  actualHttp++;const local=new URL(u.pathname.slice('/rest/v1'.length)+u.search,root);
+  assert.equal(local.origin,root);return fetch(local,init);
+ }});
+const A='7d87a2c9-fb84-474a-8ccc-43d6fe47605c',B='8d87a2c9-fb84-474a-8ccc-43d6fe47605d',
+ SITE='7d87a2c9-fb84-474a-8ccc-43d6fe47605e',OTHER='7d87a2c9-fb84-474a-8ccc-43d6fe476061';
+const secretV1='synthetic-ci-v1-signing-key-0000000000000000000000';
+const req=(tenant,site,method,route,body,query,permissions=['seo:view','seo:manage'])=>dispatch({
+ method,path:'/v1/sites/'+site+'/audit/'+route,body,query,
+ authorization:'Bearer '+issueToken({tenantId:tenant,subject:'synthetic-http-fixture',permissions},secretV1)
+},{store,signingKey:secretV1,rateGate:{take:()=>({allowed:true})}});
+assert.equal(await store.schemaReady(),true);
+assert.equal((await dispatch({method:'GET',path:'/ready'},{store,signingKey:secretV1})).code,200);
+const paths=[];
+const collector=createAuditCollector({resolveHost:async()=>[{address:'93.184.216.34',family:4}],
+ transport:async(url,opts)=>{
+  assert.equal(url.origin,'https://example.com');assert.equal(opts.address,'93.184.216.34');paths.push(url.pathname);
+  if(url.pathname==='/robots.txt')return {status:404,headers:{},body:Buffer.alloc(0)};
+  assert.equal(url.pathname,'/');
+  return {status:200,headers:{'content-type':'text/html; charset=utf-8'},body:Buffer.from('<html><head><title>Fixture</title><meta name="description" content="Synthetic"><link rel="canonical" href="/"><meta name="viewport" content="width=device-width"></head><body><h1>Fixture</h1></body></html>')};
+ }});
+let proofs=0;
+const worker=createAuditWorker({store,enabled:true,collector,verifyProof:async(domain,hash)=>{
+ assert.equal(domain,'example.com');assert.equal(hash,'a'.repeat(64));proofs++;return true;
+}});
+const approval={authorized:true,domain:'example.com',paths:['/']};
+const result=await worker({tenantId:A,siteId:SITE,approval});
+assert.deepEqual(result,{status:'succeeded'});assert.equal(proofs,2);
+assert.deepEqual(paths,['/robots.txt','/']);
+const list=await store.listAuditSnapshots(A,SITE,0);
+assert.equal(list.items.length,1);const id=list.items[0].id;
+const stored=await store.getAuditSnapshot(A,SITE,id);
+assert.equal(stored.report.source,'independent_bounded_https_fetch');assert.equal(stored.report.independentlyFetched,true);
+assert.equal(stored.report.crawl.observed,1);
+assert.equal(await store.getAuditSnapshot(B,SITE,id),null);
+assert.equal(await store.getAuditSnapshot(A,OTHER,id),null);
+assert.equal((await req(B,SITE,'GET','history/'+id)).code,404);
+assert.equal((await req(A,SITE,'GET','history/'+id)).code,200);
+assert.equal((await req(A,SITE,'POST','history',{requestId:id,pages:[]},null,['seo:view'])).code,403);
+assert.equal((await worker({tenantId:A,siteId:SITE,approval})).status,'not_due');
+assert.equal(paths.length,2);assert.equal((await store.listAuditSnapshots(A,SITE,0)).items.length,1);
+assert.deepEqual((await store.listAuditSnapshots(B,OTHER,0)).items,[]);
+const anon=await fetch(root+'/seo_active_audit_snapshots?select=id',{signal:AbortSignal.timeout(4000)});
+assert.ok([401,403,404].includes(anon.status),'anonymous table read must be denied');
+const anonRpc=await fetch(root+'/rpc/seo_claim_audit_job',{method:'POST',headers:{'content-type':'application/json'},
+ body:JSON.stringify({p_tenant_id:A,p_site_id:SITE}),signal:AbortSignal.timeout(4000)});
+assert.ok([401,403,404].includes(anonRpc.status),'anonymous claim must be denied');
+assert.ok(actualHttp>20,'real local HTTP must exercise adapter');
+console.log('PostgREST 16.8 disposable: actual schema reads, service-role quota/claim/lease/purge/atomic commit, signed A/B isolation and anonymous denial PASS');
