@@ -278,3 +278,11 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - Do not infer a deployment or change DNS. No rerun/reset, Coolify/DB/DNS mutation, purchase/payment, secret access, or completion email. Keep release gate **NOT LIVE**.
 - Google Drive connector was rechecked and is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`; Drive notes cannot be updated in this session.
 - Next owner/operator action: inspect the existing Coolify application and deployment queue/API health for resource `fclefk1pcb8syvkwljmpmkka`, establish why the request remains queued / API reads time out, and report the actual current deployed commit and app state. After operator evidence, re-run public DNS/TLS/health/readiness checks without changing DNS. Separately, authorized DNS operator must inspect the authoritative `seo.takatak.ca` record; do not alter it without approval.
+
+## 2026-12-14 — SEO live gate and V1 snapshot bridge
+
+- Do not treat a diagnostic TLS bypass 503 as an application endpoint response; a strict hostname-valid TLS request is required. A response code of HTTP 000 here means the certificate/hostname check failed.
+- Never map seo.takatak.ca to the apex or Coolify IP by assumption. First identify the real public IP assigned to the SEO service on vps1 and the authoritative DNS write target. Preserve existing apex/www/mail records.
+- Keep the general V1 SEO JSON bridge JSON-only. Raw snapshot CSV must stay on a separate server-only bridge path with exact site/workspace ownership, view_dashboard + view_reports, redirect refusal, text/csv validation, no-store and bounded streaming.
+- Optional history migration 0006, retention policy, history feature flag and scheduler/crawl remain separate owner/database gates. The new V1 list/export is read-only and must not enable them.
+- A successful CI on an old SHA cannot validate a later branch head. PR #15 at f53e4232 has no current-head CI; the #619 initial CI failure is recorded, and its corrected head 8ab15de has a new CI run pending.
