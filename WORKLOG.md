@@ -1,3 +1,4 @@
+2026-12-14 12:52 UTC | GPT-6 @ Chat | PR #14 exact-head validation refresh | notes-only commit to request fresh pull_request CI for latest branch head cf087a56d2a4883bef9238b30caf327ece9c1b5e; no product code, workflow, production, DNS, Coolify or database changed. Current public probe #13 attempt 13 remains NXDOMAIN/default Traefik/generic Coolify 503; release NO-GO.
 ## 2026-12-13 22:39 EST — catalog-only verification for optional audit worker (PR #14 draft)
 
 - Resumed from Drive's latest handoff: PR #14 head `44b6c937dc439a36ccd32a13d9ba9eabb9f5a82a`, CI #171 `49204693214` SUCCESS; main `62cd1921195890aa6a043354e07a89620d213c77` unchanged and `protected=false`. PR #14 remains OPEN/DRAFT/UNMERGED; PR #13 remains public DNS/SNI diagnostics only.
