@@ -1,3 +1,10 @@
+## 2026-12-14 — confirmed GitHub production workflow gate
+
+- [x] Exact main SHA `4c233d8301272a8fa4faf44645158a1789cfecc2` inspected: docs-only commit `[skip ci]`.
+- [x] Exact `push` CI query for that SHA returns zero runs.
+- [x] `.github/workflows/deploy.yml` code inspected: requires a completed successful CI event with upstream branch main and event push.
+- [x] Production runs #188 (49280251831) and #187 (49279337792) both show deploy job SKIPPED; no Coolify operation took place.
+- [ ] After a reviewed code change is merged by the coordinator and current main receives qualifying successful push CI, inspect the exact workflow trigger before any separately authorized deployment. A green PR CI alone is not a production deployment trigger.
 ## 2026-12-14 — next work after public probe #13
 
 - [x] Re-run public-only DNS/SNI diagnostics: run 48832923642 attempt 13 / job 151651304323 succeeded at 12:44:13Z; current outcome unchanged (NXDOMAIN, parent/child NS mismatch, default Traefik certs, strict TLS HTTP 000, generic insecure Coolify 503).
