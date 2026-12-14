@@ -604,3 +604,15 @@ Aucune tâche n'est LIVE tant que DNS/TLS/SHA/health/ready/anonymous 401/DB/tena
 5. V1 coordinator: add only the required audited route/method/permission mappings for audit pages/history, backlink verification and Merchant diagnostics; link merchant_account_id from an approved server-side relationship; prove A/B isolation and real GSC/Merchant reads.
 6. Repository admin/release operator: enable and verify required main protection/CI, then explicitly authorize exact-SHA promotion only after all production gates pass.
 7. Final public proof after authorization: exact served SHA, trusted HTTPS /health=200, /ready=200 with database/schema verified, anonymous /v1/sites=401, tenant A/B and provider evidence.
+
+## 2026-12-14 00:26 EST — next actions (owner gates; no duplicate implementation)
+
+1. **DNS owner:** confirm registrar/authoritative provider, reconcile parent .ca delegation with child-zone NS, and provide the actual public IPv4 assigned to vps1. Preserve apex/www/MX/TXT/DKIM; do not guess or edit records.
+2. **Architecture owner + V1 coordinator:** decide whether `seo.takatak.ca` is the API origin or a global commercial 301 to `takatak.ca/seo`. Do not change routing until the conflict is resolved.
+3. **Coolify operator:** read-only verify app `fclefk1pcb8syvkwljmpmkka`, assigned server/IP, trusted TLS, hostname route, Auto Deploy/webhooks and queue, running image SHA, rollback.
+4. **DB owner:** identify and approve the already-existing PostgreSQL/PostgREST target, backup/restore, migrations 0001–0005 and effective runtime permissions. Keep optional 0006 separately gated. Only then run the catalog-only production check and verify /ready.
+5. **TAKATAK V1 coordinator:** verify exact bridge routes/methods/permissions, signed merchant-account mapping, real tenant A/B isolation, and real Search Console + Merchant API v1 OAuth/read evidence.
+6. **Repository admin:** enable and verify main branch protection with required CI checks. Main currently reports `protected=false`.
+7. **Release operator:** after all above, explicitly authorize one exact SHA; then prove trusted HTTPS /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401, served SHA, tenant A/B and provider reads.
+
+No code work should duplicate the existing collector, worker, audit history, catalog, CSV export or multipage comparison. Current exact-head CI #180 is green but is not production proof; production workflow #177 is SKIPPED.
