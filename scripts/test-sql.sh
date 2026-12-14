@@ -31,9 +31,9 @@ worker_catalog=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -
   -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-audit-worker-catalog.sql)
 awk -F '|' '
   NF != 2 || $2 != "t" {print "::error::Audit worker catalog check failed: " $1; exit 1}
-  END {if (NR != 34) {print "::error::Unexpected audit worker catalog check count: " NR; exit 1}}
+  END {if (NR != 49) {print "::error::Unexpected audit worker catalog check count: " NR; exit 1}}
 ' <<<"$worker_catalog"
-echo "Optional audit worker catalog, RLS and effective grants PASS (read-only catalog checks)"
+echo "Optional audit worker catalog, columns, constraints, fleet caps, RLS and effective grants PASS (read-only catalog checks)"
 
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/schema-smoke.sql
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/audit-history-smoke.sql
