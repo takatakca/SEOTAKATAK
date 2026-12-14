@@ -410,3 +410,24 @@ No purchases, no external sending without Matt's per-item approval, LIVE deliver
 - No operational approval appeared; PR #14 remains draft and explicitly not authorized for merge/deploy.
 - GO requires DNS and hostname arbitration, trusted TLS and exact running SHA, /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401, real tenant A/B and provider reads, protected main and explicit exact-SHA release authorization.
 
+## 2026-12-14 00:42 EST — current gate result
+
+**NO-GO / NOT LIVE.** The exact code candidate `766b5a7259b93654dcbdd7a00d9d7b40bd2076de` passed PR CI #184 / `49221371953`, but production workflow #181 / `49221442006` is SKIPPED. No deployed SHA, trusted TLS or live DB has been verified.
+
+| Gate | Current evidence | Result |
+|---|---|---|
+| GitHub main/release governance | main `62cd1921`, `protected=false`; PR #14 open/draft/unmerged | BLOCKED |
+| Public DNS / API host | latest Drive probe: 5/5 strict GETs fail name resolution, HTTP 000; no fresh authoritative DNS answer | BLOCKED |
+| Trusted TLS / route / served SHA | no handshake, server status or exact served SHA | NOT VERIFIED |
+| `/health` | no HTTP response | NOT VERIFIED |
+| `/ready` + real PostgreSQL | no approved target; 0/14 production core catalog flags checked | NOT TESTED |
+| Anonymous `/v1/sites` | no HTTP response | NOT VERIFIED |
+| Worker catalog / migrations | 0/49 production checks; 0001–0005 and runtime grants not checked; 0006 separate approval | NOT TESTED |
+| Backup / restore | disposable same-container pg_dump/pg_restore passed; no independent production backup/restore proof | NOT VERIFIED |
+| V1 tenant A/B and providers | bridge contract, real tenant fixtures, GSC and Merchant OAuth reads unproven | NOT VERIFIED |
+
+Latest CI is isolated evidence only: Node 149/149, core 0001–0005 backup/restore PASS, core catalog 14/14, worker catalog 49/49, non-superuser deletion fixture, disposable PostgREST signed A/B/anonymous denial and Docker PASS. It is not LIVE acceptance.
+
+Owner sequence: resolve API hostname vs commercial redirect; confirm DNS authority and vps1 IP; read-only verify Coolify app `fclefk1pcb8syvkwljmpmkka` route/TLS/image/queue/rollback; approve existing DB target, independent backup/restore, migrations and runtime grants; complete V1 route/permission and real tenant/provider proof; protect main; authorize exact SHA. Only then run trusted HTTPS /health=200, /ready=200 and anonymous /v1/sites=401 with exact served SHA.
+
+No DNS/Coolify/DB/V1 mutation, migration, secret, merge, deploy, dispatch/rerun, live crawl, scheduler activation, email/external send, purchase/payment or reset was performed.
