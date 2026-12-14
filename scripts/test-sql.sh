@@ -25,6 +25,16 @@ awk -F '|' '
   END {if (NR != 6 || quota != 1) exit 1}
 ' <<<"$catalog"
 echo "Service access diagnostic found six tables and the quota function"
+# Inspect optional migration 0006 and worker privileges without reading rows or invoking RPCs.
+# The SQL itself is catalog-only; the read-only transaction is an additional guard.
+worker_catalog=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
+  -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-audit-worker-catalog.sql)
+awk -F '|' '
+  NF != 2 || $2 != "t" {print "::error::Audit worker catalog check failed: " $1; exit 1}
+  END {if (NR != 34) {print "::error::Unexpected audit worker catalog check count: " NR; exit 1}}
+' <<<"$worker_catalog"
+echo "Optional audit worker catalog, RLS and effective grants PASS (read-only catalog checks)"
+
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/schema-smoke.sql
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/audit-history-smoke.sql
 echo "Optional audit history and lease invariants PASS (disposable PostgreSQL)"
