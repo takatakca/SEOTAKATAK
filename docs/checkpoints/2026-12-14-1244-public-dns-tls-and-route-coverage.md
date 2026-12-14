@@ -1,8 +1,8 @@
 # SEOTAKATAK — public DNS/TLS/origin and V1 route coverage checkpoint
 
 **Checked:** 2026-12-14  
-**Latest read-only probe:** run [48832923642](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642), attempt 13, job [151651304323](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642/job/151651304323), completed SUCCESS at 2026-12-14T12:44:13Z.  
-**SEO main:** `4c233d8301272a8fa4faf44645158a1789cfecc2`.  
+**Latest read-only probe:** run [48832923642](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642), attempt 15, job [151693405694](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642/job/151693405694), completed SUCCESS at 2026-12-14T13:48:29Z.  
+**SEO main:** `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`.  
 **Status:** **NO-GO / NOT LIVE**. This note is diagnostic evidence, not an attestation of a release.
 
 ## 1. Exact current public DNS evidence
@@ -100,3 +100,17 @@ A current web-search result for `https://takatak.ca/seo` was crawled last month 
 - The public `/free-tools` listing separately distinguishes free/local tools from provider-backed checks requiring a verified data connection.
 
 This is a dated search-index snapshot, not a fresh browser/origin response and not proof of today's execution. Direct opens of `/seo`, `seo.takatak.ca/health` and `seo.takatak.ca/ready` were inaccessible at the web retrieval layer; that tool-level failure is not itself an HTTP status. These marketing labels are consistent with leaving portfolio/export/history and provider-backed routes as early-access or connection-gated until real signed tenant and server proofs exist. The GitHub-hosted DNS/SNI probe remains the only current origin-level evidence in this checkpoint.
+
+
+## 5. Latest continuation refresh — 2026-12-14 13:58 UTC
+
+This section supersedes the earlier current-state table above wherever current SHAs, probe attempt, PR states or workflow IDs differ.
+
+- Latest public probe is run 48832923642, attempt 15, job 151693405694, SUCCESS. Fresh log observations at 13:48:24–13:48:27 UTC repeat NXDOMAIN for `seo.takatak.ca` on local/Google/Cloudflare resolvers and authoritative NXDOMAIN on both currently delegated MochaHost servers. All four .ca parents continue delegating to latte/mocha; the child's NS set served by those authorities remains ns1–ns4.mysecurecloudhost.com (serial 2026121001).
+- Both candidates still serve `CN=TRAEFIK DEFAULT CERT`; strict HTTPS /health, /ready and /v1/sites = HTTP 000; insecure diagnostic = generic Coolify HTTP 503. The app itself is not reached and its /ready remains uncertified.
+- Backend main is now `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`, docs-only [skip ci]. Deploy #189 / run 49303169513 is SKIPPED; no production action occurred.
+- New PR #17 is open/draft/unmerged, head `0b09472c3e85ce727d8e1f533854bba479358958`, base main `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`. Exact CI run 49303071200 SUCCESS, 11 substantive check steps including tenant isolation/PostgREST/Docker image verification. Code CI is not production deployment.
+- PR #14 head `c56b96062531f755ba588d785eb7262688bd4237` and PR #15 head `f7a06953ce855bb2f7e0106ed8b2902f96faaf2b` have no exact-head pull_request runs. PR #16 head `f814eb0ff64e965a61c5b9f922bbef962af83e12` retains exact-head CI success #49240699841.
+- V1 main advanced to `56572deb9a49ba5e8f80492d37b7fb07d383f3af`; PR #619 remains draft/unmerged at `8ab15de469b250bd05ab8256e4a355184bfd3498`, base `d807861abd15748d081d37f6f33cae568382ae65`, CI #49289635447 SUCCESS (147/147). A source-aware base synchronization is required before review.
+- Google Drive is currently not installed and `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no Drive sync was possible in this session. Prior separate-session Drive journal activity is reported but not independently verified here.
+- Gate: **NO-GO / NOT LIVE**. Outstanding owner prerequisites are DNS authority reconciliation and confirmed vps1 IP, Coolify routing + trusted TLS, real /health and /ready, DB readiness, intended public origin decision, PR review + V1 base synchronization, Search Console/Merchant OAuth and tenant-isolation proof, then optional migration approval. No DNS/Coolify/DB writes, migration, merge, deployment, email or purchase was done.
