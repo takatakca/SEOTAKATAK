@@ -101,3 +101,46 @@ Record aggregate pass/fail, HTTP status and non-identifying counts only. Do not 
 4. Only after separate owner approval, complete DNS/Coolify/database release gates and verify exact served SHA.
 
 No email/external message, purchase/payment, reset, disconnect, merge, deployment, workflow dispatch/rerun, DNS/Coolify/database/V1 production mutation, production migration/GRANT, secret access, live crawl or scheduler activation was performed.
+
+
+## 2026-12-14 02:59 EST — V1 source-level verification addendum
+
+This addendum supersedes earlier assumptions where it is more specific. V1 source was inspected read-only at main SHA `d807861abd15748d081d37f6f33cae568382ae65`.
+
+### Exact V1 source evidence
+
+- `src/lib/seo/seotakatak-bridge.ts` blob `3f8287683399ec0278e0bd8bbefaca010e7049e4` imports `server-only`, owns `configuredEndpoint()` and `signWorkspace()`, and defines the strict JSON-only `callSeo()`.
+- `signWorkspace({manage:false,ingest:false})` signs exactly `permissions:["seo:view"]`, `iss:"takatak-v1"`, `aud:"seotakatak"`, `sub:profileId`, `tenant_id:activeClientId`, `iat=now`, `exp=now+60`. The key remains server-side.
+- `getServerAccessContext()` blob `02ad633dae19a8e98b74983c28fcac225fbe8a6f` returns the discriminated access context. Only `client_scoped` supplies `activeClientId` and `profileId`; the resolver uses React `cache()` for request-local deduplication.
+- `hasEffectivePermission()` blob `709ccb89dd42b62136f535cabd2f59bd3bd83dd8` resolves base/custom permissions and removes denied permissions. Check both `view_dashboard` and `view_reports`.
+- `listSeoManagedSites()` in the bridge reads the active workspace portfolio using the JSON bridge; use it for an explicit site-membership check before export. `downloadSeoSiteSnapshot()` already follows this pattern.
+- Existing `downloadSeoOpportunities()` checks both required permissions and uses GET, `Accept:text/csv`, no-store, redirect:error and a 7-second timeout, but reads with `response.text()` and checks 200,000 JavaScript characters; it does not check the site against `listSeoManagedSites()`. Do not copy these weaknesses. The new route must preserve bytes and stream-count actual bytes against the backend 2,000,000-byte limit.
+- Existing raw CSV route `src/app/api/seo/sites/[siteId]/opportunities.csv/route.ts` blob `d1b53e07634898b0d0ef3d49dd712f598b0fce8c` establishes `dynamic="force-dynamic"`, `runtime="nodejs"`, async params, raw `Response`, attachment, private/no-store and nosniff headers.
+- Existing static QA `scripts/verify-seo-free-tools.ts` blob `a6c8278badf095efd2a039a5df7f86a0a586f84c`; package already has `qa:seo-free-tools`, and V1 CI already runs `qa:seo-history` and `qa:seo-free-tools`. CI blob `d279567e7495401a5a6040ecbc63153e2e27b583`. Add a dedicated `qa:seo-audit-history-csv` step rather than hiding the new tests in an unrelated suite.
+
+### Backend response/status details confirmed
+
+Backend `src/app.mjs` blob `a9a7e30f562674c19b1c393970044567f36f4b90` verifies the bearer before routing, requires `seo:view` for GET, and calls `store.ownedSite(tenantId,siteId)` before audit routing; a foreign/nonexistent site is 404. Backend `src/audit-history.mjs` blob `c7a9a7ba11373e079abd972b7999dded0bb5bff9` returns:
+- invalid query: 400;
+- missing/foreign snapshot: 404;
+- site not DNS verified: 409;
+- audit history disabled or invalid stored CSV: 503;
+- successful export: raw CSV plus content type and generated filename.
+Backend `src/server.mjs` blob `18b52e06a508a50591ef1946f80faf57bda238ea` sends the raw string with `Content-Type` and `Content-Disposition`, and sets no-store/nosniff defaults. Read quota can return 429.
+
+### Coordinator package
+
+A separate explicit approval package is now prepared at `docs/V1_BRIDGE_COORDINATOR_APPROVAL.md`. It names the V1 base SHA, proposed (not created) branch, exact allowed files, helper/route/test scope, existing npm/CI commands, status map and requested approval text. It explicitly says no V1 branch or source edit is authorized until the V1 coordinator approves. No V1 branch has been created.
+
+### Current fleet recheck — 2026-12-14 02:59 EST
+
+- SEOTAKATAK main: `cc5a1751d93d166edc22555eb4eff62dfd79985b`; PR #14 base metadata remains `62cd1921195890aa6a043354e07a89620d213c77`.
+- PR #14 head `ff401870d15dad487783c3e98f0274d76298f501`: no exact-head status contexts/check runs. Last code checkpoint `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`, CI #184 / run `49221371953`, completed SUCCESS.
+- PR #14 vs latest main: 76 ahead, 7 behind, diverged; GitHub reports `mergeable=false`, `mergeable_state=dirty`.
+- PR #15's previous observed head `f4200c53924547a6cd920ae06b33e971039841eb` was 21 ahead and 2 behind current PR #14 head `ff401870...`, merge base `402b6ffd3834cf00bf8729d431fb7ab0fc0a3b6f`. This stack must be rechecked at the latest PR #15 head after documentation updates. No rebase/merge.
+- PR #15 code checkpoint `b9a9a42e6ef0c0396b7090cc95d64bbb4fcd600d`, CI #185 / run `49230975468`, completed SUCCESS. This is not CI for later documentation-only heads.
+- Read-only direct opens of `https://seo.takatak.ca/health` and `/ready` were inaccessible at tool level and returned no HTTP status. Latest recorded DNS evidence in main's release notes is recursive NXDOMAIN for A/AAAA/CNAME; no fresh 200/200, TLS or served SHA was obtained. Do not loop on failed 503/URL probes.
+- Competitor recheck is recorded in `docs/COMPETITIVE_RECHECK_2026-12-14.md`; it benchmarks Semrush, Ahrefs, SE Ranking and AgencyAnalytics against public TAKATAK claims. It is not hands-on account testing.
+- Verdict remains NO-GO / NOT LIVE.
+
+No V1 branch/source edit, tenant token/session, live tenant request, database write, migration, DNS/Coolify change, merge, deployment, workflow dispatch/rerun, email/external message, purchase/payment, reset, disconnect, live crawl or scheduler activation was performed.
