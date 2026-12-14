@@ -329,3 +329,7 @@ Fresh run 48832923642 attempt 13 / job 151651304323 (2026-12-14T12:44:13Z SUCCES
 
 Production deploy #188 / 49280251831 is SKIPPED on main 4c233d8301272a8fa4faf44645158a1789cfecc2. PR #15 code head f53e4232 has no exact-head CI; optional SQL 0006 remains outside production. V1 PR #619's corrected head is 8ab15de469b250bd05ab8256e4a355184bfd3498, with exact CI 49289635447 queued at 12:47:18Z. No release is certified.
 
+## 2026-12-14 12:58 UTC — V1 companion route CI
+
+V1 PR #619 / exact SHA `8ab15de469b250bd05ab8256e4a355184bfd3498`: full CI run `49289635447` COMPLETED/SUCCESS at `2026-12-14T12:58:09Z`, 147/147 steps. The draft introduces only read-only tenant-scoped snapshot history listing and immutable snapshot CSV download. Backend SEO PR #15 is still draft/unmerged and the public SEO host is not reachable with trusted TLS. Do not infer production deployment from V1 CI.
+
