@@ -1,6 +1,10 @@
+## 2026-12-13 20:06 EST — CI confirmation
+
+PR #14 docs commit `9a69a3221df0a4edf56f2b9cbb49990f4f8d3e4f` passed CI #155. **NOT LIVE** remains unchanged: CI is not production evidence. DNS, TLS, origin routing, database readiness, exact running SHA, V1 tenant isolation and real Google reads remain unverified.
+
 ## 2026-12-13 20:06 EST — current gate
 
-<badge>NOT LIVE</badge>
+**NOT LIVE**
 
 - DNS: NXDOMAIN for A/AAAA/CNAME at the public name.
 - TLS/routing: both candidate IPs serve TRAEFIK DEFAULT CERT; strict TLS fails; insecure diagnostic routes return generic 503.

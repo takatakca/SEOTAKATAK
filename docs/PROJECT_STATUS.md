@@ -1,3 +1,7 @@
+## 2026-12-13 20:06 EST — PR #14 docs CI follow-up
+
+PR #14 docs commit `9a69a3221df0a4edf56f2b9cbb49990f4f8d3e4f` passed CI #155 (`49190739832`, job `151325022336)): `npm run check`, shell syntax, mock release qualification, Coolify queue regression, PostgreSQL migration/tenant isolation and Docker build all succeeded. PR remains draft/unmerged; this is not a production deployment. **NOT LIVE** remains the status: public DNS NXDOMAIN, default Traefik certificates, insecure diagnostic 503, no confirmed production DB or V1/Google live smoke.
+
 ## 2026-12-13 20:06 EST — current verification
 
 **NOT LIVE.** Current main is `62cd1921195890aa6a043354e07a89620d213c77`, unprotected (`protected=false`). PR #13 and PR #14 remain open drafts and unmerged. PR #14's latest pre-note CI #154 passed 118/118 Node tests, 24 release-gate simulations, disposable PostgreSQL/PostgREST checks and Docker build; its new manual release workflow is not merged. PR #13's latest public probe #11 attempt 6 succeeded as a diagnostic job but again found DNS NXDOMAIN, default Traefik certificates and generic 503 responses on both candidate IPs.

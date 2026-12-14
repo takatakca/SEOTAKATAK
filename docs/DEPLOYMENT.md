@@ -1,3 +1,7 @@
+## 2026-12-13 20:06 EST — docs CI result
+
+PR #14 docs commit `9a69a3221df0a4edf56f2b9cbb49990f4f8d3e4f` passed CI #155 (`49190739832`). This PR pull_request run did not invoke the production workflow. Main still uses its existing workflow_run production path; PR #14's manual exact-SHA workflow remains only on the draft branch. No production dispatch, deployment or restart occurred.
+
 ## 2026-12-13 20:06 EST — current production gate evidence
 
 The latest public-only PR #13 probe (#11, attempt 6) completed successfully as a diagnostic job, but the service did **not** pass production verification:
