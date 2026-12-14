@@ -333,3 +333,12 @@ Production deploy #188 / 49280251831 is SKIPPED on main 4c233d8301272a8fa4faf446
 
 V1 PR #619 / exact SHA `8ab15de469b250bd05ab8256e4a355184bfd3498`: full CI run `49289635447` COMPLETED/SUCCESS at `2026-12-14T12:58:09Z`, 147/147 steps. The draft introduces only read-only tenant-scoped snapshot history listing and immutable snapshot CSV download. Backend SEO PR #15 is still draft/unmerged and the public SEO host is not reachable with trusted TLS. Do not infer production deployment from V1 CI.
 
+
+
+## 2026-12-14 22:51 UTC — production deployment proof refresh
+
+- SEO backend main `da05f63ec9cb68250f64fe0b9f52ee0750338bcd` is documentation-only `[skip ci]`; exact push CI lookup returns no runs; production deploy #189 is SKIPPED. PR #17 code CI pass does not imply deployment.
+- Public probe attempt 16: API route responds on forced candidate 31.220.96.134 only when certificate validation is bypassed; /health 200 service=seotakatak, /ready 503, /v1/sites 401. Hostname still NXDOMAIN, certificate still generic Traefik, strict HTTPS HTTP 000. Candidate 209.145.49.63 is generic Coolify 503.
+- Current public Coolify health is responsive on trusted TLS (`/api/v1/health` 200; root 401; login 200), but no authenticated read-only console session exists. Lab runtime remains 503 and the lab-readiness job fails.
+- V1 main `5caadd1...` CI #2310 succeeded. Production deploy #1577 and staging #1890 skipped; artifact validation #1818 skipped. Last code production attempt #1555 failed on webhook HTTP 502 ×3; artifact validation #1796 and staging #1868 were successful. Therefore no successful production deploy is established for that code SHA.
+- No Coolify deployment, manual rerun of production, merge, migration, DNS mutation, database write or secret inspection occurred.
