@@ -616,3 +616,18 @@ Aucune tâche n'est LIVE tant que DNS/TLS/SHA/health/ready/anonymous 401/DB/tena
 7. **Release operator:** after all above, explicitly authorize one exact SHA; then prove trusted HTTPS /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401, served SHA, tenant A/B and provider reads.
 
 No code work should duplicate the existing collector, worker, audit history, catalog, CSV export or multipage comparison. Current exact-head CI #180 is green but is not production proof; production workflow #177 is SKIPPED.
+
+## 2026-12-14 00:42 EST — next actions (owner gates; no duplicate code work)
+
+**Completed on the existing PR #14 branch:** latest code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`; exact CI #184 / `49221371953` SUCCESS. Added only a disposable core PostgreSQL 0001–0005 backup/restore rehearsal to `scripts/test-sql.sh`; core catalog 14/14, worker catalog 49/49 and non-superuser deletion fixture also pass in disposable CI. Do not rebuild these checks. Production workflow #181 / `49221442006` SKIPPED; main remains `62cd1921`, unprotected; PR #14 OPEN/DRAFT/UNMERGED.
+
+### P0 — owner/operator actions required before any release
+1. **Architecture owner:** decide whether `seo.takatak.ca` is the API origin or a commercial redirect. Do not route a global 301 to `takatak.ca/seo` while V1 bridge expects an API origin and rejects redirects.
+2. **DNS owner:** confirm authoritative provider, reconcile .ca parent delegation with child-zone NS and confirm actual public IPv4 assigned to vps1. Preserve apex/www/MX/TXT/DKIM; no A/AAAA change until verified.
+3. **Coolify operator:** read-only verify app `fclefk1pcb8syvkwljmpmkka`, server/IP, trusted TLS, hostname route, Auto Deploy/webhook exclusion, queue, running image SHA and rollback.
+4. **DB owner:** identify and approve an existing PostgreSQL/PostgREST target; prove independent backup/restore; confirm migrations 0001–0005 and effective runtime grants/RLS. Keep optional 0006 separately approved. Only then run catalog-only checks against that exact target and prove /ready.
+5. **TAKATAK V1 coordinator:** approve precise route/method/permission mappings, server-side merchant account association, signed tenant A/B isolation, and actual Search Console + per-merchant Merchant OAuth reads.
+6. **Repository admin / release operator:** enable and verify main branch protection/required CI, then authorize one exact release SHA after all preceding gates.
+
+### Final acceptance after approvals
+Strict trusted HTTPS /health=200, /ready=200 with live DB/schema, anonymous /v1/sites=401, exact served SHA, real tenant A/B isolation and provider reads. Until then: NO-GO / NOT LIVE. Latest public probe at 00:40:13 EST had five strict GETs fail at name resolution (HTTP 000); no new authoritative NXDOMAIN proof. Production catalog checks remain 0/14 core and 0/49 worker = NOT TESTED.
