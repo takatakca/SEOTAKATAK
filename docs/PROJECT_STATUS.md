@@ -389,3 +389,13 @@ The backend now uses both existing process-local rate controls and an atomic Pos
 - Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed. Fresh Library search finds a general `takatak.ca` public audit note, but no dedicated SEO deployment note; the Library is not Google Drive and no Drive edit is claimed. Browser extension still lacks originating browser context; no Coolify or DNS connector was found.
 - No DNS, Coolify, database, migration, code merge, production deploy, email, external message, purchase, payment, reset or sign-out action was performed in this continuation.
 - **Disposition remains NO-GO / NOT LIVE for the SEO backend/API.** The marketing page has recent HTTP 200 evidence; the backend subdomain, production deployment, trusted TLS and application readiness remain unverified/blocked.
+
+
+## 2026-12-14 22:51 UTC — verified continuation status
+
+- Marketing page `https://takatak.ca/seo` is readable; current page labels SEO TAKATAK **Early access**, lists 15 free tools and live site audit/Core Web Vitals; Search Console opportunities are Early access and backlinks Planned. Earlier browser smoke attempt 6 recorded 34/34 FR/EN views HTTP 200.
+- Backend API remains **NO-GO**: attempt 16 found `seo.takatak.ca` NXDOMAIN with parent/child NS mismatch; default Traefik certificate on both candidates; strict HTTPS routes HTTP 000. Candidate 31.220.96.134 returns app /health 200 and protected /v1/sites 401 only with TLS verification bypassed; /ready is HTTP 503.
+- Public Coolify TLS and health endpoint are live at the time of attempt 7: root 401, `/api/v1/health` 200, login 200. Separate `lab.takatak.ca` still returns generic 503, causing the lab-readiness workflow to fail. No authenticated Coolify console access.
+- Backend main `da05f63...` has no push CI due `[skip ci]`; deploy #189 SKIPPED. PR #17 exact-head CI passes but remains draft; #14/#15 have no exact-head CI and are diverged; #16 exact CI passes but is stacked.
+- V1 main `5caadd1...` CI #2310 passes, but current-head production deploy #1577 and staging deploy #1890 are SKIPPED. Last code production deploy #1555 failed with webhook HTTP 502 x3. V1 PR #619 has 147/147 CI pass but is draft and 6 commits behind current main.
+- Google Drive is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`, not installed; no Drive note was written. No merge, deploy, migration, DNS/Coolify mutation, secret inspection, email, external message, purchase, reset or sign-out.
