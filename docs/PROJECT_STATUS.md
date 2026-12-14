@@ -615,3 +615,13 @@ Aucune fusion, dispatch/deploy, mutation DNS/Coolify/DB/V1, secret, email, paiem
 - **Production:** NO-GO / NOT LIVE. Production run #176 (\`49218091979\`) SKIPPED. Strict public opens for /health, /ready and /v1/sites inaccessible; 0/3 routes certified and no new HTTP/TLS/DNS/served-SHA evidence. No Coolify or real database access.
 - **Unresolved release gates:** DNS authority and actual vps1 IP; hostname/API-vs-301 architecture decision; Coolify route/TLS/Auto Deploy/running SHA/rollback; approved existing DB + backup/restore + migrations 0001–0005 and runtime permissions (0006 separate); V1 bridge route/permission and Merchant account mapping; tenant A/B and real GSC/Merchant reads; main branch protection and exact-SHA release authorization.
 - The green CI result is not a live deployment or production acceptance.
+
+## 2026-12-14 00:26 EST — current status
+
+- **Verdict : NO-GO / NOT LIVE / non finalisé à 100 %.**
+- Main `62cd1921195890aa6a043354e07a89620d213c77`, `protected=false`. PR #14 OPEN/DRAFT/UNMERGED; documentation HEAD `223a9ecc9ac4fd52a8647b0ea7840c722acf56dd`, code candidate `3630fb87063fcd38410f7455071bc57e0fdd1d4d`.
+- Exact-head CI #180 / `49218726571` SUCCESS (149/149 Node tests; shell, mocks, Coolify queue regression, disposable PostgreSQL/PostgREST, Docker). Production workflow #177 / `49218783730` SKIPPED. No production deploy proof.
+- Fresh HTTPS opens for /health, /ready, /v1/sites and /seo were inaccessible from this execution surface; no HTTP/DNS/TLS/served-SHA data obtained. 0/3 API routes positively certified; marketing page unverified. This is inconclusive, not fresh NXDOMAIN.
+- Last authoritative public DNS/SNI result remains historical PR #13 probe #11 / run `48832923642`: parent/child delegation mismatch, authoritative NXDOMAIN for seo hostname, default Traefik certificate.
+- Remaining gates: DNS authority + confirmed vps1 IPv4; API-origin vs commercial-301 decision; Coolify route/trusted TLS/running SHA/Auto Deploy/rollback; approved existing PostgreSQL/PostgREST target + backup/restore + migrations 0001–0005 and runtime grants (0006 separate); V1 route/method/permission mapping, signed tenant A/B and real GSC/Merchant reads; main protection and exact-SHA release authorization.
+- 0/49 production DB catalog checks executed (NOT TESTED). No operational approval appeared; no merge/deploy/dispatch/rerun or infrastructure/data mutation.
