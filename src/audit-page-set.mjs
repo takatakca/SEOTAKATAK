@@ -1,4 +1,6 @@
-import {auditOwnedPage} from './technical-audit.mjs';
+import {auditOwnedPage,PAGE_CHECK_IDS} from './technical-audit.mjs';
+
+export const AUDIT_CHECK_IDS=Object.freeze([...PAGE_CHECK_IDS,'duplicate_title','duplicate_description','internal_link_error']);
 
 // No fetch or storage. The two samples must belong to the same verified site.
 // Page indexes keep the size of the grouped result independent of URL length.
@@ -28,7 +30,11 @@ function sample(domain, pages) {
   const hrefs=input.internalLinks;
   if (hrefs!==undefined && (!Array.isArray(hrefs)||hrefs.length>50)) throw new TypeError('invalid links');
   const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
-  index.set(url,{id:index.size,url,status:input.status,findings,links,input});
+  const checks={...audit.checks,
+   duplicate_title:input.status===200?'measured':'unknown',
+   duplicate_description:input.status===200?'measured':'unknown',
+   internal_link_error:input.status===200&&hrefs!==undefined?'measured':'unknown'};
+  index.set(url,{id:index.size,url,status:input.status,findings,links,checks,input});
  }
  return index;
 }
@@ -126,7 +132,7 @@ export function auditPageSet(domain,{pages,previousPages}={}) {
  return {
   version:1,source:'caller_supplied_observations',coverage:'bounded_page_samples',
   independentlyFetched:false,siteDomain:domain,
-  pages:[...current.values()].map(({id,url,status})=>({id,url,status})),
+  pages:[...current.values()].map(({id,url,status,checks})=>({id,url,status,checks})),
   issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
   note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
  };
@@ -165,6 +171,12 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
   if(!p||!Number.isSafeInteger(p.id)||p.id<0||p.id>=25||ids.has(p.id)||
      !Number.isInteger(p.status)||p.status<100||p.status>599||
      typeof p.url!=='string'||p.url.length>2048||urls.has(p.url))invalid();
+  if(p.checks!==undefined){
+   if(!p.checks||typeof p.checks!=='object'||Array.isArray(p.checks))invalid();
+   const keys=Object.keys(p.checks);
+   if(keys.length!==AUDIT_CHECK_IDS.length||
+      AUDIT_CHECK_IDS.some(id=>!Object.hasOwn(p.checks,id)||!['measured','unknown'].includes(p.checks[id])))invalid();
+  }
   let u;try{u=new URL(p.url);}catch{invalid();}
   if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port||u.search||u.hash||
      !(u.hostname===siteDomain||u.hostname.endsWith('.'+siteDomain))||
@@ -242,6 +254,18 @@ function renderAuditCsv(report,snapshot) {
  };
  const pageById=new Map(report.pages.map(page=>[page.id,page]));
  for(const page of report.pages) {
+  if(snapshot){
+   const explicit=page.checks;
+   for(const id of AUDIT_CHECK_IDS){
+    const state=explicit?.[id]??'unknown';
+    const message=!explicit
+     ?'Legacy snapshot has no explicit per-check measurement metadata; state remains unknown.'
+     :state==='measured'
+      ?'Rule was measured for this page in the bounded sample; absence of a finding is not site-wide certification.'
+      :'Rule was not measured for this page; no clean result is inferred.';
+    add('check',page.url,page.status,id,'',state,message);
+   }
+  }
   const findings=report.issues.filter(issue=>Array.isArray(issue.pages)&&issue.pages.includes(page.id));
   if(!findings.length) {
    add('page',page.url,page.status,'','','no_finding_observed',

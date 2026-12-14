@@ -177,6 +177,7 @@ test('stored CSV fails closed for inconsistent provenance, domain, counts or cap
   {...original,pages:[{id:0,url:'https://other.test/a',status:200}]},
   {...original,source:'independent_bounded_https_fetch',independentlyFetched:true,crawl:{requested:2,observed:1,robotsSkipped:0,nonHtmlSkipped:0,redirectsNotFollowed:0,bytes:0}},
   {...original,comparison:{notResampled:['https://example.com/a']}},
+  {...original,pages:original.pages.map(p=>({...p,checks:{title_missing:'measured'}}))},
   {...original,unexported:'x'.repeat(180001)}
  ]){
   store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',malformed);
@@ -199,6 +200,8 @@ test('independent snapshot CSV exports exact skipped paths without inventing obs
  assert.equal(out.code,200);
  assert.ok(out.raw.includes('"skipped","https://example.com/denied","","","","robots_disallowed"'));
  assert.ok(out.raw.includes('"skipped","https://example.com/pdf","200","","","non_html"'));
+ assert.ok(out.raw.includes('"check","https://example.com/start","200","title_missing","","measured"'));
+ assert.ok(out.raw.includes('"check","https://example.com/start","200","ai_js_dependency","","unknown"'));
  assert.match(out.raw,/no page request or content check was performed/);
  assert.match(out.raw,/HTML checks were not performed/);
  // Old immutable reports remain exportable without fabricated URLs.
@@ -218,4 +221,14 @@ test('independent snapshot CSV rejects malformed skipped-path provenance',async(
   store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',r);
   const out=await req('GET',route);assert.equal(out.code,503);assert.equal(out.raw,undefined);
  }
+});
+
+test('legacy stored snapshot keeps per-check state unknown instead of inferring clean coverage',async()=>{
+ const {req,store}=setup(),route='history/'+FIRST+'/export';
+ const legacy=report([page('legacy')]);delete legacy.pages[0].checks;
+ store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',legacy);
+ const out=await req('GET',route,null,null,A,['seo:view']);
+ assert.equal(out.code,200);
+ assert.ok(out.raw.includes('"check","https://example.com/legacy","200","title_missing","","unknown"'));
+ assert.match(out.raw,/Legacy snapshot has no explicit per-check measurement metadata; state remains unknown/);
 });
