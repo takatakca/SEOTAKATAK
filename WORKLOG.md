@@ -468,3 +468,15 @@ This is an independent static-analysis improvement only. It does not resolve the
 
 
 2026-12-14 06:19 EST | successor | PR14 code e56115f | static JSON-LD schema extraction + tri-state report; local parser 7/7; exact-head Actions 0 runs/0 checks; no production activity. [skip ci]
+
+## 2026-12-14 — Free backlink authority baseline (Ahrefs)
+
+- Ahrefs free Domain Rating endpoint returned: `takatak.ca=34`, `www.takatak.ca=34`, `seo.takatak.ca=0`; competitor reference points: `ahrefs.com=91`, `semrush.com=92`, `seranking.com=86`. API response reported 0 units consumed. DR is a logarithmic backlink-profile strength metric, not a backlink count, traffic estimate or editorial-quality score.
+- Search engine query `site:takatak.ca/seo` surfaced the public SEO page (search snapshot says crawled last month); it labels Site Audit, Core Web Vitals and 15 free tools as live; portfolio/Search Console opportunities as Early access; Backlinks as Planned; AI citation measurement as requiring a connected data source. This is a historical search snapshot, not a fresh origin read. Source: https://takatak.ca/seo .
+- A separate `site:seo.takatak.ca` search returned no results. This is not proof of DNS failure or definitive non-indexation. Current public direct opens of SEO API routes remain inaccessible at the web-tool layer; no new HTTP/TLS/DNS evidence.
+- No unit-bearing Ahrefs referring-domain/backlink inventory endpoint was called. The documented referring-domain endpoint has a minimum 50-unit cost and requires Lite+; no API units were spent on it. No paid backlink product, link package, outreach or purchase.
+- Safe recommendation: preserve the no-bought-links policy. Prioritize earned local/editorial citations (Québec/Montréal business and industry associations, relevant partner/vendor directories, local media and genuine customer/partner case studies). Do not claim backlinks verified until source pages are independently fetched and the backlink verification route is deployed and tested.
+- This research does not change the release gate: backend remains NO-GO / NOT LIVE; DR does not certify API health, indexation, ranking or live deployment.
+
+
+2026-12-14 | Ahrefs free DR baseline: takatak.ca 34, seo.takatak.ca 0, Ahrefs 91, Semrush 92, SE Ranking 86; zero API units; no paid referring-domain query; SEO route still not LIVE-certified.
