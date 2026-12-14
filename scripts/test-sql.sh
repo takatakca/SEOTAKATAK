@@ -25,6 +25,28 @@ awk -F '|' '
   END {if (NR != 6 || quota != 1) exit 1}
 ' <<<"$catalog"
 echo "Service access diagnostic found six tables and the quota function"
+
+# Core 0004/0005 diagnostic: prove both denial in a bare role and success
+# under the explicitly simulated non-superuser server role. The only writes
+# are fixture role/grants in a transaction rolled back in disposable seo_ci.
+core_catalog=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
+  -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-core-runtime-catalog.sql)
+awk -F '|' '
+  NF != 2 {failed=1}
+  $1 ~ /^deletion:/ || $1 == "roles:bypassrls_for_current_no_policy_schema" {if ($2 != "f") failed=1; denied++; next}
+  $2 != "t" {failed=1}
+  END {if (NR != 14 || denied != 4 || failed) exit 1}
+' <<<"$core_catalog"
+core_granted=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
+  -c 'BEGIN' \
+  -c 'ALTER ROLE service_role BYPASSRLS; GRANT USAGE ON SCHEMA public TO service_role; GRANT SELECT,DELETE ON public.seo_sites TO service_role; GRANT UPDATE(id) ON public.seo_sites TO service_role; GRANT SELECT ON public.seo_opportunities,public.seo_prospects,public.seo_briefs TO service_role; GRANT SELECT,INSERT ON public.seo_site_deletion_receipts TO service_role; GRANT SELECT,INSERT,UPDATE ON public.seo_api_rate_buckets TO service_role;' \
+  -f - -c 'ROLLBACK' < scripts/check-core-runtime-catalog.sql)
+awk -F '|' '
+  NF != 2 || $2 != "t" {print "::error::Core runtime catalog check failed: " $0; failed=1}
+  END {if (NR != 14 || failed) exit 1}
+' <<<"$core_granted"
+echo "Core runtime catalog 14/14 PASS; bare-role denial detected (disposable PostgreSQL only)"
+
 # Inspect optional migration 0006 and worker privileges without reading rows or invoking RPCs.
 # The SQL itself is catalog-only; the read-only transaction is an additional guard.
 worker_catalog=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
