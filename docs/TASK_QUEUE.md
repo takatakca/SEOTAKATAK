@@ -620,3 +620,15 @@ Exact blockers and next safe actions:
 7. Product owner/coordinator: explicitly approve JavaScript-rendered auditing and continuous scheduler scope before implementation or activation.
 
 Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/coordinator-gated; no safe unblocked implementation was identified after confirming PR16's two P1s are complete and the V1 bridge is already separately owned. Do not treat the Coolify 503 as a reason to stop source work in general, but do not bypass the explicit DNS, infrastructure, database, V1 or product approvals. No DNS/Coolify/database/V1 mutation, secret inspection, merge/rebase/retarget, production deployment/dispatch/rerun, live crawl/scheduler activation, email/external send, purchase/payment, reset, logout or disconnect was performed.
+
+
+## 2026-12-14 08:08 EST — SEO next actions (owner-gated)
+
+1. DNS owner: reconcile parent/child NS and confirm actual vps1 public IP before any SEO A record.
+2. Coolify operator: verify vps1/vps2, app UUID, served image SHA, host routing, trusted TLS, external Auto Deploy exclusion and `SOURCE_COMMIT` build arg.
+3. DB owner: identify approved PostgreSQL/PostgREST target, backup/restore and authorize read-only core catalog checks; migration 0006/retention remain separately gated.
+4. Product/architecture owner: decide API-origin versus redirect and approve JS-rendered audit plus continuous scheduler scope.
+5. V1 coordinator: finish PR #619 review and prove signed tenant A/B and Search Console/Merchant mapping.
+6. GitHub admin: enable required CI protection for main (currently false; protection API 403).
+
+Do not duplicate PR #15 CSV, PR #16 skip/measurement evidence or PR #17 static JSON-LD integration. No production mutation or deployment until exact owner gates pass. Full checkpoint: [2026-12-14-0808-seotakatak-successor.md](docs/checkpoints/2026-12-14-0808-seotakatak-successor.md).
