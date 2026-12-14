@@ -648,3 +648,7 @@ Aucune fusion, dispatch/deploy, mutation DNS/Coolify/DB/V1, secret, email, paiem
 - GitHub release state remains: main `62cd1921195890aa6a043354e07a89620d213c77`, `protected=false`; PR #14 OPEN/DRAFT/UNMERGED, documentation HEAD `3b6aed4a179739c50dcbdcef9aafec64b6e4cbfc`; latest code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`, CI #184 / `49221371953` SUCCESS on that code SHA; production workflow #181 / `49221442006` SKIPPED. Do not transfer CI status to the later docs-only HEAD.
 - Production database checks remain core `0/14` and optional worker `0/49` executed = NOT TESTED, not failures. No approved production PostgreSQL/PostgREST target, Coolify running image SHA, trusted TLS, backup/restore, effective runtime grants or production migration evidence was obtained. Optional 0006 remains separately gated.
 - No DNS, routing, Coolify, DB or V1 mutation; no merge, dispatch/rerun, deploy, live crawl/scheduler, secret access, email, purchase/payment, reset, disconnect or external send. Owner gates and next actions are unchanged. Verdict: NO-GO / NOT LIVE.
+
+
+## 2026-12-14 — CONTINUE: independent stored audit CSV (isolated draft)
+Implementation on isolated branch only: independent and caller-supplied stored snapshot CSV, no refetch or source relabel, size and validation checks. Candidate CI pending until exact SHA verified. No production evidence or parity claim. Core/worker production catalog tests remain unverified. Previous CI #184 is historical, not evidence for this change.
