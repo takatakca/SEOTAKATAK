@@ -146,3 +146,58 @@ This section supersedes the earlier current-state table above wherever current S
 - Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed. Fresh Library search finds a general `takatak.ca` public audit note, but no dedicated SEO deployment note; the Library is not Google Drive and no Drive edit is claimed. Browser extension still lacks originating browser context; no Coolify or DNS connector was found.
 - No DNS, Coolify, database, migration, code merge, production deploy, email, external message, purchase, payment, reset or sign-out action was performed in this continuation.
 - **Disposition remains NO-GO / NOT LIVE for the SEO backend/API.** The marketing page has recent HTTP 200 evidence; the backend subdomain, production deployment, trusted TLS and application readiness remain unverified/blocked.
+
+
+## 2026-12-14 22:51 UTC — fresh DNS/TLS attempt 16 and Coolify public-readiness attempt 7
+
+### 1. Re-read before work
+- Read current GitHub project notes first: `WORKLOG.md`, `docs/checkpoints/2026-12-14-1244-public-dns-tls-and-route-coverage.md`, `docs/LIVE_RELEASE_GATE.md`, `docs/PROJECT_STATUS.md`, `docs/AGENT_HANDOFF.md`, and `docs/DEPLOYMENT.md` on branch `agent/seotakatak-coolify-deployment-detail-readonly-20261211`.
+- Searched the Library for `SEOTAKATAK`, `seo.takatak.ca`, and the TAKATAK SEO deployment notes (including a second search page). A general `takatak-ca-live-audit` note exists, but no dedicated SEO deployment note was found. Library search is not a Google Drive read.
+- Google Drive exact state rechecked: plugin search returns `status=DISABLED_BY_ADMIN`, `installation_policy=NOT_AVAILABLE`, `installed=false`; permission lookup says `status=not_installed`. No Drive tool is exposed in this session. **No Drive update/read-back is claimed.**
+
+### 2. Fresh SEO DNS/TLS/API probe — attempt 16
+- Existing public-only diagnostic [run 48832923642](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642), **attempt 16**, job [152091843052](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642/job/152091843052), completed SUCCESS at 2026-12-14T22:48:47Z (17:48 EST). The job remains public DNS, SNI/certificate inspection and HTTPS GET only; no secrets, writes, environment attachment or deployment.
+- Local, Google Public DNS (8.8.8.8) and Cloudflare (1.1.1.1) still return NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME.
+- Current recursive zone NS answer is `ns1`, `ns2`, `ns3`, `ns4.mysecurecloudhost.com`. The four queried .ca parent authorities still return delegation to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`. Direct queries to the MySecureCloudHost child authorities report the `ns1–ns4.mysecurecloudhost.com` child NS set (SOA serial `2026121001`) and authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME. **Parent/child NS mismatch remains unresolved.**
+- Both candidate SNI endpoints still present `CN=TRAEFIK DEFAULT CERT` and generated SAN names ending `.traefik.default`. Strict certificate-validated HTTPS GETs to `/health`, `/ready`, and `/v1/sites` remain HTTP 000.
+- Important new diagnostic distinction when TLS verification was explicitly bypassed with the job's `--insecure` option:
+  - Candidate `31.220.96.134`: `/health` = HTTP 200, JSON safe fields `ok=true`, `service=seotakatak`, `status=ok` (`database=null`, `schema=null`); `/ready` = HTTP 503, not the generic Coolify fallback page (the safe fields printed by the probe are null, so the cause is not identified); `/v1/sites` = HTTP 401, indicating an unauthenticated protected response. This is an application-like response obtained only by manually forcing the candidate IP and bypassing invalid TLS. It is **not** trusted public-domain production proof.
+  - Candidate `209.145.49.63`: `/health`, `/ready`, and `/v1/sites` all return the generic Coolify default page HTTP 503 in the insecure-only diagnostic.
+- Interpretation: there is now a stronger indication that `31.220.96.134` hosts the SEO service response when manually forced, but DNS still does not resolve the hostname, TLS identity is wrong, and readiness returns 503. Do not publish this IP as an A record or treat the endpoint as live without owner-confirmed host mapping and trusted TLS.
+
+### 3. Fresh public Coolify/lab GET recheck — attempt 7
+- The read-only script `scripts/ops/lab-public-readiness.mjs` was reviewed before re-run. It restricts HTTP probes to four literal HTTPS URLs and uses GET only: TAKATAK readiness, Coolify root, Coolify health and Coolify login. It does not request a login, read credentials or mutate state.
+- V1 public readiness run [49279064887](https://github.com/takatakca/takatak-v1/actions/runs/49279064887), **attempt 7**, job [152092888665](https://github.com/takatakca/takatak-v1/actions/runs/49279064887/job/152092888665), completed FAILURE at 2026-12-14T22:50:33Z (17:50 EST). The failure is the separate `lab.takatak.ca` runtime, not the TAKATAK marketing `/seo` page:
+  - `takatak.ca/api/health/ready` = HTTP 200.
+  - `coolify.takatak.ca` has valid, hostname-authorized TLS; public root GET = HTTP 401, `/api/v1/health` = HTTP 200, `/login` = HTTP 200.
+  - `lab.takatak.ca` resolves to `31.220.96.134`, has valid TLS, but `/` and `/health` return the same 3492-byte generic Coolify fallback HTTP 503; `/api/models` is also HTTP 503. That is why this lab readiness job fails.
+- This proves the **public Coolify health endpoint is responding**, but not an authenticated read-only console session or deployment record. The connected-browser retry still returns exactly: `Browser access requires the originating browser context. Open ChatGPT in the browser with the connected extension and try again.` Plugin discovery finds no Coolify integration. No authenticated Coolify UI/API access was available; no credentials or secrets were inspected.
+- The paired browser job is marked SUCCESS, but this attempt re-ran only the lab-readiness job; do not claim the 34-page smoke test was re-run in attempt 7.
+
+### 4. Public marketing page
+- Fresh web retrieval of [https://takatak.ca/seo](https://takatak.ca/seo) is readable and marked “SEO TAKATAK · Early access”. It says 15 free tools and site audit/Core Web Vitals are live; portfolio, Search Console opportunities, exports and reviewed content briefs are Early access; backlinks are Planned. This is marketing-page content and is distinct from the blocked API hostname.
+- Prior browser attempt 6 of V1 run 49279064887 remains the latest 34-view smoke evidence (34/34 FR/EN views HTTP 200, including `/seo`). Attempt 7 did not rerun the browser job.
+
+### 5. GitHub PRs, exact heads and workflow checks
+- Backend main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`, documentation-only `[skip ci]`; exact main push workflow lookup returns zero runs. SEO production deploy #189 / [49303169513](https://github.com/takatakca/SEOTAKATAK/actions/runs/49303169513) remains SKIPPED.
+- PR #13: OPEN / DRAFT / UNMERGED, head `39a79f1c751c5a70e595d6ee956134a4c685c59f`, based on old main `43887a525da6fb0992a701e3cbbc28d7baeaae51`; compare with current main = 45 ahead / 104 behind, dirty. No exact-current-head PR CI run. Its latest public probe attempt 16 reused the existing read-only workflow run, whose recorded workflow SHA is `e535b4e7ea00076eca9a579815330f5357255bae`; it is a fresh network observation, not exact-head CI certification for PR #13.
+- PR #14: OPEN / DRAFT / UNMERGED, head `c56b96062531f755ba588d785eb7262688bd4237`; compare with current main = 80 ahead / 15 behind, dirty; no exact-head CI.
+- PR #15: OPEN / DRAFT / UNMERGED, head `f7a06953ce855bb2f7e0106ed8b2902f96faaf2b`; compared with current PR #14 head = 35 ahead / 6 behind, dirty; no exact-head CI.
+- PR #16: OPEN / DRAFT / UNMERGED, head `f814eb0ff64e965a61c5b9f922bbef962af83e12`; compared with current PR #15 head = 7 ahead / 22 behind. Exact-head CI #189 / [49240699841](https://github.com/takatakca/SEOTAKATAK/actions/runs/49240699841) SUCCESS, but its base is stale.
+- PR #17: OPEN / DRAFT / UNMERGED, head `0b09472c3e85ce727d8e1f533854bba479358958`, current main base exact `da05f63...`, clean/1 ahead/0 behind. Exact-head CI #192 / [49303071200](https://github.com/takatakca/SEOTAKATAK/actions/runs/49303071200) SUCCESS.
+- V1 main is `5caadd1befa9e590c96dc219c5f72dbeebdb10a5`; exact main CI #2310 / [49352069110](https://github.com/takatakca/takatak-v1/actions/runs/49352069110) SUCCESS.
+- V1 PR #619: OPEN / DRAFT / UNMERGED, head `8ab15de469b250bd05ab8256e4a355184bfd3498`, based on old V1 main `d807861abd15748d081d37f6f33cae568382ae65`; comparison with current V1 main = 17 ahead / 6 behind, dirty. Exact-head CI [49289635447](https://github.com/takatakca/takatak-v1/actions/runs/49289635447) SUCCESS (147/147 steps). Base sync still required.
+- Latest V1 workflows on docs SHA `5caadd1...`: Coolify production deploy #1577 / [49385568160](https://github.com/takatakca/takatak-v1/actions/runs/49385568160) SKIPPED; staging #1890 / [49385584721](https://github.com/takatakca/tatak-v1/actions/runs/49385584721) SKIPPED; production artifact validation #1818 / [49385568334](https://github.com/takatakca/tatak-v1/actions/runs/49385568334) SKIPPED. This is not a deployment.
+- Last code-SHA V1 production attempt remains #1555 / [49315837063](https://github.com/takatakca/tatak-v1/actions/runs/49315837063), FAILURE because the Coolify deploy webhook returned HTTP 502 on all three retries. Its candidate artifact validation #1796 succeeded and staging #1868 succeeded, but production was not deployed successfully.
+- No PR was merged, no deploy or migration was triggered manually, and no DNS/Coolify/DB configuration or secret was changed/read.
+
+### 6. Exact blockers (current wording)
+- **DNS:** “All four .ca parent authorities delegate `takatak.ca` to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`, while the child zone publishes `ns1–ns4.mysecurecloudhost.com`; `seo.takatak.ca` remains authoritative NXDOMAIN for A/AAAA/CNAME.”
+- **Trusted SEO route:** “Both candidate IPs present `CN=TRAEFIK DEFAULT CERT` with a generated `.traefik.default` SAN; strict HTTPS GETs to `/health`, `/ready`, and `/v1/sites` return HTTP 000.”
+- **Readiness:** “When the likely candidate `31.220.96.134` is manually forced and certificate validation is bypassed for diagnosis only, `/health` returns HTTP 200 for `service=seotakatak`, `/v1/sites` returns HTTP 401, but `/ready` returns HTTP 503; the exact readiness failure reason was not emitted by the safe-field probe.”
+- **Coolify access:** “Public HTTPS Coolify root returns HTTP 401, `/api/v1/health` returns HTTP 200, and `/login` returns HTTP 200 with valid TLS; no authenticated read-only console session is available in this session. Browser error: `Browser access requires the originating browser context. Open ChatGPT in the browser with the connected extension and try again.` No Coolify plugin is available.”
+- **Google Drive:** “Google Drive is `DISABLED_BY_ADMIN`, `installation_policy=NOT_AVAILABLE`, `installed=false`; permission status is `not_installed`. No Google Drive actions are available; no Drive sync is claimed.”
+- **Release governance:** backend PRs #13–#17 and V1 PR #619 remain draft. Stacked branches require source-aware synchronization/review. No owner approval to change DNS, merge, deploy, migrate or inspect secrets was supplied in this pass.
+
+### 7. No-change record
+No DNS record, nameserver, Coolify setting, credential/secret, database, migration, PR merge, production deployment, email, external message, purchase, payment, reset or sign-out action was performed. Only public GET diagnostics, safe workflow reruns, GitHub note edits and read-only metadata retrieval occurred.
