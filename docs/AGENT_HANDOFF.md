@@ -1,3 +1,9 @@
+## 2026-12-13 20:21 EST — follow-up: CI #156 verified
+
+PR #14 documentation commit `7f91e49f068de49cc1ee3e39f4cffbddb379db5a` passed CI #156, run `49191053326`, on 2026-12-14 01:21 UTC (20:21 EST). This was a pull_request test run only; no production deployment was triggered. PR #14 remains OPEN / DRAFT / UNMERGED, and main remains unchanged. The Ahrefs comparison was refined with current official feature/pricing references and clearly labelled anecdotal community evidence.
+
+The latest public probe still gives NXDOMAIN, default Traefik certificates and generic 503 routes on both candidate IPs. The live release gate remains NOT LIVE. No DNS/Coolify/database/V1 mutation, secret access, email, reset, purchase, merge or production deploy was performed.
+
 ## 2026-12-13 20:06 EST — follow-up: PR #14 documentation CI verified
 
 The documentation checkpoint commit `9a69a3221df0a4edf56f2b9cbb49990f4f8d3e4f` is now verified by PR CI #155, run `49190739832`, job `151325022336`: SUCCESS. The full job passed `npm run check`, shell syntax, mock-only release qualification, Coolify queue regression, PostgreSQL migration/tenant isolation checks and Docker build. This is code/CI evidence only; it does not change the NOT LIVE production verdict. PR #14 remains OPEN / DRAFT / UNMERGED. No deployment workflow ran.

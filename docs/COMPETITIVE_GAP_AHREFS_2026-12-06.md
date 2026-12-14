@@ -1,3 +1,23 @@
+## 2026-12-13 20:21 EST — competitive assessment and product implications
+
+### Competitive position
+Ahrefs is a mature all-in-one search-intelligence suite, not just a site crawler. Its current Site Audit page advertises 180+ SEO/AEO checks, JS rendering, up to 170k URLs/minute (vendor claim), 5k pages/month on the free tier, 250+ per-page data points, severity-based issue grouping, bulk exports, IndexNow and Patches that publish fixes. Always-on Audit adds prioritized 24/7 recrawling and day-by-day page/issue history. Brand Radar adds custom prompt tracking, AI mentions/citations/sentiment, offsite-source discovery and a 600M+ prompt index. Public plan pricing is Lite $129, Standard $249 and Advanced $449 per month (USD, tax extra); the pricing page lists 100k/500k/1.5M crawl credits and 150/300/600 AI prompt checks. Brand Radar prompt tracking starts at $50/mo and AI Visibility Index at $199/mo. These are vendor-published claims and prices, not independent performance tests.
+
+### What users report
+A May 2026 r/SEO discussion (47 votes) includes anecdotal reports that some third-party keyword recrawls lagged by months after search-result changes; replies recommend GSC/GA4 for owned-site performance and describe Ahrefs as useful for opportunity/backlink research. A July 2026 alternatives thread (24 votes) raises credit/cost concerns. These are self-selected discussions, not representative evidence that Ahrefs is generally inaccurate. Links: [keyword freshness and GSC discussion](https://www.reddit.com/r/SEO/comments/1tczetd/anyone_finding_ahrefs_for_seo_visibility/), [alternatives and credit costs](https://www.reddit.com/r/SEO_tools_reviews/comments/1v1kbsk/i_tested_7_ahrefs_alternatives_over_6_months_so/).
+
+### SEOTAKATAK gap and strategy
+SEOTAKATAK's codebase contains tenant-scoped owned-site operations, DNS ownership challenges, a technical audit surface, evidence-aware backlink prospects, GSC import paths, read-only Merchant API v1 inspection, draft/editorial review, exports, deletion receipts and shared quotas. These are implementation/CI capabilities, not live production proof. It does not currently have Ahrefs' broad proprietary keyword/backlink index, continuous crawl history or verified AI citation monitoring. It must not claim parity.
+
+The defensible differentiation is **TAKATAK-native SEO operations with first-party evidence**:
+1. Once production is ready, add scheduled incremental crawls and immutable page snapshots; track issue states as new, resolved or regressed with exact URL, timestamp and evidence.
+2. Build a client issue queue with severity, affected URLs, remediation, accountable owner and verified before/after evidence. Keep website changes behind explicit approval; do not auto-publish.
+3. Add opt-in custom AEO prompt observations per tenant with platform, locale, prompt, response snapshot, cited source URLs, timestamp and coverage limits. Do not infer citations or imitate a proprietary prompt corpus.
+4. Finish actual V1-authorized GSC and per-merchant Merchant API v1 connections; use GSC for owned-site clicks/impressions/positions and label third-party estimates separately.
+5. Keep backlink prospects distinct from independently observed/verified links; record source, target, time, HTTP result and rel attributes. Do not compete on raw index size or buy links.
+
+**Recommendation:** position SEOTAKATAK as the evidence-backed, tenant-scoped operating layer inside TAKATAK V1—not an Ahrefs clone. Ship crawl history and issue lifecycle before expanding into AI visibility. All roadmap items above remain future work behind the live release and V1/provider gates.
+
 ## 2026-12-13 — source refinement for refreshed Ahrefs review
 
 The current public Site Audit page states 180+ SEO/AEO issues, up to 170k URLs crawled per minute (vendor claim), a free tier up to 5k pages/month, JS rendering, 250+ Page Explorer/Link Explorer data points, issue priority groups, bulk exports, IndexNow and Patches. Ahrefs' Always-on Audit help page describes 24/7 prioritized recrawling and day-by-day issue/page history. Brand Radar currently states 618 million prompts on its product page; the pricing page states 621 million+ on its index card, so record this as a changing 600M+ scale claim, not a fixed guarantee. Public prices remain Lite $129, Standard $249 and Advanced $449/month (USD, tax extra); Brand Radar prompt tracking starts at $50/month and AI Visibility Index at $199/month.
