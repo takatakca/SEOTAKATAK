@@ -30,7 +30,17 @@ test('approved static sample records source, scope, broken link and redirect wit
  assert.deepEqual(calls.map(c=>c.url),['https://example.com/robots.txt','https://example.com/','https://example.com/broken','https://example.com/redirect','https://example.com/pdf']);
  assert.equal(r.source,'independent_bounded_https_fetch');assert.equal(r.independentlyFetched,true);
  assert.deepEqual(r.pages.map(x=>x.status),[200,404,302]);
+ assert.equal(r.pages[0].checks.title_missing,'measured');
+ assert.equal(r.pages[0].checks.ai_html_heavy,'measured');
+ assert.equal(r.pages[0].checks.ai_js_dependency,'unknown');
+ assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
+ assert.equal(r.pages[0].checks.ai_crawler_blocked,'unknown');
+ assert.equal(r.pages[0].checks.internal_link_error,'measured');
+ assert.equal(r.pages[1].checks.title_missing,'unknown');
+ assert.equal(r.pages[1].checks.http_status,'measured');
  assert.equal(r.crawl.robotsSkipped,1);assert.equal(r.crawl.nonHtmlSkipped,1);assert.equal(r.crawl.redirectsNotFollowed,1);
+ assert.deepEqual(r.crawl.skippedPaths,[{path:'/denied',reason:'robots_disallowed'},{path:'/pdf',reason:'non_html'}]);
+ assert.ok(!JSON.stringify(r.crawl).includes('else.test'));
  assert.ok(r.issues.some(i=>i.id==='internal_link_error'));
  assert.ok(r.issues.some(i=>i.id==='http_status'&&i.severity==='info'&&i.pages.includes(2)));
  for(const issue of ['h1_multiple','image_alt','title_missing','viewport_missing'])assert.ok(!r.issues.some(i=>i.id===issue));

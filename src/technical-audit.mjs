@@ -1,5 +1,12 @@
 // Offline, caller-supplied observations; no network, indexing or AI-citation claims.
 const AI_CRAWLERS=new Set(['GPTBot','ChatGPT-User','ClaudeBot','Claude-User','PerplexityBot','Google-Extended','CCBot']);
+export const PAGE_CHECK_IDS=Object.freeze([
+ 'https','http_status','title_missing','title_length','description_missing','description_length',
+ 'canonical_missing','canonical_external','canonical_invalid','noindex','h1_missing','h1_multiple',
+ 'image_alt','viewport_missing','ai_js_dependency','ai_html_heavy','structured_data_missing',
+ 'ai_crawler_blocked','ai_policy_mixed'
+]);
+const CONTENT_CHECK_IDS=PAGE_CHECK_IDS.slice(2,14);
 
 export function auditPage(input) {
  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('invalid observations');
@@ -42,6 +49,16 @@ export function auditPage(input) {
     throw new TypeError('invalid AI crawler policy');
    crawlerPolicies[crawler]=policy;
   }
+ }
+
+ const checks=Object.fromEntries(PAGE_CHECK_IDS.map(id=>[id,'unknown']));
+ checks.https='measured';checks.http_status='measured';
+ if(contentAnalyzed){
+  for(const id of CONTENT_CHECK_IDS)checks[id]='measured';
+  if(requiresJavaScript!==undefined)checks.ai_js_dependency='measured';
+  if(htmlBytes!==undefined)checks.ai_html_heavy='measured';
+  if(structuredDataTypes!==undefined)checks.structured_data_missing='measured';
+  if(aiCrawlerRules!==undefined){checks.ai_crawler_blocked='measured';checks.ai_policy_mixed='measured';}
  }
 
  const findings=[];
@@ -93,6 +110,7 @@ export function auditPage(input) {
    observedCrawlerPolicies:contentAnalyzed?crawlerPolicies:null,
    observedStructuredDataTypes:contentAnalyzed?schemaTypes:null
   },
+  checks,
   findings
  };
 }
