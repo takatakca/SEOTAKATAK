@@ -214,8 +214,15 @@ checks AS (
           LEFT JOIN information_schema.columns c
            ON c.table_schema='public' AND c.table_name=r.table_name AND c.column_name=r.column_name)
   UNION ALL SELECT 'constraints:composite_tenant_site_foreign_keys',
-         (SELECT count(*)=3 AND bool_and(pg_get_constraintdef(c.oid) ILIKE
-           '%REFERENCES public.seo_sites(id, tenant_id) ON DELETE CASCADE%')
+         (SELECT count(*)=3 AND bool_and(c.confrelid='public.seo_sites'::regclass AND c.confdeltype='c'
+           AND (SELECT array_agg(a.attname::text ORDER BY k.ord)
+                FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum,ord)
+                JOIN pg_attribute a ON a.attrelid=c.conrelid AND a.attnum=k.attnum)
+             = ARRAY['site_id','tenant_id']::text[]
+           AND (SELECT array_agg(a.attname::text ORDER BY k.ord)
+                FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum,ord)
+                JOIN pg_attribute a ON a.attrelid=c.confrelid AND a.attnum=k.attnum)
+             = ARRAY['id','tenant_id']::text[])
           FROM pg_constraint c WHERE c.contype='f' AND c.conrelid IN
            ('public.seo_audit_policies'::regclass,'public.seo_audit_snapshots'::regclass,
             'public.seo_audit_jobs'::regclass))

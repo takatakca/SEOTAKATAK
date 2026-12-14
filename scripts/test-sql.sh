@@ -30,8 +30,12 @@ echo "Service access diagnostic found six tables and the quota function"
 worker_catalog=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
   -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-audit-worker-catalog.sql)
 awk -F '|' '
-  NF != 2 || $2 != "t" {print "::error::Audit worker catalog check failed: " $1; exit 1}
-  END {if (NR != 49) {print "::error::Unexpected audit worker catalog check count: " NR; exit 1}}
+  NF != 2 {print "::error::Malformed audit worker catalog row: " $0; failed=1; next}
+  $2 != "t" {print "::error::Audit worker catalog check failed: " $1; failed=1}
+  END {
+    if (NR != 49) {print "::error::Unexpected audit worker catalog check count: " NR; failed=1}
+    if (failed) exit 1
+  }
 ' <<<"$worker_catalog"
 echo "Optional audit worker catalog, columns, constraints, fleet caps, RLS and effective grants PASS (read-only catalog checks)"
 
