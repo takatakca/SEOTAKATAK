@@ -314,3 +314,10 @@ After approved migrations 0001→0004, back up and review `sql/0005_shared_rate_
 - Do not infer a deployment or change DNS. No rerun/reset, Coolify/DB/DNS mutation, purchase/payment, secret access, or completion email. Keep release gate **NOT LIVE**.
 - Google Drive connector was rechecked and is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`; Drive notes cannot be updated in this session.
 - Next owner/operator action: inspect the existing Coolify application and deployment queue/API health for resource `fclefk1pcb8syvkwljmpmkka`, establish why the request remains queued / API reads time out, and report the actual current deployed commit and app state. After operator evidence, re-run public DNS/TLS/health/readiness checks without changing DNS. Separately, authorized DNS operator must inspect the authoritative `seo.takatak.ca` record; do not alter it without approval.
+
+## 2026-12-14 — SEO DNS/TLS/readiness and route gate
+
+Fresh run 48832923642 attempt 13 / job 151651304323 (2026-12-14T12:44:13Z SUCCESS) confirms all four .ca parent authorities still delegate to latte/mocha.ns.mochahost.com, while both child authorities publish the ns1–ns4.mysecurecloudhost.com NS set and authoritative NXDOMAIN for seo.takatak.ca A/AAAA/CNAME. Current apex A/AAAA and Coolify A are observed but do not identify the SEO app's assigned vps1 IP. SNI on 31.220.96.134 and 209.145.49.63 returns generic Traefik default certificates; strict GET /health,/ready,/v1/sites => HTTP 000; insecure diagnostic GET => generic Coolify 503 HTML. The application /ready response has not been reached.
+
+Production deploy #188 / 49280251831 is SKIPPED on main 4c233d8301272a8fa4faf44645158a1789cfecc2. PR #15 code head f53e4232 has no exact-head CI; optional SQL 0006 remains outside production. V1 PR #619's corrected head is 8ab15de469b250bd05ab8256e4a355184bfd3498, with exact CI 49289635447 queued at 12:47:18Z. No release is certified.
+
