@@ -54,10 +54,12 @@ const coreIds = new Set(['https','http_status','title_missing','title_length','d
  'description_length','canonical_missing','canonical_external','canonical_invalid','noindex',
  'h1_missing','h1_multiple','image_alt','viewport_missing']);
 function compare(previous,current) {
- const changes=[],notResampled=[],addedPages=[];
+ const changes=[],notResampled=[],addedPages=[],statusChanges=[];
  for (const [url,before] of previous) {
   const after=current.get(url);
   if (!after) {notResampled.push(url);continue;}
+  // Preserve observed HTTP transitions even when the same rule remains present.
+  if(before.status!==after.status) statusChanges.push({page:after.id,previousStatus:before.status,currentStatus:after.status});
   const measurable=id=>coreIds.has(id) && (id==='http_status'||id==='https'||
     (before.status===200 && after.status===200));
   const ids=p=>p.findings.map(f=>f.id).filter(measurable);
@@ -67,7 +69,7 @@ function compare(previous,current) {
    noLongerObserved:a.filter(id=>!b.includes(id))});
  }
  for (const [url,page] of current) if (!previous.has(url)) addedPages.push(page.id);
- return {scope:'required_single_page_checks',changes,notResampled,addedPages};
+ return {scope:'required_single_page_checks',changes,notResampled,addedPages,statusChanges};
 }
 
 export function auditPageSet(domain,{pages,previousPages}={}) {
@@ -130,13 +132,13 @@ export function auditPageSetCsv(report) {
  const processedAt=typeof report.processedAt==='string'?report.processedAt:'';
  const header=['site_domain','source','coverage','independently_fetched','processed_at',
   'row_type','page_url','http_status','issue_id','severity','state','message',
-  'target_url','target_http_status','link_sources','checked_links','unsampled_links'];
+  'target_url','target_http_status','link_sources','checked_links','unsampled_links','previous_http_status'];
  const rows=[];
  const meta=[report.siteDomain,report.source,report.coverage,String(report.independentlyFetched),processedAt];
  const links=report.links??{};
  const linkCoverage=[links.linkSources,links.checkedLinks,links.unsampledLinks];
- const add=(rowType,url,status,issueId,severity,state,message,targetUrl='',targetStatus='')=>
-  rows.push([...meta,rowType,url,status,issueId,severity,state,message,targetUrl,targetStatus,...linkCoverage].map(auditCsvCell).join(','));
+ const add=(rowType,url,status,issueId,severity,state,message,targetUrl='',targetStatus='',previousStatus='')=>
+  rows.push([...meta,rowType,url,status,issueId,severity,state,message,targetUrl,targetStatus,...linkCoverage,previousStatus].map(auditCsvCell).join(','));
  const pageById=new Map(report.pages.map(page=>[page.id,page]));
  for(const page of report.pages) {
   const findings=report.issues.filter(issue=>Array.isArray(issue.pages)&&issue.pages.includes(page.id));
@@ -160,6 +162,14 @@ export function auditPageSetCsv(report) {
   for(const url of comparison.notResampled)
    add('comparison',url,'','','','not_resampled',
     'Previous sample URL is absent from the current sample; it was not rechecked.');
+ if(comparison&&Array.isArray(comparison.statusChanges)) {
+  for(const transition of comparison.statusChanges) {
+   const page=pageById.get(transition.page);
+   if(!page)continue;
+   add('comparison',page.url,transition.currentStatus,'http_status','','http_status_changed',
+    'HTTP status differs between supplied samples; no repair or independent verification is inferred.','','',transition.previousStatus);
+  }
+ }
  if(comparison&&Array.isArray(comparison.changes)) {
   const states=[
    ['appeared','appeared','Finding appears in the current sample.'],

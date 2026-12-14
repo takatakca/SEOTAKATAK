@@ -77,16 +77,31 @@ test('bulk CSV includes exact observed broken link targets, unknown coverage and
   [page('source'),page('error?x=1',{title:''}),page('ok')]);
  const csv=auditPageSetCsv({...r,processedAt:'2026-12-13T21:00:00.000Z'});
  const lines=csv.split('\r\n').filter(Boolean);
- assert.ok(lines[0].endsWith(',target_url,target_http_status,link_sources,checked_links,unsampled_links'));
+ assert.ok(lines[0].endsWith(',target_url,target_http_status,link_sources,checked_links,unsampled_links,previous_http_status'));
  const linkRows=lines.filter(line=>line.includes(',"link",'));
  assert.equal(linkRows.length,1);
  assert.ok(linkRows[0].includes(',"https://example.com/source","200","internal_link_error","error","observed_target_http_error",'));
- assert.ok(linkRows[0].endsWith(',"https://example.com/error?x=1","503","1","2","1"'));
+ assert.ok(linkRows[0].endsWith(',"https://example.com/error?x=1","503","1","2","1",""'));
  assert.ok(!csv.includes('https://example.com/unobserved'));
- assert.ok(lines.slice(1).every(line=>line.endsWith(',"1","2","1"')));
+ assert.ok(lines.slice(1).every(line=>/,"1","2","1","(?:200)?"$/.test(line)));
  const comparison=lines.find(line=>line.includes(',"content_not_comparable",'));
  assert.ok(comparison.includes(',"https://example.com/error?x=1","503",'));
  assert.ok(!lines.some(line=>line.includes(',"https://example.com/error?x=1","503","title_missing",')));
  const none=auditPageSetCsv(report([page('no-links')]));
- assert.ok(none.split('\r\n')[1].endsWith(',"0","0","0"'));
+ assert.ok(none.split('\r\n')[1].endsWith(',"0","0","0",""'));
+});
+
+
+test('observed HTTP transitions preserve previous and current status even when the rule persists',()=>{
+ const r=report([page('worse',{status:503}),page('recovered'),page('same'),page('new')],
+  [page('worse',{status:404}),page('recovered',{status:503}),page('same'),page('gone',{status:404})]);
+ assert.deepEqual(r.comparison.statusChanges,[{page:0,previousStatus:404,currentStatus:503},
+  {page:1,previousStatus:503,currentStatus:200}]);
+ assert.deepEqual(r.comparison.changes[0].stillPresent,['http_status']);
+ assert.deepEqual(r.comparison.changes[1].noLongerObserved,['http_status']);
+ const rows=auditPageSetCsv(r).split('\r\n').filter(line=>line.includes(',"http_status_changed",'));
+ assert.equal(rows.length,2);
+ assert.ok(rows[0].includes(',"https://example.com/worse","503","http_status",')&&rows[0].endsWith(',"404"'));
+ assert.ok(rows[1].includes(',"https://example.com/recovered","200","http_status",')&&rows[1].endsWith(',"503"'));
+ assert.ok(rows.every(line=>line.includes('no repair or independent verification')));
 });
