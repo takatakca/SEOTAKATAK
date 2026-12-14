@@ -640,3 +640,7 @@ Strict trusted HTTPS /health=200, /ready=200 with live DB/schema, anonymous /v1/
 - GitHub release state remains: main `62cd1921195890aa6a043354e07a89620d213c77`, `protected=false`; PR #14 OPEN/DRAFT/UNMERGED, documentation HEAD `3b6aed4a179739c50dcbdcef9aafec64b6e4cbfc`; latest code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`, CI #184 / `49221371953` SUCCESS on that code SHA; production workflow #181 / `49221442006` SKIPPED. Do not transfer CI status to the later docs-only HEAD.
 - Production database checks remain core `0/14` and optional worker `0/49` executed = NOT TESTED, not failures. No approved production PostgreSQL/PostgREST target, Coolify running image SHA, trusted TLS, backup/restore, effective runtime grants or production migration evidence was obtained. Optional 0006 remains separately gated.
 - No DNS, routing, Coolify, DB or V1 mutation; no merge, dispatch/rerun, deploy, live crawl/scheduler, secret access, email, purchase/payment, reset, disconnect or external send. Owner gates and next actions are unchanged. Verdict: NO-GO / NOT LIVE.
+
+
+## 2026-12-14 — CONTINUE: independent stored audit CSV (isolated draft)
+P0: verify new stacked draft exact CI; review export scope and content-type; V1 coordinator adds explicit GET history/:snapshotId/export route, view_reports and authorized download (no arbitrary proxy). P1: per-path skipped reasons and per-check measured/unknown metadata remain separate future work. No automatic scheduler, JS rendering, live crawl, DB change or production release.
