@@ -591,3 +591,6 @@ The canonical docs-only main commit `0261a15` intentionally used `[skip ci]` and
 ## 2026-12-14 08:22 EST — final SEO decision
 
 PR #17 remains an isolated, exact-head CI-passing Draft, not production-ready. Current compare is 2 ahead / 3 behind main due documentation-only checkpoint commits; no rebase, retarget, merge, deployment or production change. Maintain NO-GO until DNS, Coolify, DB, V1, branch-protection and product approval gates pass.
+
+## 2026-12-14 08:37 EST — decision
+Keep PR17 OPEN/DRAFT/UNMERGED. Its exact-head CI passes, but current main-to-PR comparison is diverged (2 ahead/3 behind); do not rebase, retarget, merge or deploy. Fresh public evidence remains NXDOMAIN for SEO A/AAAA and HTTP 503 for takatak.ca/seo. No DNS, Coolify, database, V1, secret, scheduler, email, purchase, reset or account mutation. Full evidence: [checkpoint](checkpoints/2026-12-14-0837-seotakatak-live-recheck.md).

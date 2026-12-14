@@ -646,3 +646,13 @@ Do not duplicate PR #15 CSV, PR #16 skip/measurement evidence or PR #17 static J
 - Preserve PR #17 Draft; it is 2 ahead / 3 behind main after documentation-only checkpoints. Reconcile only through normal owner review; no rebase/merge now.
 - Obtain DNS delegation/vps1 confirmation, Coolify host/TLS/SOURCE_COMMIT proof, approved DB/backup and production catalog access, API-vs-redirect decision, V1 coordinator acceptance, main CI protection and product approval for JS audit/scheduler.
 - Do not duplicate completed CSV, skip-reason, per-rule measurement or static JSON-LD work.
+
+## 2026-12-14 08:37 EST — next owner actions
+1. DNS owner: choose authority, reconcile parent/child NS and confirm actual SEO app IPv4.
+2. Architecture owner: choose API origin vs global redirect to takatak.ca/seo.
+3. Coolify owner: read-only app/routing/TLS/image confirmation and SOURCE_COMMIT build availability.
+4. DB owner: identify approved PostgreSQL/PostgREST, backup/restore, authorize catalog and migrations.
+5. V1 coordinator: raw-CSV and real signed tenant A/B + Search Console/Merchant acceptance.
+6. GitHub admin: main protection/required CI; coordinate diverged PR review.
+7. Product owner: approve JS audit and scheduler scope.
+Do not duplicate PR15 CSV, PR16 skip/measurement evidence or PR17 static JSON-LD. No release action until these gates pass. [Checkpoint](checkpoints/2026-12-14-0837-seotakatak-live-recheck.md).

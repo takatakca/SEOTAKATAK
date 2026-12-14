@@ -651,3 +651,6 @@ Exact-head CI #191 remains SUCCESS on `bda86ae`; after main's docs-only [skip ci
 ## 2026-12-14 08:22 EST — final SEO status
 
 Code candidate PR #17: exact-head CI #191 PASS on `bda86ae`; OPEN/DRAFT/UNMERGED. Current main docs sync leaves PR17 2 ahead / 3 behind and non-mergeable; no rebase or merge. Production remains NO-GO / NOT LIVE, API 0/3. See [final checkpoint](docs/checkpoints/2026-12-14-0822-seotakatak-final.md).
+
+## 2026-12-14 08:37 EST — production status
+**NO-GO / NOT LIVE.** Fresh DNS A and AAAA for seo.takatak.ca are NXDOMAIN; SEO API routes did not resolve; takatak.ca/seo returned HTTP 503. PR17 CI #191 passed on bda86ae, but production workflow #188 was SKIPPED. Current main 588a31ccb788f57bb52bbdc7a0975824c9c6f768; PR17 is 2 ahead / 3 behind and non-mergeable. No production-safe change can bypass DNS, Coolify, database, V1, repository-admin and product-owner gates. See [fresh checkpoint](checkpoints/2026-12-14-0837-seotakatak-live-recheck.md).

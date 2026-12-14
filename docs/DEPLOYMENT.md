@@ -545,3 +545,6 @@ Exact blockers and next safe actions:
 7. Product owner/coordinator: explicitly approve JavaScript-rendered auditing and continuous scheduler scope before implementation or activation.
 
 Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/coordinator-gated; no safe unblocked implementation was identified after confirming PR16's two P1s are complete and the V1 bridge is already separately owned. Do not treat the Coolify 503 as a reason to stop source work in general, but do not bypass the explicit DNS, infrastructure, database, V1 or product approvals. No DNS/Coolify/database/V1 mutation, secret inspection, merge/rebase/retarget, production deployment/dispatch/rerun, live crawl/scheduler activation, email/external send, purchase/payment, reset, logout or disconnect was performed.
+
+## 2026-12-14 08:37 EST — deployment evidence
+Fresh public fetch: seo.takatak.ca A/AAAA NXDOMAIN; /health, /ready and /v1/sites could not resolve; takatak.ca/seo returned 503. PR17 CI #191 is green on exact head bda86ae, but production workflow #188 was SKIPPED. No trusted TLS, app route, database readiness or deployed SHA has been proven. Main 588a31ccb788f57bb52bbdc7a0975824c9c6f768; PR17 remains draft and diverged. Owner DNS/Coolify/database/V1 gates remain. [Checkpoint](checkpoints/2026-12-14-0837-seotakatak-live-recheck.md).

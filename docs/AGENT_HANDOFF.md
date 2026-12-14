@@ -873,3 +873,7 @@ After the canonical notes commit `0261a15` ([skip ci], zero push workflow runs),
 ## 2026-12-14 08:22 EST — final SEO handoff
 
 PR #17 exact HEAD `bda86ae` remains CI #191 PASS; after the final docs-only main checkpoint it is 2 ahead / 3 behind, diverged, mergeable=false. This is documentation-only base drift; do not rebase/retarget/merge. Production NO-GO / NOT LIVE. Current exact comparison and blockers are in [the final post-sync checkpoint](docs/checkpoints/2026-12-14-0822-seotakatak-final.md) and [Drive addendum](https://docs.google.com/document/d/1UlbZx2bNch3oV-NOQoUSXsQ4UqBA37XOGrxUa2msc-c/edit?usp=drivesdk).
+
+
+## 2026-12-14 08:37 EST — fresh successor checkpoint
+Fresh read-only DNS A/AAAA queries for seo.takatak.ca both returned NXDOMAIN (SOA ns1.mysecurecloudhost.com, serial 2026121001). The SEO /health, /ready and /v1/sites fetches could not resolve the host; takatak.ca/seo returned HTTP 503. This is not LIVE proof. Main is 588a31ccb788f57bb52bbdc7a0975824c9c6f768. PR #17 exact head bda86ae has CI #191 PASS (163/163 Node plus disposable PostgreSQL/PostgREST and Docker checks), but production workflow #188 is SKIPPED; PR17 is 2 ahead/3 behind current main and non-mergeable. Keep draft; no rebase/retarget/merge/deploy. Exact owner dependencies and the full fresh evidence are in [the 08:37 checkpoint](checkpoints/2026-12-14-0837-seotakatak-live-recheck.md). Production remains NO-GO / NOT LIVE.
