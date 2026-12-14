@@ -1,3 +1,7 @@
+## 2026-12-13 — persistent audit history / schedule readiness (PR #14 draft)
+
+Baseline `757147354ce0f37d0738afea5a43cc8b5f6bd9e6`, CI #162 SUCCESS 121/121, main `62cd1921` untouched. New additive optional migration 0006, signed opt-in history API and database lease contract; no actual scheduler or crawler. See [audit history readiness](AUDIT_HISTORY_READINESS.md). Recheck exact current-head CI on PR #14; no LIVE claim. Public HTTPS attempts at 21:52 HNE failed DNS resolution; last externally verified authoritative probe at 21:23 HNE remains negative. DB-owner approval, retention/physical cleanup policy, approved staging role and V1 proof required; DNS/vps1, Coolify, TLS, production DB and Google provider gates unchanged. Next independent priority: bounded SSRF-safe observation collector and lease-aware worker on synthetic fixtures, no activation. No main change, merge, deploy, production migration, purchase or email.
+
 ## 2026-12-13 20:21 EST — follow-up: CI #156 verified
 
 PR #14 documentation commit `7f91e49f068de49cc1ee3e39f4cffbddb379db5a` passed CI #156, run `49191053326`, on 2026-12-14 01:21 UTC (20:21 EST). This was a pull_request test run only; no production deployment was triggered. PR #14 remains OPEN / DRAFT / UNMERGED, and main remains unchanged. The Ahrefs comparison was refined with current official feature/pricing references and clearly labelled anecdotal community evidence.

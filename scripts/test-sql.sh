@@ -12,7 +12,7 @@ if [[ "$ready" != true ]]; then echo "::error::CI PostgreSQL unavailable"; exit 
 # Supabase provides anon/authenticated roles; vanilla PostgreSQL does not.
 docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
  -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;' >/dev/null
-for file in sql/0001_seo_core.sql sql/0002_domain_verification.sql sql/0003_brief_editorial_review.sql sql/0004_site_deletion_receipts.sql sql/0005_shared_rate_limits.sql; do
+for file in sql/0001_seo_core.sql sql/0002_domain_verification.sql sql/0003_brief_editorial_review.sql sql/0004_site_deletion_receipts.sql sql/0005_shared_rate_limits.sql sql/0006_audit_history.sql; do
   docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < "$file" >/dev/null
 done
 # Compile the operator diagnostic in a read-only transaction. The disposable
@@ -26,6 +26,8 @@ awk -F '|' '
 ' <<<"$catalog"
 echo "Service access diagnostic found six tables and the quota function"
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/schema-smoke.sql
+docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/audit-history-smoke.sql
+echo "Optional audit history and lease invariants PASS (disposable PostgreSQL)"
 # Exercise the shared rate quota under real concurrent PostgreSQL connections.
 # 20 parallel requests for an 8/minute import bucket must admit exactly 8,
 # never one allowance per process. Run only inside disposable CI database.
@@ -56,4 +58,29 @@ if [[ "$passed" != 8 || "$rejected" != 12 ]]; then
  exit 1
 fi
 echo "20 concurrent import calls: 8 allowed, 12 rejected (shared quota PASS)"
+# Race multiple real database sessions for the same due site. Exactly one lease.
+docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci -c "
+ INSERT INTO public.seo_sites(id,tenant_id,domain,niche,market,verified_at)
+ VALUES('7d87a2c9-fb84-474a-8ccc-43d6fe47605e','7d87a2c9-fb84-474a-8ccc-43d6fe47605c','ci-schedule.test','SEO tests','Canada',now());
+ SELECT public.seo_configure_audit_policy('7d87a2c9-fb84-474a-8ccc-43d6fe47605c','7d87a2c9-fb84-474a-8ccc-43d6fe47605e',30,24);
+ UPDATE public.seo_audit_policies SET next_due_at=now()-interval '1 minute';" >/dev/null
+for n in $(seq 1 8); do
+ (
+  docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci -tAc \
+   "SELECT public.seo_claim_audit_job('7d87a2c9-fb84-474a-8ccc-43d6fe47605c','7d87a2c9-fb84-474a-8ccc-43d6fe47605e')->>'outcome'" \
+   > "$quota_dir/claim-$n"
+ ) &
+done
+wait
+leased=0
+busy=0
+for n in $(seq 1 8); do
+ case "$(tr -d '\r\n ' < "$quota_dir/claim-$n")" in
+  leased) leased=$((leased+1));;
+  busy) busy=$((busy+1));;
+  *) echo "::error::Unexpected audit claim result"; exit 1;;
+ esac
+done
+[[ "$leased" == 1 && "$busy" == 7 ]] || { echo "::error::Audit lease concurrency invariant failed"; exit 1; }
+echo "8 concurrent audit claims: 1 lease, 7 busy (PASS)"
 echo "SEO migrations and PostgreSQL invariants PASS"

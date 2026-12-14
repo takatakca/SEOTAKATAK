@@ -72,6 +72,22 @@ function compare(previous,current) {
  return {scope:'required_single_page_checks',changes,notResampled,addedPages,statusChanges};
 }
 
+// Reuse the same conservative comparison for immutable stored reports; do not
+// persist previous samples or infer repair from missing/optional observations.
+export function compareAuditReports(previous,current){
+ if(previous?.version!==1||current?.version!==1||previous.source!=='caller_supplied_observations'||
+    current.source!==previous.source||previous.siteDomain!==current.siteDomain||
+    previous.coverage!=='bounded_page_samples'||current.coverage!==previous.coverage)
+  throw new TypeError('incompatible audit reports');
+ function index(report){
+  if(!Array.isArray(report.pages)||!Array.isArray(report.issues)||report.pages.length>25)
+   throw new TypeError('invalid stored report');
+  return new Map(report.pages.map(page=>[page.url,{...page,
+   findings:report.issues.filter(issue=>issue.pages.includes(page.id)).map(issue=>({id:issue.id}))}]));
+ }
+ return compare(index(previous),index(current));
+}
+
 export function auditPageSet(domain,{pages,previousPages}={}) {
  const current=sample(domain,pages);
  const comparison=previousPages===undefined?null:compare(sample(domain,previousPages),current);

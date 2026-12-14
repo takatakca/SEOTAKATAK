@@ -5,6 +5,7 @@ import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
 import {auditPageSet,auditPageSetCsv} from './audit-page-set.mjs';
+import {auditHistoryRoute} from './audit-history.mjs';
 import {auditOwnedPage} from './technical-audit.mjs';
 import {verifyBacklinkObservation,verifyBacklink,BacklinkVerificationError} from './backlink-verification.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -201,6 +202,9 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     if(!changed.length)return fail(409,'verification_state_changed');
     return ok({verified:true,verifiedAt});
    }
+
+   if(parts[3]==='audit'&&['history','policy'].includes(parts[4]))
+    return await auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store});
 
    if(parts.length===5&&parts[3]==='audit'&&parts[4]==='pages'&&method==='POST'){
     if(!site.verified_at)return fail(409,'site_not_dns_verified');
