@@ -1,3 +1,7 @@
+## 2026-12-13 — approved static crawler and worker (PR #14 draft)
+
+Resumed d23a6eb0 CI #164 127/127. Collector dde6991e CI #165 SUCCESS. Worker 4c0ba00b CI #166 Node passed, disposable SQL failed due malformed declaration from replacement-string expansion; Docker skipped. Current correction restores complete 0006 SQL header, with fresh TXT digest, dedicated atomic SQL independent capture, scoped purge and synthetic tests. See [collector readiness](AUDIT_CRAWLER_READINESS.md). Recheck exact current-head CI. No runtime scheduler/worker activation, real crawl, production migration, merge or deploy. Public GET 22:06:47 HNE failed DNS resolution for all 3 SEO endpoints; web also inaccessible. Main held. Next independent priority: disabled-by-default operator runner, global/tenant caps and cleanup, disposable PostgREST integration. Owner infrastructure and V1/Google gates unchanged. NOT LIVE.
+
 ## 2026-12-13 — audit history second verification pass
 
 Initial implementation `b62d5741` passed CI #163 `49201783757` (127/127 Node tests, optional SQL history, eight concurrent claim attempts: one lease, seven busy, Docker). Second pass adds strict identifier/report shape validation, disposable effective service-role tests, 100-snapshot cap, immutable UPDATE denial, DNS revocation and exhausted leases, plus concurrent idempotent snapshot inserts. Recheck current-head CI in PR #14 and final GitHub/Drive comment; no production action. Next priority is the synthetic-fixture bounded observation collector and worker, not another history implementation.

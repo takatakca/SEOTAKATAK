@@ -1,3 +1,7 @@
+## 2026-12-13 — targeted crawler comparison
+
+[Ahrefs Site Audit](https://ahrefs.com/site-audit) advertises 180+ checks, JavaScript rendering and large-scale discovery. Its [settings guide](https://help.ahrefs.com/en/articles/9082329-how-should-i-configure-my-site-audit-settings) documents scheduling, crawl bounds and robots controls; [URL exclusions](https://help.ahrefs.com/en/articles/1399389-how-to-avoid-crawling-specific-pages-in-site-audit) provide pattern-based scope. SEOTAKATAK's draft collector applies an intentionally tighter model: exact hostname and explicit public paths, query/redirect refusal, robots enforcement, pinned public DNS, hard page/byte/time limits, static evidence with separate provenance and durable leases. No rendered crawl, whole-site coverage, proprietary index, real production or feature parity claimed. No signup, purchase or external service invocation.
+
 ## 2026-12-13 20:21 EST — competitive assessment and product implications
 
 ### Competitive position

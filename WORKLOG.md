@@ -1,3 +1,5 @@
+2026-12-13 HNE | ChatGPT | PR #14 | From d23a6eb0 / CI #164 127/127: collector dde6991e #165 success, worker 4c0ba00b #166 Node pass/SQL syntax failure. Correct draft 0006 declaration and document. No actual crawl, scheduler, production mutation, merge or deploy. NO-GO; check CI on new head.
+
 2026-12-13 HNE | ChatGPT | PR #14 second audit-history pass | CI #163 success 127/127 on b62d5741; harden payload shape and ID, effective role, retention cap, retry exhaustion and concurrent capture tests. CI pending on new head; no runtime activation. NOT LIVE.
 
 2026-12-13 HNE | ChatGPT | PR #14 draft | Resume from 75714735 / CI #162 121/121; add optional audit history, persistent policy and lease preparation, tests and docs. Check latest PR CI before claiming verified. No production mutation or scheduler activation. NOT LIVE.

@@ -124,3 +124,5 @@ Run `npm run smoke:live-tenants`. The command requires the approved SHA on both 
 ## Optional persistent audit history (draft release gate)
 
 The existing stateless audit routes are unchanged. A separate opt-in API stores bounded, tenant-scoped server-generated audit snapshots after explicit retention consent; supports read-only history comparison, and prepares a durable schedule/lease contract without a running crawler or timer. See [audit history and scheduled-crawl readiness](docs/AUDIT_HISTORY_READINESS.md). Migration `0006_audit_history.sql` and `SEO_AUDIT_HISTORY_ENABLED=true` require database-owner approval and staging evidence; the flag is false by default. No production activation is part of this PR.
+
+The optional [approved static audit collector and lease worker](docs/AUDIT_CRAWLER_READINESS.md) is not connected to runtime scheduling. It requires fresh DNS ownership proof and an explicit per-site path allowlist; CI exercises only synthetic HTTPS/DNS fixtures and disposable SQL. No real crawl is part of this PR.

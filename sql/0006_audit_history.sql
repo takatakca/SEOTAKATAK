@@ -1,7 +1,10 @@
 -- OPTIONAL, additive migration. Apply only to the approved SEO database after owner
 -- review, backup/restore proof and 0001..0005. No scheduler or network action here.
 begin;
-alter table public.seo_sites add column audit_dns_proof_hash text check (audit_dns_proof_hash ~ '^[a-f0-9]{64} (
+alter table public.seo_sites add column audit_dns_proof_hash text check (audit_dns_proof_hash ~ '^[a-f0-9]{64}$'),
+ add column audit_dns_proof_at timestamptz,
+ add constraint seo_audit_dns_proof_pair check ((audit_dns_proof_hash is null) = (audit_dns_proof_at is null));
+create table public.seo_audit_policies (
  tenant_id uuid not null,
  site_id uuid not null,
  retention_days integer not null check (retention_days between 1 and 90),
