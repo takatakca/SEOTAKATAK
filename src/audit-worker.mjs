@@ -33,7 +33,7 @@ export function createAuditWorker({store,enabled=false,collector=createAuditColl
    if(quota?.allowed!==true)return outcome('rate_limited');
    abort();
    const claim=await store.claimAuditJob(tenantId,siteId);
-   if(claim?.outcome!=='leased')return outcome(['not_due','not_planned','busy','exhausted','site_unavailable'].includes(claim?.outcome)?claim.outcome:'unavailable');
+   if(claim?.outcome!=='leased')return outcome(['not_due','not_planned','busy','fleet_busy','tenant_busy','exhausted','site_unavailable'].includes(claim?.outcome)?claim.outcome:'unavailable');
    if(!validId(claim.job_id)||!validId(claim.lease_token))return outcome('unavailable');
    lease=claim;phase='leased';
    const guard=async()=>{

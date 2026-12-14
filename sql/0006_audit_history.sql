@@ -54,6 +54,7 @@ create table public.seo_audit_jobs (
    or (state<>'leased' and lease_token is null and lease_until is null and finished_at is not null))
 );
 create unique index seo_audit_jobs_single_lease on public.seo_audit_jobs(tenant_id,site_id) where state='leased';
+create index seo_audit_jobs_active_expiry_idx on public.seo_audit_jobs(lease_until,tenant_id) where state='leased';
 create index seo_audit_policies_due_idx on public.seo_audit_policies(next_due_at) where cadence_hours is not null;
 alter table public.seo_audit_policies enable row level security;
 alter table public.seo_audit_snapshots enable row level security;
@@ -157,6 +158,9 @@ create function public.seo_claim_audit_job(p_tenant_id uuid,p_site_id uuid)
 returns jsonb language plpgsql security invoker set search_path='' as $fn$
 declare v_policy public.seo_audit_policies%rowtype; v_job public.seo_audit_jobs%rowtype; v_now timestamptz;
 begin
+ -- Serialize admissions across all worker instances. PostgREST default READ
+ -- COMMITTED isolation lets each count observe preceding committed admissions.
+ perform pg_advisory_xact_lock(183461209,19473601);
  perform 1 from public.seo_sites s where s.id=p_site_id and s.tenant_id=p_tenant_id and s.verified_at is not null for update;
  if not found then return jsonb_build_object('outcome','site_unavailable'); end if;
  v_now:=clock_timestamp();
@@ -171,10 +175,22 @@ begin
    update public.seo_audit_jobs j set state='failed',lease_token=null,lease_until=null,finished_at=v_now where j.id=v_job.id;
    return jsonb_build_object('outcome','exhausted');
   end if;
+  if (select count(*) from public.seo_audit_jobs j where j.state='leased' and j.lease_until>v_now)>=4 then
+   return jsonb_build_object('outcome','fleet_busy');
+  end if;
+  if exists(select 1 from public.seo_audit_jobs j where j.tenant_id=p_tenant_id and j.state='leased' and j.lease_until>v_now) then
+   return jsonb_build_object('outcome','tenant_busy');
+  end if;
   update public.seo_audit_jobs j set attempts=j.attempts+1,lease_token=gen_random_uuid(),lease_until=v_now+interval '10 minutes'
    where j.id=v_job.id returning * into v_job;
  else
   if v_policy.next_due_at>v_now then return jsonb_build_object('outcome','not_due'); end if;
+  if (select count(*) from public.seo_audit_jobs j where j.state='leased' and j.lease_until>v_now)>=4 then
+   return jsonb_build_object('outcome','fleet_busy');
+  end if;
+  if exists(select 1 from public.seo_audit_jobs j where j.tenant_id=p_tenant_id and j.state='leased' and j.lease_until>v_now) then
+   return jsonb_build_object('outcome','tenant_busy');
+  end if;
   insert into public.seo_audit_jobs(tenant_id,site_id,scheduled_for,state,attempts,lease_token,lease_until)
    values(p_tenant_id,p_site_id,v_policy.next_due_at,'leased',1,gen_random_uuid(),v_now+interval '10 minutes') returning * into v_job;
   update public.seo_audit_policies p set next_due_at=v_now+make_interval(hours=>p.cadence_hours)
