@@ -52,3 +52,10 @@ Drive checkpoint read back successfully: https://docs.google.com/document/d/1Z3q
 - Production remains NO-GO / NOT LIVE: latest public probe #11 attempt 13 still shows NXDOMAIN, parent/child NS mismatch, default Traefik certificates, strict HTTPS HTTP 000 and generic Coolify 503. DNS, Coolify, DB, V1, branch protection and product approvals remain outstanding.
 
 No production mutation, CI rerun, deployment, DNS/Coolify/DB/V1 change, real crawl/scheduler activation, email/external send, purchase, reset, disconnect or account change.
+
+
+## 2026-12-14 08:22 EST — final post-sync comparison
+
+The immediately preceding main HEAD was `d1495fe9e98ae2c63888fb4405ba5951b31db1a0`. Before this final documentation-only commit, PR #17 compared against main as 2 ahead / 2 behind, diverged and mergeable=false. This commit itself is another `[skip ci]` documentation-only main update; after it, PR #17 remains based on `4c233d8301272a8fa4faf44645158a1789cfecc2` and is therefore 2 ahead / 3 behind current main, diverged and mergeable=false. Exact-head CI #191 still applies to unchanged candidate HEAD `bda86ae887848d656a991765c588906458b2bedb`; no rebase, retarget, merge or deployment was performed. This is documentation-only base drift, not a code regression.
+
+Current production disposition remains NO-GO / NOT LIVE: public probe #11 attempt 13 is NXDOMAIN / parent-child NS mismatch / default Traefik cert / strict HTTP 000 / generic Coolify 503; 0/3 routes certified. DNS, Coolify, production DB, architecture, V1, main protection and product approval gates remain open. The current Drive post-sync addendum is https://docs.google.com/document/d/1UlbZx2bNch3oV-NOQoUSXsQ4UqBA37XOGrxUa2msc-c/edit?usp=drivesdk.

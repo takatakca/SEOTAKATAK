@@ -639,3 +639,10 @@ Do not duplicate PR #15 CSV, PR #16 skip/measurement evidence or PR #17 static J
 - Keep PR #17 in Draft. Its exact-head CI remains green, but it is now 2 ahead / 1 behind main after the docs-only canonical checkpoint; reconcile base only through normal review/owner direction. No rebase or merge performed.
 - Continue to require DNS/vps1, Coolify/TLS/SOURCE_COMMIT, approved DB/backup, V1 tenant/OAuth, main branch protection and product approval for JS rendering/scheduler before release.
 - Do not repeat PR #15 CSV, PR #16 skip/measurement or PR #17 JSON-LD work.
+
+
+## 2026-12-14 08:22 EST — SEO handoff queue
+
+- Preserve PR #17 Draft; it is 2 ahead / 3 behind main after documentation-only checkpoints. Reconcile only through normal owner review; no rebase/merge now.
+- Obtain DNS delegation/vps1 confirmation, Coolify host/TLS/SOURCE_COMMIT proof, approved DB/backup and production catalog access, API-vs-redirect decision, V1 coordinator acceptance, main CI protection and product approval for JS audit/scheduler.
+- Do not duplicate completed CSV, skip-reason, per-rule measurement or static JSON-LD work.
