@@ -1,6 +1,10 @@
 -- OPTIONAL, additive migration. Apply only to the approved SEO database after owner
 -- review, backup/restore proof and 0001..0005. No scheduler or network action here.
 begin;
+
+-- The shared quota RPC is SECURITY INVOKER: grant only the table privileges it needs.
+-- This also upgrades databases where migration 0005 created the table without these grants.
+grant select,insert,update on public.seo_api_rate_buckets to service_role;
 alter table public.seo_sites add column audit_dns_proof_hash text check (audit_dns_proof_hash ~ '^[a-f0-9]{64}$'),
  add column audit_dns_proof_at timestamptz,
  add constraint seo_audit_dns_proof_pair check ((audit_dns_proof_hash is null) = (audit_dns_proof_at is null));
