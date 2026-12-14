@@ -167,6 +167,7 @@ checks AS (
           AND has_table_privilege(service_role,'public.seo_api_rate_buckets','SELECT')
           AND has_table_privilege(service_role,'public.seo_api_rate_buckets','INSERT')
           AND has_table_privilege(service_role,'public.seo_api_rate_buckets','UPDATE')
+          AND NOT has_table_privilege(service_role,'public.seo_api_rate_buckets','DELETE')
           AND NOT has_table_privilege(anon_role,'public.seo_api_rate_buckets','SELECT')
           AND NOT has_table_privilege(anon_role,'public.seo_api_rate_buckets','INSERT')
           AND NOT has_table_privilege(anon_role,'public.seo_api_rate_buckets','UPDATE')
@@ -237,10 +238,17 @@ checks AS (
            AND c.contype='c' AND pg_get_constraintdef(c.oid) ILIKE '%cadence_hours IS NULL%'
            AND pg_get_constraintdef(c.oid) ILIKE '%next_due_at IS NULL%'))
   UNION ALL SELECT 'constraints:snapshot_expiry_size_and_page_bounds',
-         EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid='public.seo_audit_snapshots'::regclass
-          AND c.contype='c' AND pg_get_constraintdef(c.oid) ILIKE '%90 days%'
-          AND pg_get_constraintdef(c.oid) ILIKE '%196608%'
-          AND pg_get_constraintdef(c.oid) ILIKE '%between 1 and 25%')
+         (EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid='public.seo_audit_snapshots'::regclass
+           AND c.contype='c' AND pg_get_constraintdef(c.oid) ILIKE '%expires_at%'
+           AND pg_get_constraintdef(c.oid) ILIKE '%captured_at%'
+           AND pg_get_constraintdef(c.oid) ILIKE '%90 days%')
+          AND EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid='public.seo_audit_snapshots'::regclass
+           AND c.contype='c' AND pg_get_constraintdef(c.oid) ILIKE '%octet_length%'
+           AND pg_get_constraintdef(c.oid) ILIKE '%196608%')
+          AND EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid='public.seo_audit_snapshots'::regclass
+           AND c.contype='c' AND pg_get_constraintdef(c.oid) ILIKE '%jsonb_array_length%'
+           AND pg_get_constraintdef(c.oid) ILIKE '%>= 1%'
+           AND pg_get_constraintdef(c.oid) ILIKE '%<= 25%'))
   UNION ALL SELECT 'constraints:job_state_attempts_and_lease_shape',
          (EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid='public.seo_audit_jobs'::regclass
            AND c.contype='c' AND pg_get_constraintdef(c.oid) ILIKE '%attempts >= 1%'
