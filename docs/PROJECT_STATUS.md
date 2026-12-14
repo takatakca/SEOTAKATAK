@@ -364,3 +364,28 @@ The backend now uses both existing process-local rate controls and an atomic Pos
 - Do not infer a deployment or change DNS. No rerun/reset, Coolify/DB/DNS mutation, purchase/payment, secret access, or completion email. Keep release gate **NOT LIVE**.
 - Google Drive connector was rechecked and is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`; Drive notes cannot be updated in this session.
 - Next owner/operator action: inspect the existing Coolify application and deployment queue/API health for resource `fclefk1pcb8syvkwljmpmkka`, establish why the request remains queued / API reads time out, and report the actual current deployed commit and app state. After operator evidence, re-run public DNS/TLS/health/readiness checks without changing DNS. Separately, authorized DNS operator must inspect the authoritative `seo.takatak.ca` record; do not alter it without approval.
+
+
+## 2026-12-14 — continuation refresh: V1 public marketing route recovered; backend API still blocked
+
+### Distinguish the public marketing page from the SEO API
+- A newer public-browser run supersedes the earlier 503 observation in PR #13 comment #7701172395. TAKATAK V1 public browser run [49279064887](https://github.com/takatakca/takatak-v1/actions/runs/49279064887), attempt **6**, job [151716341772](https://github.com/takatakca/takatak-v1/actions/runs/49279064887/job/151716341772), completed SUCCESS. It loaded **34/34** French/English page views with HTTP 200, including `/seo`: FR-CA H1 “Soyez trouvé sur Google, sur la carte et dans les réponses d’IA.” and EN-CA H1 “Get found on Google, on the map and in AI answers.” Observation window 2026-12-14 14:21:23–14:23:31 UTC.
+- The paired public readiness job [151716342687](https://github.com/takatakca/takatak-v1/actions/runs/49279064887/job/151716342687) reports valid TLS for `takatak.ca`, `GET /` HTTP 200, `GET /health` HTTP 200, and `GET /api/health/ready` HTTP 200. This is real public GET evidence for the TAKATAK website and its `/seo` marketing page at that time. The workflow was for a PR #616 merge candidate, not the current V1 main head; it is not proof that a subsequent production release happened.
+- Do **not** repeat the older attempt-5 statement that all 34 views returned 503 as the latest state. Attempt 6 supersedes it with HTTP 200. This correction applies to the marketing website only.
+
+### V1 post-merge deployment evidence
+- V1 current main advanced to docs-only `5caadd1befa9e590c96dc219c5f72dbeebdb10a5` at 2026-12-14T17:47:18Z. Push CI [run 49352069110](https://github.com/takatakca/takatak-v1/actions/runs/49352069110), run #2310, was still IN_PROGRESS at the time of this note; no deployment run was yet listed for this new SHA.
+- The preceding V1 code main SHA `56572deb9a49ba5e8f80492d37b7fb07d383f3af` has exact main CI [run 49313578336](https://github.com/takatakca/takatak-v1/actions/runs/49313578336) SUCCESS and staging deployment [run 49316605355](https://github.com/takatakca/takatak-v1/actions/runs/49316605355) SUCCESS.
+- Its production deploy [run 49315837063](https://github.com/takatakca/takatak-v1/actions/runs/49315837063), #1555, FAILED. The single deploy job log shows the Coolify deploy webhook request returned HTTP 502 on all three curl attempts; no “Coolify deploy queued” success line appears. The exact production artifact validation [run 49315835689](https://github.com/takatakca/takatak-v1/actions/runs/49315835689), #1796, succeeded. Therefore artifact qualification and staging pass, but successful production deployment is not proved.
+- V1 PR #619 remains OPEN / DRAFT / UNMERGED at `8ab15de469b250bd05ab8256e4a355184bfd3498`, base `d807861abd15748d081d37f6f33cae568382ae65`; current V1 main is now `5caadd1befa9e590c96dc219c5f72dbeebdb10a5`. Rebase/base synchronization is required before any merge; do not blindly merge.
+
+### SEO API backend remains NO-GO
+- The distinct API hostname `seo.takatak.ca` remains NXDOMAIN with the parent/child nameserver mismatch; strict TLS to the candidate IPs still presents `TRAEFIK DEFAULT CERT` and returns HTTP 000 for `/health`, `/ready`, `/v1/sites`; insecure diagnostics reach only the generic Coolify 503 page. The SEO application itself is not reached.
+- SEO backend main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`, docs-only `[skip ci]`; production deploy #189 / [run 49303169513](https://github.com/takatakca/SEOTAKATAK/actions/runs/49303169513) is SKIPPED.
+- Backend PR #17 head `0b09472c3e85ce727d8e1f533854bba479358958` has exact CI [run 49303071200](https://github.com/takatakca/SEOTAKATAK/actions/runs/49303071200) SUCCESS, but remains draft/open/unmerged. PR #14 and #15 current heads have no exact-head CI; PR #16 retains its earlier exact-head CI success.
+- The live marketing page `https://takatak.ca/seo` being HTTP 200 is **not** equivalent to the backend API host being deployed or the SEO platform being fully operational.
+
+### Drive and access
+- Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed. Fresh Library search finds a general `takatak.ca` public audit note, but no dedicated SEO deployment note; the Library is not Google Drive and no Drive edit is claimed. Browser extension still lacks originating browser context; no Coolify or DNS connector was found.
+- No DNS, Coolify, database, migration, code merge, production deploy, email, external message, purchase, payment, reset or sign-out action was performed in this continuation.
+- **Disposition remains NO-GO / NOT LIVE for the SEO backend/API.** The marketing page has recent HTTP 200 evidence; the backend subdomain, production deployment, trusted TLS and application readiness remain unverified/blocked.
