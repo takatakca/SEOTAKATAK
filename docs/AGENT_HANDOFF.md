@@ -1,3 +1,16 @@
+## 2026-12-14 12:58 UTC — V1 snapshot CSV bridge exact-head CI passed
+
+- V1 PR #619 `https://github.com/takatakca/takatak-v1/pull/619` remains OPEN / DRAFT / UNMERGED, exact branch head `8ab15de469b250bd05ab8256e4a355184bfd3498`, based on V1 main `d807861abd15748d081d37f6f33cae568382ae65`.
+- Exact V1 workflow run [49289635447](https://github.com/takatakca/takatak-v1/actions/runs/49289635447) completed **SUCCESS** at `2026-12-14T12:58:09Z` on that exact SHA. Its single `linux-quality-and-artifact` job completed all 147 steps successfully: clean install, Prisma generation, required source checks, RLS/access/isolation suites, typecheck, lint, SEO free-tools/access contracts, disposable Supabase/PostgreSQL/PostgREST tests, webpack build, compiled-module checks, Linux artifact packing/path/content validation, clean artifact startup and artifact upload.
+- The earlier exact-head failure on older SHA `71891a45...` was limited to the static QA assertion for history `view_reports` using incorrectly escaped regex whitespace. The check was corrected to a literal expected-guard assertion; the new exact SHA passed the full V1 pipeline.
+- PR #619 body and a new PR comment `7699679585` now record the exact-head pass. This is code validation only. The SEO backend CSV endpoint remains on SEO draft PR #15 and has no production deployment; the V1 branch is not merged/deployed.
+- SEO production remains NO-GO: latest SEO main `4c233d8301272a8fa4faf44645158a1789cfecc2`; deploy workflow #188 / `49280251831` SKIPPED because current main is a documentation-only `[skip ci]` SHA with zero qualifying push CI runs. Independently, attempt 13 public probe #11 still confirms authoritative NXDOMAIN, NS mismatch, generic Traefik certificates, strict HTTPS HTTP 000 and generic Coolify 503 diagnostics; application `/ready` is not reached or certified.
+- No DNS, Coolify, database, migration, merge, deploy, email, purchase, payment, reset or sign-out action was performed.
+
+## 2026-12-14 12:58 UTC — exact V1 bridge validation
+
+V1 PR #619 exact head `8ab15de469b250bd05ab8256e4a355184bfd3498` passed full CI run `49289635447` at `12:58:09Z` (147/147 successful steps). PR remains open/draft/unmerged; the bridge code is reviewed by CI only, not deployed. Continue with backend PR #15 synchronization and exact-head CI; then wait for DNS authority, correct vps1 IP, trusted TLS/Coolify route, actual `/ready=200`, approved migrations, coordinated V1/backend release and tenant A/B proof. Current production remains NO-GO. See the 12:44 checkpoint for exact probe and full route inventory.
+
 ## 2026-12-14 12:51 UTC — why production workflow #188 is skipped
 
 - SEO main SHA `4c233d8301272a8fa4faf44645158a1789cfecc2` commit message is `docs: record SEO successor checkpoint 2026-12-14 04:53 EST [skip ci]`; commit file list is documentation-only (WORKLOG, AGENT_HANDOFF, DECISIONS, DEPLOYMENT, LIVE_RELEASE_GATE, PROJECT_STATUS, TASK_QUEUE, checkpoint).
