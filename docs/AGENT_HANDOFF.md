@@ -563,3 +563,16 @@ Point de départ `05350377`. [CI réussie](https://github.com/takatakca/SEOTAKAT
 - Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE`, not installed. Fresh Library search finds a general `takatak.ca` public audit note, but no dedicated SEO deployment note; the Library is not Google Drive and no Drive edit is claimed. Browser extension still lacks originating browser context; no Coolify or DNS connector was found.
 - No DNS, Coolify, database, migration, code merge, production deploy, email, external message, purchase, payment, reset or sign-out action was performed in this continuation.
 - **Disposition remains NO-GO / NOT LIVE for the SEO backend/API.** The marketing page has recent HTTP 200 evidence; the backend subdomain, production deployment, trusted TLS and application readiness remain unverified/blocked.
+
+
+## 2026-12-14 22:51 UTC — successor handoff: public probe attempt 16
+
+**Current disposition: SEO backend not certified LIVE.** Re-read GitHub notes; Library/Drive search found no dedicated SEO deployment journal. Google Drive connector is exactly `DISABLED_BY_ADMIN`, `NOT_AVAILABLE`, `installed=false`; permission lookup says `not_installed`. Do not claim Drive sync.
+
+Latest SEO public probe: [run 48832923642 attempt 16](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642), job 152091843052. DNS parent .ca authorities still delegate to latte/mocha while child NS is ns1–ns4.mysecurecloudhost.com; SEO host A/AAAA/CNAME remains authoritative NXDOMAIN. Strict TLS fails because both candidate IPs return generated Traefik default certificates. With forced IP + TLS bypass only, 31.220.96.134 returns /health 200 (service seotakatak), /ready 503, /v1/sites 401; 209.145.49.63 returns generic Coolify 503. Never publish an IP record based on this diagnostic.
+
+Latest public Coolify GET-only test: V1 run 49279064887 attempt 7, job 152092888665. Coolify TLS valid, root 401, `/api/v1/health` 200, login 200. The same test fails separately on lab.takatak.ca root/health 503. Public health is not authenticated console access. Browser context error: `Browser access requires the originating browser context. Open ChatGPT in the browser with the connected extension and try again.` No Coolify plugin is available.
+
+Backend main da05f63 [skip ci], deploy #189 SKIPPED. PR #17 CI 49303071200 exact-head SUCCESS but draft; PR #14/#15 no exact current-head CI and are divergent; #16 exact CI success but stacked. V1 main 5caadd1 CI #2310 SUCCESS; current production #1577 and staging #1890 SKIPPED. Prior code release #1555 failed because Coolify webhook returned 502 on all 3 retries. V1 PR #619 CI #49289635447 147/147 SUCCESS but behind main by 6, draft.
+
+**Next owner-authorized prerequisites:** reconcile authoritative DNS only after complete zone/MX/TXT/DNSSEC export; confirm assigned SEO public IP and intended origin; install hostname-valid TLS and prove strict HTTPS /health, /ready and route/auth contracts; get authenticated read-only Coolify access; decide DB/readiness failure; synchronize/review PRs under governance. Do not change DNS, merge, deploy, migrate or access secrets without Matt's explicit yes. No email, external sends, purchase, reset or sign-out.
