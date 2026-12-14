@@ -398,3 +398,15 @@ No purchases, no external sending without Matt's per-item approval, LIVE deliver
 - Exact next actions: operator supplies authoritative DNS/confirmed vps1 IP and Coolify access/evidence; DB owner confirms approved DB + backup/migration status; V1 coordinator supplies approved live tenant fixtures and confirms bridge deployment; repository admin configures protection. Then rerun exact-head CI, public DNS/TLS/health/readiness/anonymous checks, and approved tenant/provider smoke. Until every gate passes, retain NOT LIVE.
 
 — ChatGPT / Phase 2 successor
+
+## 2026-12-14 00:26 EST — current release gate
+
+**NO-GO / NOT LIVE.**
+
+- Exact PR #14 head `223a9ecc9ac4fd52a8647b0ea7840c722acf56dd` passed CI #180 / `49218726571`; this is branch CI only. Production workflow #177 / `49218783730` is SKIPPED.
+- Fresh strict HTTPS opens for `/health`, `/ready`, `/v1/sites` and `takatak.ca/seo` were inaccessible from this web surface. No HTTP/DNS/TLS/served-SHA evidence; 0/3 API routes certified. Inaccessible is inconclusive, not fresh NXDOMAIN.
+- Last authoritative public DNS/SNI evidence remains historical PR #13 probe #11 / `48832923642`: parent/child NS mismatch, authoritative NXDOMAIN, default Traefik certificate.
+- Production DB: 0/49 catalog checks executed against an approved target (NOT TESTED). Coolify route/TLS/running SHA/rollback, V1 tenant A/B, GSC/Merchant reads and main branch protection remain unverified.
+- No operational approval appeared; PR #14 remains draft and explicitly not authorized for merge/deploy.
+- GO requires DNS and hostname arbitration, trusted TLS and exact running SHA, /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401, real tenant A/B and provider reads, protected main and explicit exact-SHA release authorization.
+
