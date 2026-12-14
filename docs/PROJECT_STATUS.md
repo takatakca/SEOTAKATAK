@@ -575,3 +575,35 @@ Cycle 2 completed: exact PR heads, branch ancestry, workflow filters and main pr
 - Release remains NO-GO / NOT LIVE. Current public opens did not yield DNS/HTTP/TLS evidence (tool-level inaccessible result); probe #11 is historical. Google Drive exact blocker remains DISABLED_BY_ADMIN / NOT_AVAILABLE, installed=false; no sync/readback possible. No email, purchase/payment/order, reset, secret access, DNS/Coolify/DB/V1 mutation, merge, rebase, dispatch, rerun or deployment.
 
 Next independent check: inspect the diagnostic-only PR #13 workflow scope and visible public-probe history without launching any production workflow; record whether a newer public probe exists.
+
+
+## 2026-12-14 02:34 EST — Successor verification cycle 3: fresh public DNS/SNI probe
+
+Cycle 3 adds the newest independently observed public probe attempt. Source is the existing PR #13 diagnostic-only workflow; this is a re-run of workflow run #11 (ID 48832923642), attempt 9, not a new release run. The job is read-only: workflow trigger is pull_request only, permissions are contents:read, and steps perform DNS queries plus OpenSSL/curl GET checks. No production credentials/environment, DNS writes, Coolify API calls, or deployment action are present in that workflow. Job 151471896965 completed SUCCESS at 2026-12-14T07:34:12Z (02:34 EST), on PR #13 head e535b4e7ea00076eca9a579815330f5357255bae. A successful probe is only a successful measurement; its measured results are negative.
+
+### Fresh public DNS evidence — 2026-12-14T07:34Z
+- Public resolvers 8.8.8.8 and 1.1.1.1 each returned NXDOMAIN for seo.takatak.ca A, AAAA and CNAME. Direct queries to both parent-delegated authorities latte.ns.mochahost.com and mocha.ns.mochahost.com also returned authoritative NXDOMAIN for those SEO-host records. The zone SOA serial remains 2026121001.
+- All four .ca parent authorities queried by this run (any.ca-servers.ca, c.ca-servers.ca, d.ca-servers.ca, j.ca-servers.ca) returned the parent NS delegation latte.ns.mochahost.com and mocha.ns.mochahost.com. Both delegated child-zone authorities returned apex NS records ns1.mysecurecloudhost.com, ns2.mysecurecloudhost.com, ns3.mysecurecloudhost.com, ns4.mysecurecloudhost.com. Parent/child delegation mismatch is freshly confirmed.
+- The same public probe read apex takatak.ca A=31.220.96.134 and AAAA=2605:a144:2362:1936::1; coolify.takatak.ca A=209.145.49.63. These are DNS records only and do not prove either address is the app-assigned vps1 public IP.
+
+### Fresh SNI/origin evidence — 2026-12-14T07:34Z
+- Candidate 31.220.96.134 presented subject/issuer CN=TRAEFIK DEFAULT CERT. Strict verified-TLS GETs to /health, /ready and /v1/sites each returned HTTP 000. Only with certificate verification disabled for diagnostics, all three returned HTTP 503 and matched the generic Coolify default 503 page.
+- Candidate 209.145.49.63 also presented CN=TRAEFIK DEFAULT CERT. Strict verified-TLS GETs to /health, /ready and /v1/sites each returned HTTP 000; insecure diagnostic GETs to all three returned the generic Coolify default 503 page (HTTP 503).
+- This is newer and supersedes the prior historical candidate result in which 31.220.96.134 returned application-specific /health=200, /ready=503 and /v1/sites=401 with TLS verification disabled. Do not keep repeating that older app response as current state. Current probe shows the candidate routing serving generic 503 pages and no trusted certificate.
+- The current public API certification remains 0/3. No app-served SHA, no successful trusted HTTPS route and no database readiness proof are established. At present /ready's 503 is a generic proxy/default page, not verified evidence of an application-layer DB-only failure.
+
+### Workflow/deployment cross-check
+- Run #11 attempt 9 completed SUCCESS as a public-only diagnostic, not a production deployment. Latest main deployment record still #186 / 49240781605, COMPLETED / SKIPPED on old main SHA cc5a1751d93d166edc22555eb4eff62dfd79985b. The current main documentation checkpoints carry [skip ci] and do not trigger the main-push deploy workflow. Last actual production deployment still documented is #142 / 48828743347, terminal FAILURE; no new deployment or served SHA is proved.
+- Main at cycle start was 5d925b1fb8c842ff9ea28a5382d1a83335961e67. Main remains unprotected with enforcement off and no required checks; no protection write attempted. PRs #14/#15/#16 remain open drafts and stacked; keep integration/review gates unchanged.
+
+### Exact independent next actions and ownership
+1. DNS owner: select intended authority and reconcile .ca parent NS with child apex NS. Preserve all unrelated apex/www/MX/TXT/DKIM records; do not publish an SEO A record until infrastructure owner privately confirms the actual vps1 public IPv4.
+2. Coolify/infrastructure owner: confirm actual public IP and server assignment for vps1 and vps2, deployed image SHA, host/domain routing, trusted certificate for seo.takatak.ca and external Auto Deploy exclusion. Current root/coolify DNS A records are not adequate proof of vps1 mapping.
+3. Architecture owner: decide whether seo.takatak.ca is to host API routes or be a global 301 to takatak.ca/seo; no redirect/routing change without that decision.
+4. Database owner: after the route reaches the intended application on trusted TLS, retest /ready against the existing approved database; today's generic proxy 503 cannot certify PostgreSQL readiness either way.
+5. V1 coordinator: complete the separately documented raw CSV bridge, allowlist/permission contract, signed tenant A/B and approved Search Console/Merchant OAuth evidence; do not duplicate that owned work here.
+6. Repository administrator: configure and verify main required CI protection. PR maintainers: review/reconcile stacked bases #15→current #14 and #16→current #15 with fresh CI on final heads; do not merge drafts here.
+7. Product owner/coordinator: explicitly approve JS-rendered audit scope and continuous scheduler before any implementation/activation.
+8. Google Drive: exact blocker remains DISABLED_BY_ADMIN / installation_policy=NOT_AVAILABLE / installed=false; no Drive sync or readback possible in this session.
+
+No DNS/Coolify/database/V1 production mutation, secret inspection, new production deployment/dispatch/rerun, PR merge/rebase/retarget, scheduler activation, email, purchase/payment/order, reset, logout or disconnect. Gate remains **NO-GO / NOT LIVE / not 100%**.
