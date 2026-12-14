@@ -495,3 +495,12 @@ Isolated branch from PR #14 docs head; code changes: src/audit-page-set.mjs, src
 - Competitor recheck saved in `docs/COMPETITIVE_RECHECK_2026-12-14.md`: Semrush, Ahrefs, SE Ranking, AgencyAnalytics and TAKATAK public claims. Official sources show mature export/white-label/agency reporting expectations; no hands-on competitor account or paid test.
 - Drive handoff read before updates: revision `AIABs59-tzLeDJFQc8NxGFhe35qoLe1hqztxtKhqety5PO0n-TYzrGj09QaX7IcbLVxlf56x1Krf_sU39J8-sQb5kkIOlCeFP-hH8pQ6ncI`. Append this pass's evidence and verify readback.
 - No V1 branch/code, tenant token/session, live tenant request, DB/migration, DNS/Coolify, merge, deploy, workflow dispatch/rerun, email/external message, purchase/payment, reset, disconnect, live crawl or scheduler activation. Verdict remains NO-GO / NOT LIVE.
+
+
+## 2026-12-14 03:01 EST — stacked-base compare correction after documentation writes
+
+- Final PR #15 branch compare against current PR #14 head was rerun after all specification/competitor/handoff documentation commits: base `ff401870d15dad487783c3e98f0274d76298f501`, head `3023d09b99acfdc598b84f953831cfd52dd2adc8`, status `diverged`, 31 commits ahead / 2 behind, merge base `402b6ffd3834cf00bf8729d431fb7ab0fc0a3b6f`. This supersedes the earlier 21-ahead / 2-behind comparison made at head `f4200c53`.
+- The two commits behind remain the PR #14 changes after the common merge base; do not synchronize automatically. PR #15's GitHub PR metadata still records base SHA `402b6ffd3834cf00bf8729d431fb7ab0fc0a3b6f` and currently reports clean/mergeable, but the explicit branch compare confirms divergence from current PR #14.
+- PR #14 vs latest main `cc5a1751d93d166edc22555eb4eff62dfd79985b` remains 76 ahead / 7 behind, diverged; PR #14 is dirty/unmergeable.
+- Documentation additions account for the additional ahead commits; PR #15 branch changes are documentation-only for this pass. The backend code files already in the PR remain unchanged by this pass.
+- No rebase, merge, conflict resolution, workflow dispatch/rerun or deployment was performed.
