@@ -345,3 +345,10 @@ No DNS record, nameserver, Coolify setting, credential/secret, database, migrati
 - Exact compare from backend main `da05f63ec9cb68250f64fe0b9f52ee0750338bcd` to that just-observed head: **57 commits ahead / 104 behind / DIVERGED**. It is a diagnostic/docs branch, not a release branch; do not merge or rebase without the required owner approval.
 - Latest deployment evidence remains unchanged: SEO backend deploy #189 SKIPPED; V1 production deploy #1577 on main SHA `5caadd1...` SKIPPED; no current-main production release was established.
 - The six note files were read back after the batch and all contained the new DNS attempt-16 / Coolify attempt-7 / Drive-disabled checkpoint. Google Drive itself remains unavailable and is not represented as updated.
+
+
+## 2026-12-14 22:56 UTC — independent public marketing-page cross-check
+
+- Independent web retrieval of `https://takatak.ca/seo` is readable today. The page labels the product **SEO TAKATAK · Early access** and says 15 free tools work today; site audit and Core Web Vitals are Live; verified-site portfolio, Search Console opportunities, exports and reviewed content briefs are Early access; backlinks are Planned. This is public marketing-page content, not proof that the separate `seo.takatak.ca` API is live.
+- Direct web retrieval of `https://seo.takatak.ca/health` and `/ready` is unavailable to that reader. This is not an HTTP result and is not substituted for the GitHub probe's authoritative DNS and forced-IP/TLS findings.
+- The API gate remains NO-GO: authoritative NXDOMAIN, parent/child NS mismatch, default Traefik certificates and no hostname-valid strict HTTPS. Under TLS-bypass diagnostic only at candidate `31.220.96.134`, `/health`=200, `/ready`=503 and `/v1/sites`=401.
