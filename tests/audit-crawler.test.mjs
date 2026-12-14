@@ -32,6 +32,7 @@ test('approved static sample records source, scope, broken link and redirect wit
  assert.deepEqual(r.pages.map(x=>x.status),[200,404,302]);
  assert.equal(r.crawl.robotsSkipped,1);assert.equal(r.crawl.nonHtmlSkipped,1);assert.equal(r.crawl.redirectsNotFollowed,1);
  assert.ok(r.issues.some(i=>i.id==='internal_link_error'));
+ assert.ok(r.issues.some(i=>i.id==='http_status'&&i.severity==='info'&&i.pages.includes(2)));
  for(const issue of ['h1_multiple','image_alt','title_missing','viewport_missing'])assert.ok(!r.issues.some(i=>i.id===issue));
  assert.ok(!JSON.stringify(r).includes('Test & title'));assert.ok(!JSON.stringify(r).includes('token=private'));
 });
