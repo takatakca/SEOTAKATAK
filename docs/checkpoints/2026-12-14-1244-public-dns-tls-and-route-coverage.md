@@ -89,3 +89,14 @@ V1 PR [#619](https://github.com/takatakca/takatak-v1/pull/619) is OPEN / DRAFT, 
 - No DNS, Coolify, PostgreSQL, migration, production app, secret, customer account, payment, purchase, email, reset or sign-out action was performed.
 
 **Disposition:** continue only branch/PR work and read-only probes. Current production remains **NO-GO / NOT LIVE**.
+
+
+## 7. Public product-positioning cross-check (not infrastructure evidence)
+
+A current web-search result for `https://takatak.ca/seo` was crawled last month and says:
+- Site audit, speed/Core Web Vitals and 15 free tools are labeled Live.
+- The owned-site portfolio, Search Console opportunities and exports are labeled Early access.
+- Backlinks are Planned; AI citation/ranking and related features require a connected data source.
+- The public `/free-tools` listing separately distinguishes free/local tools from provider-backed checks requiring a verified data connection.
+
+This is a dated search-index snapshot, not a fresh browser/origin response and not proof of today's execution. Direct opens of `/seo`, `seo.takatak.ca/health` and `seo.takatak.ca/ready` were inaccessible at the web retrieval layer; that tool-level failure is not itself an HTTP status. These marketing labels are consistent with leaving portfolio/export/history and provider-backed routes as early-access or connection-gated until real signed tenant and server proofs exist. The GitHub-hosted DNS/SNI probe remains the only current origin-level evidence in this checkpoint.
