@@ -216,3 +216,12 @@ Public Coolify check attempt 7 / job 152092888665 failed because the separate la
 Backend main `da05f63...` remains `[skip ci]`; deploy #189 remains SKIPPED. PR #17 exact CI PASS but draft; #14/#15 no exact-head CI and are diverged; #16 exact CI PASS but stacked. V1 main `5caadd1...` CI #2310 PASS, but latest production #1577 and staging #1890 workflows SKIPPED on that SHA; earlier code production #1555 failed with Coolify webhook HTTP 502 x3. PR #619 exact CI PASS but is 6 commits behind current V1 main and remains draft.
 
 **Exact blockers:** parent delegates to `latte.ns.mochahost.com` + `mocha.ns.mochahost.com`, child publishes `ns1–ns4.mysecurecloudhost.com`; `seo.takatak.ca` authoritative NXDOMAIN; default Traefik cert and strict TLS HTTP 000; candidate app `/ready` HTTP 503 under insecure diagnostic; no authenticated Coolify session; Drive disabled. No owner-approved DNS change, merge, deploy, migration or secret access.
+
+
+## 2026-12-14 22:54 UTC — post-note branch-head reconciliation
+
+- The six documentation-file commits in this pass advanced the diagnostic branch to exact HEAD `e38fa1913818fa32ebf814c6b3ecaa096561e25d`. PR #13 now points to that exact head, remains OPEN / DRAFT / UNMERGED / mergeable=false, and still targets an old base `43887a525da6fb0992a701e3cbbc28d7baeaae51`.
+- Exact comparison current backend main `da05f63ec9cb68250f64fe0b9f52ee0750338bcd` → diagnostic branch HEAD `e38fa191...`: **51 ahead / 104 behind / DIVERGED**. No exact-head CI was triggered for the documentation SHA. Do not merge/rebase this diagnostic branch as a release.
+- The latest backend Actions list remains deploy #189 SKIPPED and PR #17 CI #192 SUCCESS; no later backend production deployment is listed.
+- Latest V1 Actions on main `5caadd1befa9e590c96dc219c5f72dbeebdb10a5` remain production #1577 SKIPPED, staging #1890 SKIPPED and artifact verification #1818 SKIPPED. Main CI #2310 succeeded. No later V1 deploy for this exact main SHA was listed in the current Actions page.
+- All six note updates were read back; their latest blobs contain the attempt-16 DNS/API and attempt-7 Coolify results plus Drive-disabled status. Google Drive itself remains inaccessible; no Drive sync claimed.
