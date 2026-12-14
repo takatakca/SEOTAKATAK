@@ -286,3 +286,7 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - Keep the general V1 SEO JSON bridge JSON-only. Raw snapshot CSV must stay on a separate server-only bridge path with exact site/workspace ownership, view_dashboard + view_reports, redirect refusal, text/csv validation, no-store and bounded streaming.
 - Optional history migration 0006, retention policy, history feature flag and scheduler/crawl remain separate owner/database gates. The new V1 list/export is read-only and must not enable them.
 - A successful CI on an old SHA cannot validate a later branch head. PR #15 at f53e4232 has no current-head CI; the #619 initial CI failure is recorded, and its corrected head 8ab15de has a new CI run pending.
+
+## 2026-12-14 — SEO main [skip ci] deployment qualification
+
+The production workflow is gated on a completed upstream SEOTAKATAK CI success with `event=push` and `head_branch=main`. Current main `4c233d83` is a docs-only `[skip ci]` checkpoint and has zero push CI runs. Deploy run #188 is therefore SKIPPED. Do not manually dispatch or treat a PR success as production deployment proof without separate owner/coordinator authorisation.
