@@ -612,3 +612,12 @@ Aucun merge, dispatch/deploy, DNS/Coolify/DB/V1 write, secret, email, achat, pai
 - Historical last authoritative public diagnostic: PR #13 probe #11 / `48832923642` (13 Dec), parent/child DNS delegation mismatch, authoritative NXDOMAIN and default Traefik certificate. Historical only.
 - Production database readiness is unverified; 0/49 catalog checks executed against a real approved target. No Coolify live image SHA, trusted TLS, backup/restore or real migration state verified.
 - GO remains blocked until DNS/vps1, hostname decision, Coolify route/TLS/SHA/rollback, approved DB/migrations/runtime grants, V1 tenant/provider evidence, protected main and explicit exact-SHA release authorization all pass.
+
+## 2026-12-14 00:42 EST — deployment verification
+
+- Repository main remains `62cd1921195890aa6a043354e07a89620d213c77`; main reports `protected=false`.
+- PR #14 branch code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de` passed exact PR CI #184 / run `49221371953`, job `151423536249`. CI includes disposable core 0001–0005 backup/restore, 14 core catalog flags, 49 optional worker catalog flags, non-superuser deletion fixture, tenant isolation, PostgREST and Docker. This does not deploy.
+- Production workflow #181 / run `49221442006` completed SKIPPED on main. No deployment was made or verified; no running image SHA was obtained.
+- Latest Drive public probe at 00:40:13 EST: five strict HTTPS GETs for SEO API, Coolify health and commercial SEO page all failed at name resolution (curl exit 6 / HTTP 000). This does not prove authoritative NXDOMAIN or any server HTTP status. Last authoritative DNS/SNI result remains historical run `48832923642`.
+- Before any release: resolve API-origin vs commercial-redirect decision; confirm authoritative DNS and actual vps1 public IPv4; operator verifies existing Coolify app `fclefk1pcb8syvkwljmpmkka`, route, trusted TLS, Auto Deploy exclusion/queue, running image SHA and rollback; DB owner approves existing PostgreSQL/PostgREST target, independent backup/restore, migrations 0001–0005 and runtime permissions (0006 separate); V1 coordinator proves bridge scopes, tenant A/B and real GSC/Merchant OAuth; repository admin enables main protection; release owner authorizes exact SHA.
+- Do not infer readiness from Docker health, green CI, historical Coolify Running status or closed issues. Required live acceptance remains trusted HTTPS /health=200, /ready=200 with DB/schema, anonymous /v1/sites=401 and exact served SHA.
