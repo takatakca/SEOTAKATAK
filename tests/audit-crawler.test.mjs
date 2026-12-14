@@ -31,6 +31,8 @@ test('approved static sample records source, scope, broken link and redirect wit
  assert.equal(r.source,'independent_bounded_https_fetch');assert.equal(r.independentlyFetched,true);
  assert.deepEqual(r.pages.map(x=>x.status),[200,404,302]);
  assert.equal(r.crawl.robotsSkipped,1);assert.equal(r.crawl.nonHtmlSkipped,1);assert.equal(r.crawl.redirectsNotFollowed,1);
+ assert.deepEqual(r.crawl.skippedPaths,[{path:'/denied',reason:'robots_disallowed'},{path:'/pdf',reason:'non_html'}]);
+ assert.ok(!JSON.stringify(r.crawl).includes('else.test'));
  assert.ok(r.issues.some(i=>i.id==='internal_link_error'));
  assert.ok(r.issues.some(i=>i.id==='http_status'&&i.severity==='info'&&i.pages.includes(2)));
  for(const issue of ['h1_multiple','image_alt','title_missing','viewport_missing'])assert.ok(!r.issues.some(i=>i.id===issue));
