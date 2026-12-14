@@ -12,9 +12,91 @@ if [[ "$ready" != true ]]; then echo "::error::CI PostgreSQL unavailable"; exit 
 # Supabase provides anon/authenticated roles; vanilla PostgreSQL does not.
 docker exec "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
  -c 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;' >/dev/null
-for file in sql/0001_seo_core.sql sql/0002_domain_verification.sql sql/0003_brief_editorial_review.sql sql/0004_site_deletion_receipts.sql sql/0005_shared_rate_limits.sql sql/0006_audit_history.sql; do
+for file in sql/0001_seo_core.sql sql/0002_domain_verification.sql sql/0003_brief_editorial_review.sql sql/0004_site_deletion_receipts.sql sql/0005_shared_rate_limits.sql; do
   docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < "$file" >/dev/null
 done
+
+# Backup/restore rehearsal BEFORE optional 0006. This container and both DBs
+# are disposable CI resources, with synthetic records only. No production
+# connection, archive retention, or global-role backup is performed.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d seo_ci >/dev/null <<'SQL'
+BEGIN;
+INSERT INTO public.seo_sites(id,tenant_id,domain,niche,market,verified_at) VALUES
+ ('30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','restore-a.test','SEO tests','Canada','2026-01-01T00:00:00Z'),
+ ('30000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000002','restore-b.test','SEO tests','Canada',NULL),
+ ('30000000-0000-4000-8000-000000000003','40000000-0000-4000-8000-000000000001','restore-deleted.test','SEO tests','Canada',NULL);
+INSERT INTO public.seo_opportunities(tenant_id,site_id,keyword,source,clicks,impressions,position,priority) VALUES
+ ('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','restore alpha','search_console',2,20,4,60),
+ ('40000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002','restore beta','search_console',1,10,5,50);
+INSERT INTO public.seo_prospects(tenant_id,site_id,publication,url,relevance) VALUES
+ ('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','Synthetic publication','https://example.org/restore','Synthetic relevance for restoration');
+INSERT INTO public.seo_briefs(tenant_id,site_id,keyword,angle,status,reviewed_at,reviewed_by) VALUES
+ ('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','restore alpha','Synthetic editorial research','approved','2026-01-01T00:00:00Z','fixture-reviewer');
+SELECT * FROM public.seo_delete_site_with_receipt(
+ '40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000003','restore-deleted.test','fixture-restore');
+SELECT * FROM public.seo_consume_api_quota('40000000-0000-4000-8000-000000000001','fixture-restore','read');
+COMMIT;
+SQL
+# Hash ordered rows from all six synthetic tables, without printing row data.
+fingerprint_sql=$(cat <<'SQL'
+SELECT encode(sha256(convert_to(jsonb_build_object(
+ 'sites',(SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM public.seo_sites t),
+ 'opportunities',(SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM public.seo_opportunities t),
+ 'prospects',(SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM public.seo_prospects t),
+ 'briefs',(SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM public.seo_briefs t),
+ 'receipts',(SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM public.seo_site_deletion_receipts t),
+ 'quota',(SELECT jsonb_agg(to_jsonb(t) ORDER BY tenant_id,subject_hash,bucket) FROM public.seo_api_rate_buckets t)
+)::text,'UTF8')),'hex');
+SQL
+)
+source_hash=$(docker exec "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d seo_ci -c "$fingerprint_sql")
+[[ "$source_hash" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Invalid backup source fingerprint"; exit 1; }
+docker exec "$name" createdb -U postgres seo_ci_restore
+docker exec "$name" pg_dump -U postgres -d seo_ci -Fc |
+  docker exec -i "$name" pg_restore -U postgres -d seo_ci_restore --exit-on-error
+restored_hash=$(docker exec "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d seo_ci_restore -c "$fingerprint_sql")
+[[ "$source_hash" == "$restored_hash" ]] || { echo "::error::Backup restore data fingerprint mismatch"; exit 1; }
+restored_counts=$(docker exec "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci_restore -c "
+ SELECT (SELECT count(*) FROM public.seo_sites),(SELECT count(*) FROM public.seo_opportunities),
+ (SELECT count(*) FROM public.seo_prospects),(SELECT count(*) FROM public.seo_briefs),
+ (SELECT count(*) FROM public.seo_site_deletion_receipts),(SELECT count(*) FROM public.seo_api_rate_buckets),
+ to_regclass('public.seo_audit_policies') IS NULL,
+ EXISTS(SELECT 1 FROM public.seo_site_deletion_receipts WHERE site_id='30000000-0000-4000-8000-000000000003'),
+ NOT EXISTS(SELECT 1 FROM public.seo_sites WHERE id='30000000-0000-4000-8000-000000000003');")
+[[ "$restored_counts" == "2|2|1|1|1|1|t|t|t" ]] || { echo "::error::Backup restore seed/receipt/core-only invariants failed"; exit 1; }
+source_core=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
+  -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-core-runtime-catalog.sql)
+restored_core=$(docker exec -i "$name" psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U postgres -d seo_ci_restore \
+  -c 'BEGIN READ ONLY' -f - -c 'ROLLBACK' < scripts/check-core-runtime-catalog.sql)
+[[ "$source_core" == "$restored_core" ]] || { echo "::error::Restore changed core catalog/ACL flags"; exit 1; }
+awk -F '|' '
+  NF != 2 {failed=1}
+  $1 ~ /^deletion:/ || $1 == "roles:bypassrls_for_current_no_policy_schema" || $1 == "quota:select_insert_update" {if ($2 != "f") failed=1; denied++; next}
+  $2 != "t" {failed=1}
+  END {if (NR != 14 || denied != 5 || failed) exit 1}
+' <<<"$restored_core"
+# Restore preserves existing ACLs, not a claim that the bare role is usable.
+# Confirm restored foreign keys still reject cross-tenant inserts.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d seo_ci_restore >/dev/null <<'SQL'
+DO $restore$
+BEGIN
+ BEGIN
+  INSERT INTO public.seo_opportunities(tenant_id,site_id,keyword,source,clicks,impressions,position,priority)
+  VALUES('40000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001','wrong tenant','search_console',0,10,4,50);
+  RAISE EXCEPTION 'Restored composite tenant FK accepted wrong tenant';
+ EXCEPTION WHEN foreign_key_violation THEN NULL;
+ END;
+END $restore$;
+SQL
+# Remove only synthetic rehearsal data before existing worker tests.
+docker exec "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d seo_ci -c "
+ DELETE FROM public.seo_sites WHERE id IN ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002');
+ DELETE FROM public.seo_site_deletion_receipts WHERE site_id='30000000-0000-4000-8000-000000000003';
+ DELETE FROM public.seo_api_rate_buckets WHERE tenant_id='40000000-0000-4000-8000-000000000001';" >/dev/null
+echo "Core 0001-0005 backup/restore PASS: six table fingerprints, restored tenant FK, 14 unchanged catalog flags (five bare-role deficiencies); 0006 absent (disposable PostgreSQL only)"
+# Optional audit history is applied only after the core-only rehearsal.
+docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < sql/0006_audit_history.sql >/dev/null
+
 # Compile the operator diagnostic in a read-only transaction. The disposable
 # role is intentionally bare, so check object discovery separately from access.
 catalog=$(docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d seo_ci \
