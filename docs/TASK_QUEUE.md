@@ -1,3 +1,18 @@
+## 2026-12-13 20:06 EST — remaining executable gates
+
+The safe public work in this continuation is exhausted: current PRs and CI were rechecked, PR #13's latest public DNS/SNI probe was read from its full job log, the current V1 bridge was inspected, the Supabase project inventory was refreshed, and Vercel's DNS ownership state was checked. These checks do not expose a safe autonomous action that can make the public service LIVE.
+
+### Owner/operator queue (in dependency order)
+1. **DNS owner:** choose the intended authoritative provider; reconcile .ca parent delegation and child apex NS; preserve MX/mail and unrelated records; obtain confirmed vps1 public IPv4 from infrastructure; then publish the SEO A record to that confirmed IP. Do not infer vps1 from the apex A record.
+2. **Coolify/infrastructure operator:** confirm app-assigned vps1 public IPv4, active image/container SHA, route target and a trusted certificate for seo.takatak.ca. Browser operator context is currently unavailable; no controller action was taken.
+3. **Database owner:** confirm the already-approved existing PostgreSQL target, backup and migrations 0001–0005. Run scripts/check-service-access.sql read-only on that target. Verify service_role SELECT on the six expected tables and INSERT/UPDATE on seo_api_rate_buckets plus EXECUTE on seo_consume_api_quota. Do not grant permissions or replay migrations without approval.
+4. **TAKATAK V1 coordinator:** verify server-only SEOTAKATAK_API_URL and SEOTAKATAK_SIGNING_KEY; provide two fresh view-only tokens for distinct authorized workspaces and an existing tenant-A site; run npm run smoke:live-tenants after the origin is trusted and ready. Complete real GSC and Merchant API v1 OAuth/account mapping; the current V1 bridge allowlist does not expose Merchant inspect/diagnostics.
+5. **Release operator/repository admin:** configure and verify main branch protection/required checks (current main protected=false and protection endpoint 403); review the draft-only PR #14 manual exact-SHA release gate; do not merge or dispatch without the explicit coordinator/operator decision. Main still has the automatic workflow_run deployment path.
+
+### Verified code/CI only
+- PR #14 head 1f97a4f8: CI #154 success, 118/118 tests, 24 simulated release cases, disposable PostgreSQL/PostgREST and Docker.
+- PR #13 head e535b4e7: CI #151 success; public probe #11 attempt 6 success as a diagnostic job, but negative DNS/TLS/HTTP results. Neither PR is a production release.
+
 ## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
 
 After confirming the authorized origin, DNS and TLS, compare the deployed image and both reported revisions to the approved commit. If database or quota checks fail, inspect the [catalog flags](DEPLOYMENT.md#read-only-service-access-check) on the confirmed SEO target before any owner decision. Preserve the V1 hold, existing migrations and current access controls. Complete V1 tenant, Search Console and Merchant tests only on approved fixtures.

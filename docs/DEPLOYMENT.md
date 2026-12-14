@@ -1,3 +1,14 @@
+## 2026-12-13 20:06 EST — current production gate evidence
+
+The latest public-only PR #13 probe (#11, attempt 6) completed successfully as a diagnostic job, but the service did **not** pass production verification:
+- seo.takatak.ca A/AAAA/CNAME: authoritative and recursive NXDOMAIN; SOA serial 2026121001.
+- Candidate origins 31.220.96.134 and 209.145.49.63: CN=TRAEFIK DEFAULT CERT; strict TLS HTTP 000.
+- Insecure-only diagnostics: generic Coolify default HTTP 503 on /health, /ready and /v1/sites for both candidates. No exact serving SHA or healthy application route was established.
+
+Main remains 62cd1921 and its deploy workflow still listens to successful main push CI (workflow_run). PR #14's manual workflow_dispatch/exact-SHA gate exists only on its unmerged draft branch. Do not use a main push as a release trigger and do not dispatch production from the draft.
+
+Before release, obtain the confirmed vps1 public IPv4 and hostname route/certificate, approved existing PostgreSQL with migrations 0001–0005 and required service-role quota permissions, then verify exact deployed SHA and strict /health 200, /ready 200 and anonymous /v1/sites 401. Afterward, V1 coordinator must run the two-workspace read-only smoke and real provider checks. Use scripts/check-service-access.sql only as a catalog-only diagnostic on the confirmed database; it does not authorize grants or migration changes.
+
 ## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
 
 ## Read-only service access check

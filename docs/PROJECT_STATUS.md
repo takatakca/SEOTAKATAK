@@ -1,3 +1,13 @@
+## 2026-12-13 20:06 EST — current verification
+
+**NOT LIVE.** Current main is `62cd1921195890aa6a043354e07a89620d213c77`, unprotected (`protected=false`). PR #13 and PR #14 remain open drafts and unmerged. PR #14's latest pre-note CI #154 passed 118/118 Node tests, 24 release-gate simulations, disposable PostgreSQL/PostgREST checks and Docker build; its new manual release workflow is not merged. PR #13's latest public probe #11 attempt 6 succeeded as a diagnostic job but again found DNS NXDOMAIN, default Traefik certificates and generic 503 responses on both candidate IPs.
+
+The current public hostname is not usable: A/AAAA/CNAME are NXDOMAIN; both candidate origins fail strict TLS with the Traefik default certificate; insecure diagnostic GETs return Coolify's default 503 for /health, /ready and /v1/sites. Vercel reports the apex domain externally managed and misconfigured; no SEOTAKATAK Vercel project exists.
+
+Supabase inventory shows five active projects and no SEOTAKATAK production project. The intended existing Coolify PostgreSQL target, running image SHA and vps1 public IP are not verified. The V1 server bridge exists on main d807861, but runtime URL/signing-key configuration and real tenant A/B calls are unverified; Merchant OAuth mapping is not connected to the SEO Merchant endpoints.
+
+Remaining gates are owner/operator-controlled: DNS authority and vps1 IP; Coolify route/image/TLS; approved database migration/readiness and quota grants; V1 runtime bridge, tenant A/B, Search Console and Merchant OAuth. No new project, migration, grant, secret access, DNS change, deployment or email was performed.
+
 ## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
 
 NOT LIVE. On disposable PostgreSQL 16.16 and PostgREST 16.8, a service role with only table reads can pass readiness and still fail an authenticated GET at quota accounting. The public DNS failure prevents testing that hypothesis on the actual service.

@@ -1,3 +1,12 @@
+## 2026-12-13 20:06 EST — release and competitor decisions
+
+- Keep the release gate **NOT LIVE**. A successful diagnostic workflow or green CI does not override NXDOMAIN, invalid TLS, default 503 routing, missing database readiness or absent tenant/provider proof.
+- Keep PR #13 draft-only and unmerged; its own body says it must not be merged as a deployment trigger. Keep PR #14 draft-only and unmerged; its body says no merge or deployment is authorized. PR #14's safer manual dispatch is not active on main.
+- Do not push documentation to main while its current workflow_run deployment remains active; use the existing draft branch for notes until the release coordinator decides otherwise. Main is currently unprotected and the protection API returned 403.
+- Do not infer vps1's IP from the apex A record; do not switch DNS to Vercel; do not create a new Supabase project; do not apply migrations or grants without the database owner.
+- Preserve TAKATAK V1 as the only identity/tenant authority. Do not claim a live bridge until its server-only runtime settings and two-tenant smoke pass. The V1 Merchant API mapping is still unimplemented in the bridge.
+- Ahrefs remains the direct competitor benchmark. SEOTAKATAK should differentiate on TAKATAK-native, tenant-scoped, evidence-backed operations rather than attempt to reproduce Ahrefs' proprietary keyword/backlink index or 600M+ AI prompt corpus. Prioritize first-party GSC/Merchant evidence, issue lifecycle/history, safe approvals and explicit source/timestamp coverage.
+
 ## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
 
 Require the intended SHA on both anonymous health responses before using V1 tokens. Compare every observed site UUID across portfolios and both first export pages. Never print site IDs in errors. Database diagnostics remain read-only. No production grants or new migrations.

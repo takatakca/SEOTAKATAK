@@ -1,3 +1,16 @@
+## 2026-12-13 20:06 EST — current gate
+
+<badge>NOT LIVE</badge>
+
+- DNS: NXDOMAIN for A/AAAA/CNAME at the public name.
+- TLS/routing: both candidate IPs serve TRAEFIK DEFAULT CERT; strict TLS fails; insecure diagnostic routes return generic 503.
+- Application: no trusted /health, /ready or anonymous /v1/sites response; no serving SHA.
+- Database: no confirmed SEO production DB; readiness and quota permissions unverified on the intended target.
+- V1: server-side bridge code exists, but runtime settings, two-tenant live smoke, GSC and Merchant OAuth are not proven.
+- Governance: main protected=false; PR #13 and #14 remain drafts and unmerged; no release authorization recorded.
+
+Do not mark complete until the exact SHA, trusted HTTPS, database/schema readiness, anonymous 401, tenant A/B isolation and real provider reads all pass.
+
 ## 2026-12-13 03:38 EST — Draft #14 verification — ChatGPT / Codex
 
 Keep authenticated isolation separate from readiness. Run `npm run smoke:live-tenants` with the approved EXPECTED_COMMIT_SHA and freshly issued V1 view-only tokens as described in the README. Require nine successful checks. The standalone smoke samples visible portfolios, first export pages and one site lookup. It cannot certify unsampled records or Google integrations.
