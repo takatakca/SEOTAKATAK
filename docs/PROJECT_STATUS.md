@@ -625,3 +625,17 @@ Aucune fusion, dispatch/deploy, mutation DNS/Coolify/DB/V1, secret, email, paiem
 - Last authoritative public DNS/SNI result remains historical PR #13 probe #11 / run `48832923642`: parent/child delegation mismatch, authoritative NXDOMAIN for seo hostname, default Traefik certificate.
 - Remaining gates: DNS authority + confirmed vps1 IPv4; API-origin vs commercial-301 decision; Coolify route/trusted TLS/running SHA/Auto Deploy/rollback; approved existing PostgreSQL/PostgREST target + backup/restore + migrations 0001–0005 and runtime grants (0006 separate); V1 route/method/permission mapping, signed tenant A/B and real GSC/Merchant reads; main protection and exact-SHA release authorization.
 - 0/49 production DB catalog checks executed (NOT TESTED). No operational approval appeared; no merge/deploy/dispatch/rerun or infrastructure/data mutation.
+
+## 2026-12-14 00:42 EST — current verified status
+
+**Verdict: NO-GO / NOT LIVE / not 100% finalized.**
+
+- Repository `takatakca/SEOTAKATAK`; `main` = `62cd1921195890aa6a043354e07a89620d213c77`, `protected=false`.
+- PR #14 OPEN / DRAFT / UNMERGED; branch `agent/seotakatak-finalization-20261211`; latest code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`. PR #13 remains diagnostic-only OPEN/DRAFT. No merge.
+- Latest exact code CI #184 / `49221371953`, job `151423536249`, SUCCESS. Node 149/149, release mocks 24/24, PostgreSQL migration/tenant isolation, core 0001–0005 disposable backup/restore, core catalog 14/14, worker catalog 49/49, non-superuser deletion RPC fixture, history/lease/fleet controls, disposable PostgREST signed A/B + anonymous denial and Docker all passed. This is disposable CI only.
+- Latest production workflow #181 / `49221442006` = SKIPPED. No production deploy or served SHA.
+- Latest Drive public probe (00:40:13 EST): five strict HTTPS endpoints failed DNS resolution (curl exit 6, HTTP 000). Web and Google DoH were inaccessible. This is not a fresh authoritative NXDOMAIN result. Historical authoritative probe #11 / `48832923642` remains the last external DNS/SNI evidence. 0/3 API routes certified LIVE.
+- Production DB is unverified: no approved target/backup proof; 0/14 core and 0/49 worker catalog checks against production are NOT TESTED. No real migrations or runtime grants verified.
+- Ahrefs Site Audit remains the direct benchmark: official page advertises 180+ SEO/AEO checks, JS rendering and Always-on 24/7 recrawling/history. SEOTAKATAK's tenant-bound evidence collection and provenance are differentiated, but JS/full-site scale, live scheduler, broad keyword/backlink datasets and real GSC/Merchant reads remain gaps. No parity claim.
+- Owner gates: hostname/API-vs-commercial-301 decision; authoritative DNS and confirmed vps1 IP; read-only Coolify route/TLS/image/rollback evidence; approved existing PostgreSQL/PostgREST target plus independent backup/restore and 0001–0005/runtime grants (0006 separate); V1 route/method/permission mapping and real tenant A/B/GSC/Merchant evidence; main protection; exact-SHA release authorization.
+- No email, external send, purchase/payment, reset, secret inspection, DNS/Coolify/DB/V1 mutation, real migration, crawl, scheduler activation, merge or deploy. Closed issues #1/#2 do not satisfy the release gate.
