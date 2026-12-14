@@ -160,7 +160,7 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
     !Array.isArray(report.pages)||report.pages.length<1||report.pages.length>25||
     !Array.isArray(report.issues)||report.comparison!==null||
     Buffer.byteLength(JSON.stringify(report),'utf8')>180000)invalid();
- const ids=new Set(),urls=new Set();
+ const ids=new Set(),urls=new Set(),pageStatus=new Map();
  for(const p of report.pages){
   if(!p||!Number.isSafeInteger(p.id)||p.id<0||p.id>=25||ids.has(p.id)||
      !Number.isInteger(p.status)||p.status<100||p.status>599||
@@ -169,7 +169,7 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
   if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port||u.search||u.hash||
      !(u.hostname===siteDomain||u.hostname.endsWith('.'+siteDomain))||
      independent&&(u.protocol!=='https:'||u.hostname!==siteDomain))invalid();
-  ids.add(p.id);urls.add(p.url);
+  ids.add(p.id);urls.add(p.url);pageStatus.set(p.id,p.status);
  }
  for(const issue of report.issues){
   if(!issue||typeof issue.id!=='string'||issue.id.length>100||
@@ -180,9 +180,10 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
  const count=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
  const links=report.links;
  if(!links||!count(links.linkSources,25)||!count(links.checkedLinks,1250)||!count(links.unsampledLinks,1250)||
+    links.checkedLinks+links.unsampledLinks>1250||links.linkSources>report.pages.length||
     !Array.isArray(links.brokenLinks)||links.brokenLinks.length>links.checkedLinks)invalid();
  for(const link of links.brokenLinks){
-  if(!link||!ids.has(link.from)||!ids.has(link.to)||!Number.isInteger(link.status)||link.status<400||link.status>599)invalid();
+  if(!link||!ids.has(link.from)||!ids.has(link.to)||!Number.isInteger(link.status)||link.status<400||link.status>599||pageStatus.get(link.to)!==link.status||pageStatus.get(link.from)!==200)invalid();
  }
  let crawl=null;
  if(independent){
@@ -216,8 +217,12 @@ function renderAuditCsv(report,snapshot) {
   crawl?.robotsSkipped,crawl?.nonHtmlSkipped,crawl?.redirectsNotFollowed,crawl?.bytes,'not_computed',
   independent?'Bounded static HTTPS observations; skipped paths were not measured; redirects not followed; no JavaScript rendering or repair claim.':
    'Caller-supplied observations; unsampled paths were not measured; no independent fetch or repair claim.']:[];
- const add=(rowType,url,status,issueId,severity,state,message,targetUrl='',targetStatus='',previousStatus='')=>
-  rows.push([...meta,rowType,url,status,issueId,severity,state,message,targetUrl,targetStatus,...linkCoverage,previousStatus,...extra].map(auditCsvCell).join(','));
+ let outputBytes=snapshot?Buffer.byteLength(header.join(','),'utf8')+2:0;
+ const add=(rowType,url,status,issueId,severity,state,message,targetUrl='',targetStatus='',previousStatus='')=>{
+  const row=[...meta,rowType,url,status,issueId,severity,state,message,targetUrl,targetStatus,...linkCoverage,previousStatus,...extra].map(auditCsvCell).join(',');
+  if(snapshot&&(outputBytes+=Buffer.byteLength(row,'utf8')+2)>2_000_000)throw new TypeError('stored audit CSV too large');
+  rows.push(row);
+ };
  const pageById=new Map(report.pages.map(page=>[page.id,page]));
  for(const page of report.pages) {
   const findings=report.issues.filter(issue=>Array.isArray(issue.pages)&&issue.pages.includes(page.id));
