@@ -194,6 +194,23 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
      crawl.requested!==crawl.observed+crawl.robotsSkipped+crawl.nonHtmlSkipped||
      !count(crawl.redirectsNotFollowed,8)||crawl.redirectsNotFollowed!==report.pages.filter(p=>p.status>=300&&p.status<400).length||
      !count(crawl.bytes,1048576))invalid();
+  // Legacy immutable snapshots contain only aggregate counts. Never invent URLs.
+  if(crawl.skippedPaths!==undefined){
+   if(!Array.isArray(crawl.skippedPaths)||crawl.skippedPaths.length!==crawl.robotsSkipped+crawl.nonHtmlSkipped)invalid();
+   const seen=new Set();let robots=0,nonHtml=0;
+   for(const entry of crawl.skippedPaths){
+    if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.keys(entry).length!==2||
+       typeof entry.path!=='string'||!/^\/[A-Za-z0-9/_.~-]{0,511}$/.test(entry.path)||
+       entry.path.includes('//')||entry.path.split('/').some(s=>s==='.'||s==='..')||
+       entry.path==='/robots.txt'||/(?:^|\/)(?:api|admin|auth|login|logout|signout|checkout|cart|order|pay|delete|reset|unsubscribe)(?:\/|$)/i.test(entry.path)||
+       seen.has(entry.path)||urls.has('https://'+siteDomain+entry.path))invalid();
+    seen.add(entry.path);
+    if(entry.reason==='robots_disallowed')robots++;
+    else if(entry.reason==='non_html')nonHtml++;
+    else invalid();
+   }
+   if(robots!==crawl.robotsSkipped||nonHtml!==crawl.nonHtmlSkipped)invalid();
+  }
  }else if(report.crawl!==undefined)invalid();
  const result=renderAuditCsv(report,{capturedAt:new Date(capturedAt).toISOString(),crawl,independent});
  if(Buffer.byteLength(result,'utf8')>2_000_000)invalid();
@@ -234,6 +251,15 @@ function renderAuditCsv(report,snapshot) {
   }
   for(const issue of findings)
    add('finding',page.url,page.status,issue.id,issue.severity,'observed',issue.message);
+ }
+ // Only newer independent snapshots include validated per-path evidence.
+ if(independent&&Array.isArray(crawl?.skippedPaths)){
+  for(const entry of crawl.skippedPaths){
+   const robots=entry.reason==='robots_disallowed';
+   add('skipped','https://'+report.siteDomain+entry.path,robots?'':200,'','',entry.reason,
+    robots?'Disallowed by robots policy; no page request or content check was performed.':
+    'HTTP 200 returned non-HTML content; HTML checks were not performed.');
+  }
  }
  // Preserve actionable source-to-target evidence without fetching any URL.
  for(const link of Array.isArray(links.brokenLinks)?links.brokenLinks:[]) {
