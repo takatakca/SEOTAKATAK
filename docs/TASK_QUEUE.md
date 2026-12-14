@@ -1,3 +1,15 @@
+## 2026-12-14 — next work after public probe #13
+
+- [x] Re-run public-only DNS/SNI diagnostics: run 48832923642 attempt 13 / job 151651304323 succeeded at 12:44:13Z; current outcome unchanged (NXDOMAIN, parent/child NS mismatch, default Traefik certs, strict TLS HTTP 000, generic insecure Coolify 503).
+- [x] Create V1 draft bridge PR #619 for saved audit-history listing and private immutable snapshot CSV.
+- [x] Correct the V1 static QA regex assertion that failed on #619's first exact-head CI. New branch head: 8ab15de469b250bd05ab8256e4a355184bfd3498.
+- [ ] Confirm terminal result of exact-head V1 CI run 49289635447; correct any additional failures. Do not rely on failed run 49288550238 (old head 71891a45).
+- [ ] Synchronize backend PR #15 onto current PR #14 branch, preserving overlapping src/audit-page-set.mjs changes; rerun exact-head CI (current #15 head f53e4232 has no exact-head run).
+- [ ] Keep PR #13/#14/#15/#16 and V1 #619 as drafts pending review; no merge/deploy while DNS/TLS/origin/readiness gates fail.
+- [ ] DNS owner: reconcile .ca parent delegation and child NS, then publish the SEO hostname only after the actual vps1 public app IP is confirmed.
+- [ ] Coolify operator: correct host/router/container mapping and certificate; prove trusted TLS and application /health 200, /ready 200, anonymous /v1/sites 401.
+- [ ] Database owner: confirm approved Postgres/PostgREST target, backup/restore and migrations 0001–0005; separately approve optional 0006 and retention/feature flag.
+- [ ] After compatible releases: verify exact served SHA, tenant A/B isolation, anonymous refusal, snapshot listing, CSV type/cache/size/redirect safeguards.
 ## 2026-12-11 10:20 EST — current-main / Coolify / public LIVE recheck (read-only)
 
 ### GitHub state
