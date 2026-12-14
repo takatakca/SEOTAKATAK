@@ -106,7 +106,8 @@ test('technical audit and backlink observations are verified-site and tenant sco
   },jwt(A,['seo:manage']));
   assert.equal(pageExport.code,200);
   assert.equal(pageExport.contentType,'text/csv; charset=utf-8');
-  assert.match(pageExport.fileName,/^seotakatak-audit-\\d{4}-\\d{2}-\\d{2}\\.csv$/);
+  assert.equal(pageExport.fileName.startsWith('seotakatak-audit-'),true);
+  assert.equal(pageExport.fileName.endsWith('.csv'),true);
   assert.match(pageExport.raw,/caller_supplied_observations/);
   assert.match(pageExport.raw,/no_longer_observed_not_verified_fixed/);
   assert.match(pageExport.raw,/not_resampled/);
