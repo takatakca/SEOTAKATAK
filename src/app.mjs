@@ -1,7 +1,7 @@
 import { opportunityInsights } from './opportunity-insights.mjs';
 import { verifyBearer,hasScope } from './auth.mjs';
 import { DatabaseError } from './store.mjs';
-import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from './verification.mjs';
+import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS,auditDnsProofHash} from './verification.mjs';
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
 import {auditPageSet,auditPageSetCsv} from './audit-page-set.mjs';
@@ -182,7 +182,8 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     const token=issueChallenge(),details=challengeDetails(site.domain,token);
     if(!details)return fail(400,'domain_not_eligible_for_dns_verification');
     const changed=await store.updateSiteVerification(tenantId,siteId,{
-      verification_token:token,verification_issued_at:new Date().toISOString(),verified_at:null
+      verification_token:token,verification_issued_at:new Date().toISOString(),verified_at:null,
+      ...(store.auditHistoryEnabled===true?{audit_dns_proof_hash:null,audit_dns_proof_at:null}:{})
     });
     if(!changed.length)return fail(409,'verification_state_changed');
     return ok({verified:false,challenge:details},201);
@@ -197,7 +198,8 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
     if(!matches)return fail(409,'dns_txt_not_verified');
     const verifiedAt=new Date().toISOString();
     const changed=await store.updateSiteVerification(tenantId,siteId,{
-      verified_at:verifiedAt,verification_token:null,verification_issued_at:null
+      verified_at:verifiedAt,verification_token:null,verification_issued_at:null,
+      ...(store.auditHistoryEnabled===true?{audit_dns_proof_hash:auditDnsProofHash(token),audit_dns_proof_at:verifiedAt}:{})
     },token);
     if(!changed.length)return fail(409,'verification_state_changed');
     return ok({verified:true,verifiedAt});

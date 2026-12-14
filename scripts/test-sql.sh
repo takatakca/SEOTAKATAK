@@ -28,6 +28,8 @@ echo "Service access diagnostic found six tables and the quota function"
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/schema-smoke.sql
 docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/audit-history-smoke.sql
 echo "Optional audit history and lease invariants PASS (disposable PostgreSQL)"
+docker exec -i "$name" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci < tests/sql/audit-worker-smoke.sql
+echo "Independent crawl provenance and atomic lease commit PASS (disposable PostgreSQL)"
 # Exercise the shared rate quota under real concurrent PostgreSQL connections.
 # 20 parallel requests for an 8/minute import bucket must admit exactly 8,
 # never one allowance per process. Run only inside disposable CI database.

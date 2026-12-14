@@ -65,6 +65,7 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
    const previous=await store.getAuditSnapshot(tenantId,siteId,compareTo);
    if(!previous)return fail(404,'audit_snapshot_not_found');
    if(Date.parse(previous.captured_at)>Date.parse(current.captured_at))return fail(400,'invalid_audit_comparison_order');
+   if(previous.report?.source!==current.report?.source)return fail(400,'incompatible_audit_sources');
    comparison={previousSnapshotId:previous.id,...compareAuditReports(previous.report,current.report)};
   }
   return ok({siteId,snapshot:snapshotFields(current),report:current.report,comparison});

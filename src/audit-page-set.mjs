@@ -75,8 +75,8 @@ function compare(previous,current) {
 // Reuse the same conservative comparison for immutable stored reports; do not
 // persist previous samples or infer repair from missing/optional observations.
 export function compareAuditReports(previous,current){
- if(previous?.version!==1||current?.version!==1||previous.source!=='caller_supplied_observations'||
-    current.source!==previous.source||previous.siteDomain!==current.siteDomain||
+ if(previous?.version!==1||current?.version!==1||!['caller_supplied_observations','independent_bounded_https_fetch'].includes(previous.source)||
+    current.source!==previous.source||current.independentlyFetched!==previous.independentlyFetched||previous.siteDomain!==current.siteDomain||
     previous.coverage!=='bounded_page_samples'||current.coverage!==previous.coverage)
   throw new TypeError('incompatible audit reports');
  function index(report){

@@ -4,11 +4,12 @@ const TABLES=new Set(['seo_sites','seo_opportunities','seo_prospects','seo_brief
 const RPC_DELETE='rpc/seo_delete_site_with_receipt';
 const RPC_QUOTA='rpc/seo_consume_api_quota';
 const RPC_AUDIT_POLICY='rpc/seo_configure_audit_policy',RPC_AUDIT_CAPTURE='rpc/seo_capture_audit_snapshot';
+const RPC_AUDIT_CLAIM='rpc/seo_claim_audit_job',RPC_AUDIT_FINISH='rpc/seo_finish_audit_job',RPC_AUDIT_ACTIVE='rpc/seo_audit_lease_active',RPC_AUDIT_COMMIT='rpc/seo_commit_crawled_audit',RPC_AUDIT_PURGE='rpc/seo_purge_expired_audit_history';
 export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnabled=false}){
  if(!baseUrl||!serviceKey||!/^https:\/\//.test(baseUrl))throw new Error('Server-side Supabase configuration required');
  const root=new URL('/rest/v1/',baseUrl);
  async function request(table,{method='GET',filter={},body,order,limit,offset,select='*',upsert=false}={}){
-  if(!TABLES.has(table)&&![RPC_DELETE,RPC_QUOTA,RPC_AUDIT_POLICY,RPC_AUDIT_CAPTURE].includes(table))throw new Error('Unknown table');
+  if(!TABLES.has(table)&&![RPC_DELETE,RPC_QUOTA,RPC_AUDIT_POLICY,RPC_AUDIT_CAPTURE,RPC_AUDIT_CLAIM,RPC_AUDIT_FINISH,RPC_AUDIT_ACTIVE,RPC_AUDIT_COMMIT,RPC_AUDIT_PURGE].includes(table))throw new Error('Unknown table');
   const url=new URL(table,root);
   for(const [key,value] of Object.entries(filter))url.searchParams.set(key,value);
   if(order)url.searchParams.set('order',order);
@@ -68,7 +69,7 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnab
     try{
      // Limit zero validates schema without accessing customer records.
      await Promise.all([
-      request('seo_sites',{select:'id,tenant_id,domain,verification_token,verification_issued_at,verified_at',limit:0}),
+      request('seo_sites',{select:'id,tenant_id,domain,verification_token,verification_issued_at,verified_at'+(auditHistoryEnabled===true?',audit_dns_proof_hash,audit_dns_proof_at':''),limit:0}),
       request('seo_opportunities',{select:'id,tenant_id,site_id,keyword',limit:0}),
       request('seo_prospects',{select:'id,tenant_id,site_id,status',limit:0}),
       request('seo_briefs',{select:'id,tenant_id,site_id,status,reviewed_at,reviewed_by,review_note',limit:0}),
@@ -115,6 +116,24 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnab
   async captureAuditSnapshot(tenantId,siteId,requestId,report){
    return request(RPC_AUDIT_CAPTURE,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId,
     p_request_id:requestId,p_report:report}});
+  },
+  async claimAuditJob(tenantId,siteId){
+   return request(RPC_AUDIT_CLAIM,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId}});
+  },
+  async auditLeaseActive(tenantId,siteId,jobId,leaseToken,proofHash){
+   return request(RPC_AUDIT_ACTIVE,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId,
+    p_job_id:jobId,p_lease_token:leaseToken,p_expected_proof:proofHash}});
+  },
+  async commitCrawledAudit(tenantId,siteId,jobId,leaseToken,proofHash,report){
+   return request(RPC_AUDIT_COMMIT,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId,
+    p_job_id:jobId,p_lease_token:leaseToken,p_expected_proof:proofHash,p_report:report}});
+  },
+  async finishAuditJob(tenantId,siteId,jobId,leaseToken,succeeded){
+   return request(RPC_AUDIT_FINISH,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId,
+    p_job_id:jobId,p_lease_token:leaseToken,p_succeeded:succeeded}});
+  },
+  async purgeExpiredAuditHistory(tenantId,siteId){
+   return request(RPC_AUDIT_PURGE,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId}});
   },
   async listAuditSnapshots(tenantId,siteId,offset){
    if(!Number.isSafeInteger(offset)||offset<0||offset>100)throw new DatabaseError(400);
