@@ -539,3 +539,12 @@ Rate protection must be correct even if several copies of the SEO API run behind
 - The last authoritative DNS/SNI evidence remains historical PR #13 probe #11 / run `48832923642`; it recorded parent/child delegation mismatch, authoritative NXDOMAIN and default Traefik certificate. Require a fresh authoritative probe after the DNS owner confirms the intended authority and vps1 IP.
 - Keep the hostname architecture decision open (API origin versus global commercial 301). No DNS or Coolify routing change before owner/coordinator arbitration.
 - No code, production, database, provider, DNS, Coolify or V1 mutation was approved or performed in this pass.
+
+## 2026-12-14 00:42 EST — release and data-integrity decisions
+
+- **No production acceptance from CI:** run #184 (`49221371953`) validates disposable PostgreSQL and Docker only. Its core 0001–0005 pg_dump/pg_restore rehearsal ran inside the same disposable container with synthetic tenants and six-table fingerprints; it does not establish production backup/restore, global-role recovery, cross-server disaster recovery or real grants.
+- **No production migration approval:** migrations 0001–0005 remain unverified on an identified approved production target. Optional 0006 remains separately approval-gated. Production core catalog 0/14 and worker catalog 0/49 are NOT TESTED.
+- **Hostname decision remains open:** do not configure `seo.takatak.ca` as a global 301 to `takatak.ca/seo` while the release gate and V1 bridge require API semantics and redirect refusal. No alternate API origin has been approved. No DNS/routing change.
+- **No release:** main `62cd1921195890aa6a043354e07a89620d213c77` remains unprotected; PR #14 is OPEN/DRAFT/UNMERGED at code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`; production workflow #181 is SKIPPED. Closed historical issues #1/#2 do not close the underlying owner gates.
+- **Evidence and product claims:** preserve Ahrefs as direct competitor benchmark; SEOTAKATAK must not claim JS-rendered/full-site/continuous-crawl parity or real GSC/Merchant data until observed. Never label prospective backlinks as earned or verified without independent evidence.
+- No secret, DNS, Coolify, DB, V1, provider, production or account mutation was authorized or performed. No email/external send, purchase/payment, reset, merge or deployment.
