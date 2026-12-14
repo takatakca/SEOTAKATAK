@@ -1,3 +1,13 @@
+# 2026-12-14 — release gate update
+
+**Decision: NO-GO / NOT LIVE.**
+
+Fresh public evidence: probe run 48832923642 attempt 13, job 151651304323, SUCCESS at 2026-12-14T12:44:13Z. .ca parent NS delegation to latte/mocha.ns.mochahost.com mismatches child-zone NS ns1–ns4.mysecurecloudhost.com; both child authorities answer NXDOMAIN for seo.takatak.ca. Both candidate IPs return the generic Traefik default cert; strict TLS GETs to /health, /ready and /v1/sites return HTTP 000; insecure diagnostic GETs return generic Coolify 503 HTML. Application readiness is not verified.
+
+Code gates: main 4c233d8301272a8fa4faf44645158a1789cfecc2; production deploy #188 SKIPPED. Backend PR #15 f53e4232 has no exact-head CI and is stacked on a stale PR #14 base. V1 PR #619 head 8ab15de469b250bd05ab8256e4a355184bfd3498 after correcting a test-only escaped-regex assertion; exact-head run 49289635447 was queued at 12:47:18Z. No merge or deployment.
+
+Required before GO: fix DNS authority, confirm SEO app vps1 IP and Coolify host routing, install hostname-valid certificate, prove /health 200, /ready 200 and anonymous /v1/sites 401 over trusted HTTPS; approve database/schema and optional 0006 independently; exact CI + review for backend and V1; then tenant A/B proof and exact served SHA. Details: [checkpoint](checkpoints/2026-12-14-1244-public-dns-tls-and-route-coverage.md).
+
 ## 2026-12-11 10:20 EST — current-main / Coolify / public LIVE recheck (read-only)
 
 ### GitHub state
