@@ -129,11 +129,14 @@ export function auditPageSetCsv(report) {
   throw new TypeError('invalid audit report');
  const processedAt=typeof report.processedAt==='string'?report.processedAt:'';
  const header=['site_domain','source','coverage','independently_fetched','processed_at',
-  'row_type','page_url','http_status','issue_id','severity','state','message'];
+  'row_type','page_url','http_status','issue_id','severity','state','message',
+  'target_url','target_http_status','link_sources','checked_links','unsampled_links'];
  const rows=[];
  const meta=[report.siteDomain,report.source,report.coverage,String(report.independentlyFetched),processedAt];
- const add=(rowType,url,status,issueId,severity,state,message)=>
-  rows.push([...meta,rowType,url,status,issueId,severity,state,message].map(auditCsvCell).join(','));
+ const links=report.links??{};
+ const linkCoverage=[links.linkSources,links.checkedLinks,links.unsampledLinks];
+ const add=(rowType,url,status,issueId,severity,state,message,targetUrl='',targetStatus='')=>
+  rows.push([...meta,rowType,url,status,issueId,severity,state,message,targetUrl,targetStatus,...linkCoverage].map(auditCsvCell).join(','));
  const pageById=new Map(report.pages.map(page=>[page.id,page]));
  for(const page of report.pages) {
   const findings=report.issues.filter(issue=>Array.isArray(issue.pages)&&issue.pages.includes(page.id));
@@ -144,6 +147,13 @@ export function auditPageSetCsv(report) {
   }
   for(const issue of findings)
    add('finding',page.url,page.status,issue.id,issue.severity,'observed',issue.message);
+ }
+ // Preserve actionable source-to-target evidence without fetching any URL.
+ for(const link of Array.isArray(links.brokenLinks)?links.brokenLinks:[]) {
+  const from=pageById.get(link.from),to=pageById.get(link.to);
+  if(!from||!to)continue;
+  add('link',from.url,from.status,'internal_link_error','error','observed_target_http_error',
+   'Target returned an error in the supplied sample; not independently fetched.',to.url,link.status);
  }
  const comparison=report.comparison;
  if(comparison&&Array.isArray(comparison.notResampled))
@@ -160,6 +170,9 @@ export function auditPageSetCsv(report) {
   for(const change of comparison.changes) {
    const page=pageById.get(change.page);
    if(!page)continue;
+   if(change.contentComparable===false)
+    add('comparison',page.url,page.status,'','','content_not_comparable',
+     'Content comparison requires HTTP 200 in both samples; no content repair is inferred.');
    for(const [field,state,message] of states)
     for(const id of Array.isArray(change[field])?change[field]:[]) {
      const issue=report.issues.find(item=>item.id===id&&Array.isArray(item.pages)&&item.pages.includes(page.id));

@@ -69,3 +69,24 @@ test('bulk CSV preserves provenance and distinguishes missing or unobserved page
  const injected=auditPageSetCsv({...result,siteDomain:'=HYPERLINK("x","x")'});
  assert.ok(injected.includes("'=HYPERLINK"));
 });
+
+
+test('bulk CSV includes exact observed broken link targets, unknown coverage and non-comparable content',()=>{
+ const r=report([page('source',{internalLinks:['/error?x=1','/error?x=1#part','/unobserved','/ok']}),
+  page('error?x=1',{status:503}),page('ok')],
+  [page('source'),page('error?x=1',{title:''}),page('ok')]);
+ const csv=auditPageSetCsv({...r,processedAt:'2026-12-13T21:00:00.000Z'});
+ const lines=csv.split('\r\n').filter(Boolean);
+ assert.ok(lines[0].endsWith(',target_url,target_http_status,link_sources,checked_links,unsampled_links'));
+ const linkRows=lines.filter(line=>line.includes(',"link",'));
+ assert.equal(linkRows.length,1);
+ assert.ok(linkRows[0].includes(',"https://example.com/source","200","internal_link_error","error","observed_target_http_error",'));
+ assert.ok(linkRows[0].endsWith(',"https://example.com/error?x=1","503","1","2","1"'));
+ assert.ok(!csv.includes('https://example.com/unobserved'));
+ assert.ok(lines.slice(1).every(line=>line.endsWith(',"1","2","1"')));
+ const comparison=lines.find(line=>line.includes(',"content_not_comparable",'));
+ assert.ok(comparison.includes(',"https://example.com/error?x=1","503",'));
+ assert.ok(!lines.some(line=>line.includes(',"https://example.com/error?x=1","503","title_missing",')));
+ const none=auditPageSetCsv(report([page('no-links')]));
+ assert.ok(none.split('\r\n')[1].endsWith(',"0","0","0"'));
+});
