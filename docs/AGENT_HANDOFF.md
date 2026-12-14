@@ -1,3 +1,15 @@
+# 2026-12-14 — SEOTAKATAK successor handoff (NO-GO / NOT LIVE)
+
+Use the detailed [public DNS/TLS and route coverage checkpoint](checkpoints/2026-12-14-1244-public-dns-tls-and-route-coverage.md). Latest public-only probe #13 (run 48832923642, job 151651304323) re-confirmed recursive + authoritative NXDOMAIN, parent delegation MochaHost vs child NS MySecureCloudHost, generic Traefik certificates on both candidate IPs, strict HTTPS HTTP 000 and generic Coolify 503 HTML in insecure diagnostics. /ready is not an application response and remains uncertified.
+
+Next in-scope work: observe exact-head V1 PR #619 run 49289635447 on branch feat/seotakatak-snapshot-csv-bridge-20261214, head 8ab15de469b250bd05ab8256e4a355184bfd3498; the earlier failure on 71891 was a test-regex escape error, now corrected. Also resynchronize SEO PR #15 safely onto current PR #14 head without dropping overlapping audit-page changes; current PR #15 f53e4232 has no exact-head CI. Keep both PRs draft and unmerged.
+
+Hard external gates: DNS administrator must restore correct parent/child delegation and add the SEO hostname to the authoritative zone only after the infrastructure operator confirms the actual SEO app's public vps1 IP. Coolify operator must bind hostname/router, ensure the correct app is running and issue hostname-valid TLS. Then recheck trusted HTTPS /health=200, /ready=200, anonymous /v1/sites=401. Database owner must approve target, backups, migrations 0001–0005 and separately optional migration 0006 + history retention flag. Do not infer any of these from CI.
+
+V1 PR #619 is a draft integration change only. Current V1 main is d807861abd15748d081d37f6f33cae568382ae65; V1 main/production remains owner/coordinator-controlled. Drive connector is DISABLED_BY_ADMIN / NOT_AVAILABLE, no matching SEO Drive file found. No emails, purchases, payments, DNS/Coolify/DB mutations, merge, deployment or reset/sign-out were performed.
+
+---
+
 ## 2026-12-11 10:20 EST — current-main / Coolify / public LIVE recheck (read-only)
 
 ### GitHub state
