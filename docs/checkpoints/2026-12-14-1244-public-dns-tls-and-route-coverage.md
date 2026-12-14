@@ -114,3 +114,10 @@ This section supersedes the earlier current-state table above wherever current S
 - V1 main advanced to `56572deb9a49ba5e8f80492d37b7fb07d383f3af`; PR #619 remains draft/unmerged at `8ab15de469b250bd05ab8256e4a355184bfd3498`, base `d807861abd15748d081d37f6f33cae568382ae65`, CI #49289635447 SUCCESS (147/147). A source-aware base synchronization is required before review.
 - Google Drive is currently not installed and `DISABLED_BY_ADMIN / NOT_AVAILABLE`; no Drive sync was possible in this session. Prior separate-session Drive journal activity is reported but not independently verified here.
 - Gate: **NO-GO / NOT LIVE**. Outstanding owner prerequisites are DNS authority reconciliation and confirmed vps1 IP, Coolify routing + trusted TLS, real /health and /ready, DB readiness, intended public origin decision, PR review + V1 base synchronization, Search Console/Merchant OAuth and tenant-isolation proof, then optional migration approval. No DNS/Coolify/DB writes, migration, merge, deployment, email or purchase was done.
+
+
+## 2026-12-14 17:48 UTC — access/tool boundary and diagnostic PR branch state
+
+- PR #13 remains OPEN / DRAFT / UNMERGED. After these documentation updates its branch head is `b9aeacc5db437e191c2a76fc9094188180f33434`; its base SHA is `43887a525da6fb0992a701e3cbbc28d7baeaae51`, behind current backend main `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`. It remains a public-only diagnostic PR, not a deployable product release.
+- A connected-browser retry failed because this session lacks the originating browser context. Plugin discovery found no Coolify integration and no suitable DNS-hosting integration. No authenticated Coolify/DNS console is available here.
+- These access limits do not alter the latest public evidence: DNS NXDOMAIN/NS mismatch and invalid default TLS remain independently verified by probe attempt 15. No production write was attempted.
