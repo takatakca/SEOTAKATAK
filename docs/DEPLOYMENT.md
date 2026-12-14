@@ -525,3 +525,23 @@ After approved migrations 0001→0004, back up and review `sql/0005_shared_rate_
 - Historical GitHub issue #1 is currently CLOSED (last updated 2026-12-11T00:10:37Z), although its body and latest comments document the unresolved live deployment/DNS blockers. Its closed state must not be interpreted as LIVE acceptance. No issue-state change was made; the current owner action queue remains in these release-gate notes.
 - Exact owner/operator next actions remain: (1) DNS owner chooses the intended authoritative provider and aligns .ca parent delegation with child-zone NS; preserve apex/www/MX and all unrelated records; only add `seo` after infrastructure confirms the actual public IP of app-assigned vps1. (2) Coolify operator confirms vps1/vps2 public IP roles, running image SHA, domain routing and trusted TLS certificate. (3) DB owner resolves /ready 503 and verifies approved Postgres/PostgREST/schema/migrations/backups. (4) V1 coordinator completes required routes/permissions, JWT tenant A/B isolation and Merchant OAuth mapping. (5) Repository administrator enables and verifies required CI branch protection. Do not guess server IP, write DNS, alter Coolify/DB, merge PR #13 or retry production before those gates are resolved.
 - Google Drive remains `DISABLED_BY_ADMIN`, installation policy `NOT_AVAILABLE`, `installed=false`; no Drive tools available and no Drive sync claimed. No email, purchase/payment, production rerun, DNS/Coolify/database mutation, secret inspection, or personal-data approval/sharing. Release remains **NOT LIVE**.
+
+## 2026-12-13 21:06 EST — vérification de release après fonctionnalité CSV
+
+- Code de PR #14 `e826d815c74025b49e68591e4ba8b74268614f78` validé par CI #159 `49196502896`, job `151343642774`: 119/119 Node tests, shell syntax, release qualification mock, Coolify queue regression, PostgreSQL jetable/isolation et Docker build SUCCESS.
+- Le workflow de production main #156 `49196548366` est SKIPPED sur main `62cd1921`; aucun déploiement ou redémarrage. PR #14 demeure OPEN/DRAFT/UNMERGED; son workflow `workflow_dispatch` exact-SHA reste sur la branche draft. Main conserve son déclencheur `workflow_run` sur push CI main.
+- Main `protected=false`; aucune règle/check requis vérifié.
+
+### Dernière preuve publique
+Probe PR #13 `48832923642`, attempt 6, job `151267885161`, horodaté 17:32 EST le 13 décembre: A/AAAA/CNAME NXDOMAIN, SOA `2026121001`, parent .ca MochaHost vs NS enfant MySecureCloudHost; certificats Traefik par défaut sur les deux IP candidates; HTTPS strict HTTP 000; diagnostic insecure-only 503 sur /health, /ready, /v1/sites. Ce succès est celui du job diagnostic, pas de la production. L'accès web indépendant actuel aux endpoints/DNS est inaccessible; pas une nouvelle preuve NXDOMAIN. Aucun SHA public ni service SEO routé sain.
+
+### GO interdit avant
+1. DNS owner aligne autorité parent/enfant et ajoute seo uniquement vers IPv4 vps1 confirmée, en préservant apex/www/MX/TXT/DKIM.
+2. Coolify operator confirme IP vps1, image/SHA, route et certificat de confiance pour seo.takatak.ca.
+3. DB owner confirme cible existante PostgreSQL/PostgREST, sauvegardes, migrations 0001–0005, service-role reads et quota permissions; diagnostic catalog-only d'abord.
+4. V1 coordinator prouve URL/key runtime, tenant A/B et GSC/Merchant OAuth réels.
+5. Repo admin protège main et exige CI; release operator approuve le SHA exact.
+
+Recette finale: SHA approuvé = SHA servi; TLS strict; /health 200, /ready 200 avec schéma/DB vérifiés, /v1/sites anonyme 401; migrations et quota vérifiés; deux tenants isolés et providers réels. Ne pas utiliser curl -k comme preuve.
+
+Aucun merge, dispatch/deploy, DNS/Coolify/DB/V1 write, secret, email, achat, paiement, reset ou déconnexion. `inntime.ca` intact.

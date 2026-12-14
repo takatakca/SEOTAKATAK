@@ -793,3 +793,47 @@ Point de départ `05350377`. [CI réussie](https://github.com/takatakca/SEOTAKAT
 - Source review covers JWT, route scoping, PostgREST, SQL migrations, page/backlink audits, Merchant API and tests. No code change yet at this checkpoint. Planned branch-only work: prevent docs/tests/tooling-only pushes from starting production Coolify deploys; align JWT issuer constraints with verifier; add regression tests; then update all handoff files and Drive. No merge or deployment.
 - Owner gates: DNS owner aligns parent/child NS; infrastructure owner privately confirms vps1 public IPv4 and correct host routing/trusted TLS; DB owner resolves `/ready=503` and verifies approved PostgreSQL schema/migrations; V1 coordinator proves real routes, tenant A/B isolation and Merchant OAuth. Do not guess/publish an origin address. Release NOT LIVE.
 - No email, purchase, account/email change, sign-in/out, reset, DNS/Coolify/database mutation, production rerun, migration, secret-value inspection or other-app action.
+
+## 2026-12-13 21:06 EST — FINALISATION SEOTAKATAK — ChatGPT
+
+### État GitHub vérifié
+- `main` = `62cd1921195890aa6a043354e07a89620d213c77`, toujours `protected=false`; aucune protection CI obligatoire vérifiée.
+- PR #13 `e535b4e7ea00076eca9a579815330f5357255bae`, ouverte/brouillon/non fusionnée, base ancienne `43887a525da6fb0992a701e3cbbc28d7baeaae51`.
+- PR #14 ouverte/brouillon/non fusionnée, base main exacte `62cd1921195890aa6a043354e07a89620d213c77`, tête code `e826d815c74025b49e68591e4ba8b74268614f78`.
+- CI #159, run `49196502896`, job `151343642774`, SUCCESS sur la tête `e826d815`: `npm run check` (119/119 tests), syntaxe shell, qualification de release simulée, régression file Coolify, PostgreSQL jetable/isolation tenant et Docker build, tous SUCCESS.
+- Le commit initial de fonctionnalité `3a95d0d5` avait un échec de test uniquement dû à une assertion regex de nom de fichier trop échappée; correction dans `e826d815`, puis CI #159 entièrement verte.
+- Main n'a pas changé. Déploiement #156, run `49196548366`, est SKIPPED sur main `62cd1921`; aucune production n'a été déployée. Le workflow main reste déclenché par `workflow_run` après CI push main; le workflow manuel exact-SHA de PR #14 n'est pas dans main.
+
+### Amélioration concurrentielle implémentée
+Concurrent direct: Ahrefs Site Audit. La page produit officielle annonce 180+ problèmes SEO/AEO, comparaison des crawls et export groupé ZIP/CSV; les articles d'aide décrivent l'historique des crawls (12 mois) et les comparaisons. L'article d'export détaillé décrit encore une exportation par problème; ne pas affirmer une parité globale ou une limitation concurrente absolue.
+Sources officielles:
+- https://ahrefs.com/site-audit
+- https://help.ahrefs.com/en/articles/5192078-how-to-compare-changes-between-two-crawls-in-site-audit
+- https://help.ahrefs.com/en/articles/4706556-why-can-t-i-see-my-previous-crawl-reports-in-site-audit
+- https://help.ahrefs.com/en/articles/2646667-how-to-export-site-audit-report
+
+Code ajouté sur la branche PR #14 seulement, commit `3a95d0d5` puis correction test `e826d815`:
+- `POST /v1/sites/:siteId/audit/pages/export`: export CSV groupé d'un audit multi-pages borné.
+- Authentification JWT signée avec permission `seo:manage`, espace client dérivé du token et site déjà vérifié par DNS.
+- Lignes par constat/URL avec gravité, source, couverture et date; états explicites `not_resampled`, `appeared`, `still_present`, `no_longer_observed_not_verified_fixed`, `added`.
+- Protection contre l'injection de formules CSV; aucun lien public, stockage, historique, crawler, migration ou appel externe ajouté.
+- Le code n'affirme pas qu'une page absente a été réparée; l'export reste limité aux observations fournies par l'appelant.
+- Fichiers modifiés: `src/audit-page-set.mjs`, `src/app.mjs`, `tests/audit-page-set.test.mjs`, `tests/engine.test.mjs`, `README.md`.
+
+### Preuve LIVE et blocages
+**VERDICT: NOT LIVE / NON FINALISÉ.** La CI valide le code, pas la production. Dernière preuve publique valide: PR #13 probe run `48832923642`, attempt 6, job `151267885161`, 2026-12-13 17:32 EST. Elle confirme NXDOMAIN A/AAAA/CNAME, SOA `2026121001`, délégation parent .ca MochaHost vs NS enfant MySecureCloudHost, certificat `TRAEFIK DEFAULT CERT` sur les deux IP candidates, HTTPS strict HTTP 000 et diagnostic sans validation TLS 503 sur /health, /ready et /v1/sites. Aucun SHA de production ni route applicative saine prouvé.
+- Une nouvelle tentative d'accès web direct à dns.google et aux routes SEO a retourné « inaccessible »; ce n'est pas une nouvelle preuve DNS et ne remplace pas le probe public.
+- Accès navigateur opérateur indisponible; aucune inspection Coolify ou PostgreSQL de production.
+- Le statut main non protégé reste un risque de gouvernance.
+
+### Prochaines actions exactes — responsables
+1. **Propriétaire DNS/registrar:** choisir l'autorité voulue, réconcilier la délégation parent .ca et les NS de la zone enfant, préserver apex/www/MX/TXT/DKIM et autres records; obtenir l'IPv4 publique réelle de vps1 auprès de l'infrastructure avant de publier `seo A`. Ne pas déduire vps1 de l'IP apex.
+2. **Opérateur Coolify/infrastructure:** accès lecture seule; confirmer serveur vps1 UUID `vciqinvdsxjknbwztsuosthj`, application `fclefk1pcb8syvkwljmpmkka`, IP, image/SHA en cours, queue, Auto Deploy, routage hostname et certificat TLS de confiance.
+3. **Propriétaire DB:** confirmer la base PostgreSQL/PostgREST existante autorisée, sauvegarde/restauration, migrations 0001–0005 et permissions quota; lancer d'abord `scripts/check-service-access.sql` (catalogue seulement). Aucun grant ni replay de migration sans approbation distincte.
+4. **Coordinateur TAKATAK V1:** confirmer runtime `SEOTAKATAK_API_URL` et `SEOTAKATAK_SIGNING_KEY`; fournir deux tokens `seo:view` de 60 secondes pour deux tenants autorisés et un site tenant A; exécuter `npm run smoke:live-tenants`; compléter les vrais reads Google Search Console et OAuth/account mapping Merchant. Le bridge V1 actuel n'expose pas encore les routes Merchant inspect/diagnostics.
+5. **Admin dépôt / release operator:** activer et vérifier règles de protection main et CI obligatoire; examiner PR #14 et prendre la décision explicite de release SHA exact. Ne pas fusionner ou dispatcher avant toutes les gates.
+
+### Recette GO obligatoire
+DNS correct et IP vps1 attestée; route Coolify correcte et TLS valide sans contournement; SHA approuvé identique au SHA servi; HTTPS /health=200, /ready=200 (DB/schéma vérifiés), /v1/sites anonyme=401; migrations/permissions réelles; isolation A/B et neuf contrôles read-only V1; lectures GSC et Merchant réelles; protection main/CI et décision release explicite.
+
+Aucune fusion, aucun dispatch/deploy production, aucun rerun production, aucune écriture DNS/Coolify/DB/V1, aucun secret consulté, aucun email, achat/paiement, reset ou déconnexion. `inntime.ca` intact.

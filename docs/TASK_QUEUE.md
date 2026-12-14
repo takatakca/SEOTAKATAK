@@ -516,3 +516,21 @@ Run locally: `npm run check` (Node 22), `docker build -t seotakatak:ci .` and `b
 - Historical GitHub issue #1 is currently CLOSED (last updated 2026-12-11T00:10:37Z), although its body and latest comments document the unresolved live deployment/DNS blockers. Its closed state must not be interpreted as LIVE acceptance. No issue-state change was made; the current owner action queue remains in these release-gate notes.
 - Exact owner/operator next actions remain: (1) DNS owner chooses the intended authoritative provider and aligns .ca parent delegation with child-zone NS; preserve apex/www/MX and all unrelated records; only add `seo` after infrastructure confirms the actual public IP of app-assigned vps1. (2) Coolify operator confirms vps1/vps2 public IP roles, running image SHA, domain routing and trusted TLS certificate. (3) DB owner resolves /ready 503 and verifies approved Postgres/PostgREST/schema/migrations/backups. (4) V1 coordinator completes required routes/permissions, JWT tenant A/B isolation and Merchant OAuth mapping. (5) Repository administrator enables and verifies required CI branch protection. Do not guess server IP, write DNS, alter Coolify/DB, merge PR #13 or retry production before those gates are resolved.
 - Google Drive remains `DISABLED_BY_ADMIN`, installation policy `NOT_AVAILABLE`, `installed=false`; no Drive tools available and no Drive sync claimed. No email, purchase/payment, production rerun, DNS/Coolify/database mutation, secret inspection, or personal-data approval/sharing. Release remains **NOT LIVE**.
+
+## 2026-12-13 21:06 EST — file de travail finale après export CSV
+
+### Terminé et vérifié
+- PR #14 branche draft: export CSV groupé stateless des constats audit pages, tenant/JWT/site DNS vérifié, provenance et états de comparaison explicites.
+- CI #159 run `49196502896` SUCCESS: 119/119 Node tests, shell, release-gate mock, Coolify queue regression, PostgreSQL disposable tenant isolation et Docker build.
+- Documentation API README actualisée. Concurrent direct Ahrefs Site Audit étudié; capacité d'export groupé implémentée sans crawler/historique/persistance.
+- Main inchangée; PR #14 toujours brouillon/non fusionnée; deploy #156 SKIPPED.
+
+### Actions bloquantes par ordre de dépendance
+1. DNS owner: confirmer autorité, aligner parent .ca et NS enfant, préserver records web/mail; obtenir IPv4 publique réelle vps1; seulement ensuite créer `seo A`.
+2. Coolify operator: confirmer vps1 UUID `vciqinvdsxjknbwztsuosthj`, app `fclefk1pcb8syvkwljmpmkka`, IP, image/SHA, queue, Auto Deploy, route et TLS valide.
+3. DB owner: confirmer cible PostgreSQL/PostgREST autorisée, backup/restore, migrations 0001–0005, rôles/quota; exécuter `scripts/check-service-access.sql` avant toute mutation.
+4. V1 coordinator: runtime URL/key, deux tokens `seo:view` tenant A/B, site A existant, `npm run smoke:live-tenants`, neuf contrôles et vrais accès GSC/Merchant OAuth; le bridge ne mappe pas encore Merchant inspect/diagnostics.
+5. Repo admin/release: activer branch protection et checks requis; décision explicite PR #14/SHA exact; seulement après gates, exécuter release approuvée et tests stricts.
+
+### Critère de clôture
+Aucune tâche n'est LIVE tant que DNS/TLS/SHA/health/ready/anonymous 401/DB/tenant isolation/GSC/Merchant ne sont pas prouvés. Statut actuel NOT LIVE. Aucun email, paiement, DNS/Coolify/DB/V1 write, merge ou production dispatch. `inntime.ca` intact.
