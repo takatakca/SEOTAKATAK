@@ -84,7 +84,7 @@ V1 PR [#619](https://github.com/takatakca/takatak-v1/pull/619) is OPEN / DRAFT, 
 
 ## 6. Workspace and action limits
 
-- Google Drive integration is `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no SEOTAKATAK Drive file appeared in the Library search. No Drive note read/write can be claimed. An administrator must restore Drive connector availability; this GitHub branch is the current continuity record.
+- In this session, Plugin Management reports Google Drive `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`, no Drive action is available in the tool list, and the Library SEO search returned no matching Drive file. I therefore could not read or write the Drive note from this session. A separate PR #14 comment `7697195025` at 2026-12-14T11:26:29Z reports that another pass appended to and read back the Drive journal; that is evidence of work in another session, not proof of current availability here. Preserve that distinction and do not claim the Drive mirror is globally untouched or currently synchronized without a fresh accessible readback.
 - The global agent board `foodhubca#105` rejected a claim comment with HTTP 403 because commenting is disabled after 2,500 comments. The failure is recorded; no posted comment is claimed.
 - No DNS, Coolify, PostgreSQL, migration, production app, secret, customer account, payment, purchase, email, reset or sign-out action was performed.
 
