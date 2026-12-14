@@ -4,7 +4,7 @@ import { DatabaseError } from './store.mjs';
 import {issueChallenge,challengeDetails,verifySiteTxt,CHALLENGE_MAX_AGE_MS} from './verification.mjs';
 import {apiRateGate} from './rate-limit.mjs';
 import {createMerchantReader,MerchantApiError} from './merchant.mjs';
-import {auditPageSet} from './audit-page-set.mjs';
+import {auditPageSet,auditPageSetCsv} from './audit-page-set.mjs';
 import {auditOwnedPage} from './technical-audit.mjs';
 import {verifyBacklinkObservation,verifyBacklink,BacklinkVerificationError} from './backlink-verification.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -212,6 +212,19 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
      throw error;
     }
    }
+   if(parts.length===6&&parts[3]==='audit'&&parts[4]==='pages'&&parts[5]==='export'&&method==='POST'){
+    if(!site.verified_at)return fail(409,'site_not_dns_verified');
+    try{
+     const processedAt=new Date().toISOString();
+     const report={...auditPageSet(site.domain,json),processedAt};
+     return {code:200,raw:auditPageSetCsv(report),contentType:'text/csv; charset=utf-8',
+      fileName:'seotakatak-audit-'+processedAt.slice(0,10)+'.csv'};
+    }catch(error){
+     if(error instanceof TypeError)return fail(400,'invalid_audit_pages');
+     throw error;
+    }
+   }
+
    if(parts.length===5&&parts[3]==='audit'&&parts[4]==='technical'&&method==='POST'){
     if(!site.verified_at)return fail(409,'site_not_dns_verified');
     try{

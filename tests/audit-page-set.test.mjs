@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {auditPageSet} from '../src/audit-page-set.mjs';
+import {auditPageSet,auditPageSetCsv} from '../src/audit-page-set.mjs';
 
 const domain='example.com';
 const page=(path,extra={})=>({url:'https://example.com/'+path,status:200,title:'Page '+path,
@@ -51,4 +51,21 @@ test('observations for separate groups or different crawler policies retain thei
   aiCrawlerRules:{[i<2?'GPTBot':'ClaudeBot']:'disallow'}})));
  for(const id of ['duplicate_title','ai_crawler_blocked'])
   assert.deepEqual(r.issues.filter(x=>x.id===id).map(x=>x.pages),[[0,1],[2,3]]);
+});
+
+
+test('bulk CSV preserves provenance and distinguishes missing or unobserved pages from verified repairs',()=>{
+ const current=[page('a',{title:'Current title'}),page('b',{viewport:false})];
+ const previous=[page('a',{title:''}),page('gone',{title:''})];
+ const result=report(current,previous);
+ const csv=auditPageSetCsv({...result,processedAt:'2026-12-13T21:00:00.000Z'});
+ assert.match(csv,/site_domain,source,coverage,independently_fetched,processed_at,row_type,page_url,http_status,issue_id,severity,state,message/);
+ assert.match(csv,/caller_supplied_observations/);
+ assert.match(csv,/bounded_page_samples/);
+ assert.match(csv,/no_longer_observed_not_verified_fixed/);
+ assert.match(csv,/not_resampled/);
+ assert.match(csv,/still_present|appeared|added/);
+ assert.match(csv,/no_finding_observed/);
+ const injected=auditPageSetCsv({...result,siteDomain:'=HYPERLINK("x","x")'});
+ assert.ok(injected.includes("'=HYPERLINK"));
 });
