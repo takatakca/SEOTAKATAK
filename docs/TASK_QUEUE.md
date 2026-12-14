@@ -632,3 +632,10 @@ Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/co
 6. GitHub admin: enable required CI protection for main (currently false; protection API 403).
 
 Do not duplicate PR #15 CSV, PR #16 skip/measurement evidence or PR #17 static JSON-LD integration. No production mutation or deployment until exact owner gates pass. Full checkpoint: [2026-12-14-0808-seotakatak-successor.md](docs/checkpoints/2026-12-14-0808-seotakatak-successor.md).
+
+
+## 2026-12-14 08:18 EST — SEO post-sync follow-up
+
+- Keep PR #17 in Draft. Its exact-head CI remains green, but it is now 2 ahead / 1 behind main after the docs-only canonical checkpoint; reconcile base only through normal review/owner direction. No rebase or merge performed.
+- Continue to require DNS/vps1, Coolify/TLS/SOURCE_COMMIT, approved DB/backup, V1 tenant/OAuth, main branch protection and product approval for JS rendering/scheduler before release.
+- Do not repeat PR #15 CSV, PR #16 skip/measurement or PR #17 JSON-LD work.

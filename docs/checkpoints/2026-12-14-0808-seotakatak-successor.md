@@ -42,3 +42,13 @@ PR #15 CSV and PR #16 crawler-coverage work are not to be duplicated. The free b
 After those confirmations, repeat strict HTTPS checks and verify 200/200/401, /ready, served SHA and real tenant isolation before any release decision. Keep PR #17 in Draft for review; no merge or deployment is included here.
 
 Drive checkpoint read back successfully: https://docs.google.com/document/d/1Z3q_6WJPnHuleDYqaGr3uxlEN55X49Bo_n4Mw6fAi6g/edit?usp=drivesdk
+
+
+## 2026-12-14 08:18 EST — post-sync verification addendum
+
+- The 08:08 documentation checkpoint was committed to main as `0261a15cc4eaaace2b5991f94957124c5a239b2f` with `[skip ci]`; exact push-event workflow lookup returned zero runs, so no CI or production deploy was triggered.
+- Rechecking PR #17 after the canonical main documentation update: it remains OPEN/DRAFT/UNMERGED at HEAD `bda86ae887848d656a991765c588906458b2bedb`, still backed by exact-head CI #191 SUCCESS (163/163). Its base remains `4c233d8301272a8fa4faf44645158a1789cfecc2`; compare against main `0261a15cc4eaaace2b5991f94957124c5a239b2f` now reports 2 ahead / 1 behind, diverged, mergeable=false/dirty. This is a documentation-only base drift from canonical note synchronization, not a code or CI regression. No rebase, retarget, merge or deployment was attempted.
+- The Drive note `2026-12-14 08-08 EST — SEOTAKATAK — Reprise et qualification PR #17` was created in the canonical SEOTAKATAK folder and read back successfully. A separate post-sync Drive addendum will record the resulting PR base drift.
+- Production remains NO-GO / NOT LIVE: latest public probe #11 attempt 13 still shows NXDOMAIN, parent/child NS mismatch, default Traefik certificates, strict HTTPS HTTP 000 and generic Coolify 503. DNS, Coolify, DB, V1, branch protection and product approvals remain outstanding.
+
+No production mutation, CI rerun, deployment, DNS/Coolify/DB/V1 change, real crawl/scheduler activation, email/external send, purchase, reset, disconnect or account change.

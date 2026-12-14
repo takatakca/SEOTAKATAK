@@ -863,3 +863,8 @@ Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/co
 ## 2026-12-14 08:08 EST — SEO successor handoff
 
 Current exact state and next actions: [checkpoint](docs/checkpoints/2026-12-14-0808-seotakatak-successor.md). PR #17 exact HEAD `bda86ae887848d656a991765c588906458b2bedb` passed CI #191 / run 49280151924 (163/163 Node; disposable PostgreSQL/PostgREST tenant A/B; Docker image revision smoke 4/4). PR #17 remains OPEN/DRAFT/UNMERGED. Latest public-only probe #11 attempt 13 (run 48832923642) still shows authoritative/recursive NXDOMAIN, parent/child NS mismatch, default Traefik certs, strict HTTPS HTTP 000 and generic Coolify 503 diagnostics; API LIVE 0/3. Main is `4c233d8301272a8fa4faf44645158a1789cfecc2`, unprotected, rulesets empty, protection API 403. V1 PR #619 remains a separate draft dependency. No merge/deploy/DNS/Coolify/DB/V1 mutation, real crawl/scheduler, email/external send, purchase, reset, disconnect or account change. Drive checkpoint: https://docs.google.com/document/d/1Z3q_6WJPnHuleDYqaGr3uxlEN55X49Bo_n4Mw6fAi6g/edit?usp=drivesdk
+
+
+## 2026-12-14 08:18 EST — post-sync PR #17 base status
+
+After the canonical notes commit `0261a15` ([skip ci], zero push workflow runs), PR #17 remains OPEN/DRAFT/UNMERGED at exact CI-passing HEAD `bda86ae`, but its base is still `4c233d83`; compare with main now reports 2 ahead / 1 behind and mergeable=false/dirty. This is docs-only base drift, not a code regression. No rebase/retarget/merge/deploy. Full addendum: [checkpoint](docs/checkpoints/2026-12-14-0808-seotakatak-successor.md).

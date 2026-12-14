@@ -581,3 +581,8 @@ Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/co
 - No email/external send, purchase/payment, reset, disconnect or account change.
 
 Evidence: [SEO successor checkpoint](docs/checkpoints/2026-12-14-0808-seotakatak-successor.md).
+
+
+## 2026-12-14 08:18 EST — post-sync decision
+
+The canonical docs-only main commit `0261a15` intentionally used `[skip ci]` and triggered zero push CI runs. PR #17 is now 2 ahead / 1 behind main and non-mergeable due to documentation-only base drift; preserve its Draft state and do not rebase, retarget or merge without normal owner review. Production remains NO-GO.
