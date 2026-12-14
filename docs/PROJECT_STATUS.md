@@ -399,3 +399,12 @@ The backend now uses both existing process-local rate controls and an atomic Pos
 - Backend main `da05f63...` has no push CI due `[skip ci]`; deploy #189 SKIPPED. PR #17 exact-head CI passes but remains draft; #14/#15 have no exact-head CI and are diverged; #16 exact CI passes but is stacked.
 - V1 main `5caadd1...` CI #2310 passes, but current-head production deploy #1577 and staging deploy #1890 are SKIPPED. Last code production deploy #1555 failed with webhook HTTP 502 x3. V1 PR #619 has 147/147 CI pass but is draft and 6 commits behind current main.
 - Google Drive is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`, not installed; no Drive note was written. No merge, deploy, migration, DNS/Coolify mutation, secret inspection, email, external message, purchase, reset or sign-out.
+
+
+## 2026-12-14 22:54 UTC — post-note branch-head reconciliation
+
+- The six documentation-file commits in this pass advanced the diagnostic branch to exact HEAD `e38fa1913818fa32ebf814c6b3ecaa096561e25d`. PR #13 now points to that exact head, remains OPEN / DRAFT / UNMERGED / mergeable=false, and still targets an old base `43887a525da6fb0992a701e3cbbc28d7baeaae51`.
+- Exact comparison current backend main `da05f63ec9cb68250f64fe0b9f52ee0750338bcd` → diagnostic branch HEAD `e38fa191...`: **51 ahead / 104 behind / DIVERGED**. No exact-head CI was triggered for the documentation SHA. Do not merge/rebase this diagnostic branch as a release.
+- The latest backend Actions list remains deploy #189 SKIPPED and PR #17 CI #192 SUCCESS; no later backend production deployment is listed.
+- Latest V1 Actions on main `5caadd1befa9e590c96dc219c5f72dbeebdb10a5` remain production #1577 SKIPPED, staging #1890 SKIPPED and artifact verification #1818 SKIPPED. Main CI #2310 succeeded. No later V1 deploy for this exact main SHA was listed in the current Actions page.
+- All six note updates were read back; their latest blobs contain the attempt-16 DNS/API and attempt-7 Coolify results plus Drive-disabled status. Google Drive itself remains inaccessible; no Drive sync claimed.
