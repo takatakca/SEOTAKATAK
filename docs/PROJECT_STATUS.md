@@ -1,3 +1,11 @@
+## 2026-12-14 12:51 UTC — why production workflow #188 is skipped
+
+- SEO main SHA `4c233d8301272a8fa4faf44645158a1789cfecc2` commit message is `docs: record SEO successor checkpoint 2026-12-14 04:53 EST [skip ci]`; commit file list is documentation-only (WORKLOG, AGENT_HANDOFF, DECISIONS, DEPLOYMENT, LIVE_RELEASE_GATE, PROJECT_STATUS, TASK_QUEUE, checkpoint).
+- Exact-main push CI lookup for that SHA returns **0** runs. The checked-in `.github/workflows/ci.yml` only triggers on `push: branches: [main]` and `pull_request`; `[skip ci]` on the current main docs commit suppresses the main push CI.
+- `.github/workflows/deploy.yml` is triggered by `workflow_run` of “SEOTAKATAK CI” completed, but the deploy job condition explicitly requires upstream `conclusion == success`, `head_branch == main`, and upstream `event == push`.
+- Latest deployment run #188 / `49280251831` and prior #187 / `49279337792` are `workflow_run` event, completed **SKIPPED**. They contain only one skipped deploy job; no Coolify request/job log exists. This is not proof of an accepted deployment, nor of current app health.
+- No manual dispatch was attempted. Production workflow #188 is skipped because no qualifying successful push CI for current main SHA exists; even after that, trusted DNS/TLS/app readiness remains independently unverified. No DNS, Coolify or database change was made.
+
 # 2026-12-14 — current SEO live gates (NO-GO)
 
 Latest public-only probe [48832923642 attempt 13](https://github.com/takatakca/SEOTAKATAK/actions/runs/48832923642/job/151651304323) finished SUCCESS at 12:44:13Z. It confirms: all four .ca parent authorities delegate to latte.ns.mochahost.com + mocha.ns.mochahost.com; both child authorities publish NS ns1–ns4.mysecurecloudhost.com and directly return NXDOMAIN for seo.takatak.ca; recursive local/8.8.8.8/1.1.1.1 also NXDOMAIN. Candidate IPs 31.220.96.134 and 209.145.49.63 both serve a generic Traefik default certificate. Strict HTTPS to /health, /ready, /v1/sites = HTTP 000; insecure diagnostics = generic Coolify 503. Application /ready has not been reached or certified.
