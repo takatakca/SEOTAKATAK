@@ -73,7 +73,8 @@ function summarizeRows(opportunities,prospects,briefs){
 }
 export const validateDomain=domain;
 export const validateSearchConsoleRows=searchRows;
-export async function dispatch({method,path,authorization,body,query},{store,signingKey,dnsLookup,rateGate=apiRateGate,merchantReader,backlinkVerifier=verifyBacklink}){
+export const AUDIT_HISTORY_DEADLINE_MS=26_000;
+export async function dispatch({method,path,authorization,body,query,signal:clientSignal},{store,signingKey,dnsLookup,rateGate=apiRateGate,merchantReader,backlinkVerifier=verifyBacklink}){
  if(method==='GET'&&path==='/health')return ok({status:'ok',service:'seotakatak'});
  if(method==='GET'&&path==='/ready'){
   if(!store||!signingKey||signingKey.length<32)return fail(503,'not_configured');
@@ -83,6 +84,9 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
  const identity=verifyBearer(authorization,signingKey);
  if(!identity)return fail(401,'unauthorized');
  const parts=path.split('/').filter(Boolean),tenantId=identity.tenantId;
+ const auditHistoryRead=method==='GET'&&/^\/v1\/sites\/[0-9a-f-]{36}\/audit\/history(?:\/[0-9a-f-]{36}\/export)?$/i.test(path);
+ const auditDeadline=auditHistoryRead?AbortSignal.timeout(AUDIT_HISTORY_DEADLINE_MS):null;
+ const operationSignal=auditDeadline&&clientSignal?AbortSignal.any([auditDeadline,clientSignal]):auditDeadline??clientSignal;
  const merchantInspectRoute=parts.length===5&&parts[0]==='v1'&&parts[1]==='sites'&&
    ID.test(parts[2])&&parts[3]==='merchant'&&
    (parts[4]==='inspect'||parts[4]==='diagnostics')&&method==='POST';
@@ -101,7 +105,7 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
  if(!local.allowed)return fail(429,'rate_limited',{'Retry-After':String(local.retryAfter)});
  if(typeof store?.consumeQuota==='function'){
   try{
-   const shared=await store.consumeQuota(tenantId,identity.subject,bucket);
+   const shared=await store.consumeQuota(tenantId,identity.subject,bucket,{signal:operationSignal});
    if(!shared.allowed)return fail(429,'rate_limited',{'Retry-After':String(shared.retryAfter)});
   }catch{return fail(503,'rate_limit_unavailable');}
  }
@@ -148,7 +152,7 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
    }
   }
   if(parts.length>=3&&parts[1]==='sites'&&ID.test(parts[2])){
-   const siteId=parts[2],site=await store.ownedSite(tenantId,siteId);
+   const siteId=parts[2],site=await store.ownedSite(tenantId,siteId,{signal:operationSignal});
    if(!site)return fail(404,'site_not_found');
    if(parts.length===3&&method==='GET')return ok({site:publicSite(site)});
    if(parts.length===3&&method==='DELETE'){
@@ -206,7 +210,7 @@ export async function dispatch({method,path,authorization,body,query},{store,sig
    }
 
    if(parts[3]==='audit'&&['history','policy'].includes(parts[4]))
-    return await auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store});
+    return await auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store,signal:operationSignal});
 
    if(parts.length===5&&parts[3]==='audit'&&parts[4]==='pages'&&method==='POST'){
     if(!site.verified_at)return fail(409,'site_not_dns_verified');

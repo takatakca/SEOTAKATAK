@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dispatch} from '../src/app.mjs';
 import {issueToken} from '../src/auth.mjs';
-import {createStore} from '../src/store.mjs';
+import {createStore,POSTGREST_REQUEST_TIMEOUT_MS} from '../src/store.mjs';
+import {AUDIT_HISTORY_DEADLINE_MS} from '../src/app.mjs';
 import {historyReport} from '../src/audit-history.mjs';
 import {compareAuditReports} from '../src/audit-page-set.mjs';
 
@@ -256,4 +257,9 @@ test('integrated stored CSV rejects contradictory type evidence and keeps legacy
  const legacy={...p};delete legacy.structuredDataTypes;
  store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',{...original,pages:[legacy]});
  assert.equal((await req('GET',route)).code,200);
+});
+
+test('history deadline exceeds the PostgREST request timeout at the approved budgets',()=>{
+ assert.equal(POSTGREST_REQUEST_TIMEOUT_MS,8000);
+ assert.equal(AUDIT_HISTORY_DEADLINE_MS,26000);
 });

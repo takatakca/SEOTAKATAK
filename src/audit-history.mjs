@@ -22,7 +22,7 @@ export function historyReport(domain,pages){
  if(Buffer.byteLength(JSON.stringify(report),'utf8')>180000)throw new TypeError('history report too large');
  return report;
 }
-export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store}){
+export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store,signal}){
  if(store?.auditHistoryEnabled!==true)return fail(503,'audit_history_disabled');
  if(!site.verified_at)return fail(409,'site_not_dns_verified');
  if(parts.length===5&&parts[4]==='policy'){
@@ -50,7 +50,7 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
    const offsetText=query?.offset??'0';
    if(typeof offsetText!=='string'||!/^(0|[1-9][0-9]{0,2})$/.test(offsetText)||Number(offsetText)>100)
     return fail(400,'invalid_audit_history_page');
-   const offset=Number(offsetText),r=await store.listAuditSnapshots(tenantId,siteId,offset);
+   const offset=Number(offsetText),r=await store.listAuditSnapshots(tenantId,siteId,offset,{signal});
    return ok({siteId,snapshots:r.items.map(snapshotFields),offset,limit:25,hasMore:r.hasMore,
     nextOffset:r.hasMore?offset+r.items.length:null});
   }
@@ -58,7 +58,7 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
  // Export the immutable, active, tenant-scoped snapshot, never browser-supplied evidence.
  if(parts.length===7&&parts[4]==='history'&&ID.test(parts[5])&&parts[6]==='export'&&method==='GET'){
   if(query&&Object.keys(query).length)return fail(400,'invalid_audit_export_query');
-  const current=await store.getAuditSnapshot(tenantId,siteId,parts[5]);
+  const current=await store.getAuditSnapshot(tenantId,siteId,parts[5],{signal});
   if(!current)return fail(404,'audit_snapshot_not_found');
   if(typeof current.id!=='string'||current.id.toLowerCase()!==parts[5].toLowerCase())
    return fail(503,'audit_history_unavailable');
@@ -70,7 +70,7 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
  if(parts.length===6&&parts[4]==='history'&&method==='GET'&&ID.test(parts[5])){
   const compareTo=query?.compareTo;
   if(compareTo!==undefined&&(typeof compareTo!=='string'||!ID.test(compareTo)||compareTo.toLowerCase()===parts[5].toLowerCase()))return fail(400,'invalid_audit_comparison');
-  const current=await store.getAuditSnapshot(tenantId,siteId,parts[5]);
+  const current=await store.getAuditSnapshot(tenantId,siteId,parts[5],{signal});
   if(!current)return fail(404,'audit_snapshot_not_found');
   let comparison=null;
   if(compareTo!==undefined){
