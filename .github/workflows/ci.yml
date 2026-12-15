@@ -83,6 +83,10 @@ jobs:
             while IFS= read -r ns; do
               [[ -n "$ns" ]] || continue
               echo "CHILD_AUTHORITY=$ns"
+              echo "CHILD_ZONE_SOA"
+              dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" SOA || true
+              echo "CHILD_ZONE_NS"
+              dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
               for type in A AAAA CNAME; do
                 echo "CHILD $host $type"
                 dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
