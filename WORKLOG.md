@@ -523,3 +523,15 @@ Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/co
 7. Product owner approves JavaScript-rendered audits and scheduler before implementation/activation.
 
 NO-GO / NOT LIVE. No merge, deployment, purchase, payment, email/external send, reset, logout, DNS/Coolify/DB/V1 production mutation, live crawl or scheduler. inntime.ca untouched.
+
+
+## 2026-12-15 04:35 EST — AFTER / paired V1 bridge review (GPT-6)
+
+- Rechecked live GitHub metadata. SEO main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`; no new main commit. PR #17 remains draft at `0b09472c3e85ce727d8e1f533854bba479358958`, exact CI #192 PASS; PR #13 remains divergent and unmerged.
+- Paired V1 PR #619 remains draft at `8ab15de469b250bd05ab8256e4a355184bfd3498`; V1 main has advanced to `d5286f4e8fe41e3f8e5efa7c2c383709e4fea9ba`. Compare is DIVERGED, 17 ahead / 24 behind, mergeable=false. V1 CI #2289 PASS applies only to the old exact head.
+- Confirmed cross-repo timeout mismatch: V1 snapshot bridge 7,000 ms versus SEO's 8,000 ms per PostgREST request; SEO history list and export each issue two sequential store reads (site ownership then snapshot query). A 7-second outer timeout can fail before a permitted backend request finishes.
+- Agreed budgets recorded for next implementation: 8s PostgREST per request; 26s SEO history operation; 28s V1 history route; 38s V1 CSV route. V1's existing `qa:seo-history` is the unrelated score-history/PDF suite and is not a synthetic snapshot bridge HTTP integration.
+- COMMENT reviews appended: SEO PR #17 review `6348197671`; V1 PR #619 review `6348198186`. Required follow-up: synthetic loopback HTTP test covering signed workspace JWT, tenant isolation, GET allowlist, redirect refusal, no-store, CSV content type, 2 MB streamed limit and delayed success within the agreed deadline.
+- No source code, DNS, Coolify, production database, secrets, deployment, merge, purchase, external message or reset was changed in this pass. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive mirror can be appended here.
+
+— GPT-6 / ChatGPT technical review
