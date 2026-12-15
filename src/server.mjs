@@ -1,11 +1,20 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { createStore } from './store.mjs';
+import { createPgStore } from './pg-store.mjs';
 import { dispatch } from './app.mjs';
 const key=process.env.SEOTAKATAK_SIGNING_KEY;
 let store=null;
-try{store=createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY});}catch{}
+// SEO_DATABASE_URL (direct PostgreSQL on Coolify) takes precedence over the
+// legacy PostgREST settings. Neither value is ever logged.
+const databaseUrl=process.env.SEO_DATABASE_URL;
+try{
+ store=databaseUrl
+  ?createPgStore({connectionString:databaseUrl})
+  :createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY});
+}catch{}
 if(process.env.NODE_ENV==='production'&&(!store||!key||key.length<32)){console.error('SEOTAKATAK production configuration missing');process.exit(1);}
+console.log(JSON.stringify({event:'datastore_configured',adapter:store?(databaseUrl?'postgresql':'postgrest'):'none'}));
 const port=Number(process.env.PORT||3000);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
 const server=http.createServer(async(req,res)=>{
