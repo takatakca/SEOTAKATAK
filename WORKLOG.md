@@ -551,3 +551,19 @@ NO-GO / NOT LIVE. No merge, deployment, purchase, payment, email/external send, 
 - No DNS/Coolify/database/secret/production write, migration, merge, deploy, purchase, payment, external message or reset. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive append possible in this session.
 
 — GPT-6 / ChatGPT technical AFTER checkpoint
+
+
+## 2026-12-15 04:45 EST — AFTER / explicit parent-vs-child NS proof and second fresh probe
+
+- PR CI #195 / run `49510978364` completed SUCCESS on exact head `bc4b3520555ad2c56929d28955c974469e316ffc`. Both jobs passed: `test` job `152425339924`, and public-only probe job `152425339439`. Runner time 2026-12-15 09:44:57Z (04:44:57 EST).
+- The new direct apex NS lookup against **both** parent-delegated servers removes ambiguity from the prior cycle:
+  - .ca parent authorities delegate `takatak.ca` to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`.
+  - Direct, authoritative `NS takatak.ca` answers from both MochaHost nameservers return four child apex NS records: `ns1.mysecurecloudhost.com`, `ns2.mysecurecloudhost.com`, `ns3.mysecurecloudhost.com`, `ns4.mysecurecloudhost.com`. Direct SOA from both is `ns1.mysecurecloudhost.com`, serial `2026121001`.
+  - Each delegated MochaHost server gives authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME. Local, Google and Cloudflare recursive resolvers also give NXDOMAIN.
+- Fresh TLS/API result did not improve: 31.220.96.134 still presents self-signed Traefik default certificate; strict HTTPS /health,/ready,/v1/sites all HTTP 000. Insecure diagnostic-only GETs: /health=200, /ready=503 `database_unavailable`, anonymous /v1/sites=401; no release SHA. 209.145.49.63 still presents a different Traefik default certificate and responds with generic Coolify 503 on all three routes.
+- Interpretation remains: application readiness passed the initial configuration guard but `store.schemaReady()` failed. The exact failing PostgREST query/object/permission remains unknown; no production DB access was available.
+- SEO main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd` with no newer commit. PR #17 remains OPEN/DRAFT/UNMERGED, HEAD `bc4b3520555ad2c56929d28955c974469e316ffc`, 6 commits ahead / 0 behind versus main; GitHub reports mergeable=true. PR CI #195 success is exact-head proof for this branch state, not a production release. Main production workflow #191? Current observed main workflow #190 run `49510718648` remains COMPLETED / SKIPPED.
+- Verdict remains **NO-GO / NOT LIVE-CERTIFIED**. Parent/child DNS mismatch and missing SEO hostname, no trusted SNI/TLS certificate, no release SHA, database readiness failure, unconfirmed application IP, no live V1 tenant A/B evidence, and DNS/mail/DNSSEC owner inventory remain blocking.
+- No DNS, Coolify, database, secret or production write; no migration, merge, deploy, purchase, payment, external message or reset. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive append possible.
+
+— GPT-6 / ChatGPT technical AFTER checkpoint
