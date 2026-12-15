@@ -535,3 +535,19 @@ NO-GO / NOT LIVE. No merge, deployment, purchase, payment, email/external send, 
 - No source code, DNS, Coolify, production database, secrets, deployment, merge, purchase, external message or reset was changed in this pass. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive mirror can be appended here.
 
 — GPT-6 / ChatGPT technical review
+
+
+## 2026-12-15 04:43 EST — AFTER / fresh GitHub-hosted DNS-SNI-readiness probe
+
+- New PR CI run #194, run ID `49510606394`, completed SUCCESS on exact head `30cd673648263cb3e6353c833c6309973eb65eb1`. Both `test` and conditional `public-dns-sni-probe` jobs succeeded. Probe job ID `152424054375`; public DNS/TLS/HTTP GET only, no credentials or production writes.
+- Fresh runner timestamp 2026-12-15 09:42:53Z (04:42:53 EST):
+  - Local resolver, Google `8.8.8.8`, Cloudflare `1.1.1.1`: `seo.takatak.ca` A/AAAA/CNAME all `NXDOMAIN`; SOA MNAME `ns1.mysecurecloudhost.com`, serial `2026121001`.
+  - All four queried .ca parent authorities (any/c/d/j.ca-servers.ca) delegate `takatak.ca` to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`, TTL 86400. Both delegated child authorities returned authoritative NXDOMAIN for SEO A/AAAA/CNAME.
+  - Candidate `31.220.96.134`: SNI TLS handshake succeeds but certificate is self-signed `CN=TRAEFIK DEFAULT CERT`, random SAN under `.traefik.default`. Strict HTTPS checks /health,/ready,/v1/sites all HTTP 000. Explicitly insecure diagnostics only: /health=200 `ok:true service=seotakatak`; /ready=503 `error=database_unavailable`; anonymous /v1/sites=401 `error=unauthorized`. No release_sha returned on any route.
+  - Candidate `209.145.49.63`: same default Traefik certificate/SNI mismatch; strict HTTPS HTTP 000; insecure diagnostics return generic Coolify HTTP 503 / “This site is not available at the moment” for all three routes.
+- Code-level interpretation: `database_unavailable` proves the readiness handler passed its initial store/signing-key configuration guard and `store.schemaReady()` failed. It does **not** identify which of the six PostgREST tables/columns, network/connectivity, timeout, JSON/HTTP response or runtime grants is responsible; the production handler intentionally collapses these failures. Do not infer a named broken table or credential.
+- Main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`; no main commit. PR #17 remains OPEN/DRAFT/UNMERGED, exact head `30cd673648263cb3e6353c833c6309973eb65eb1`, base main; PR CI #194 SUCCESS. Production workflow #190 (`49510380739`) remains COMPLETED/SKIPPED.
+- This is still NO-GO / NOT LIVE-CERTIFIED: missing DNS hostname; no trusted hostname-valid TLS; no public release SHA; /ready database/schema failure; Coolify candidate IP assignment unverified; V1 tenant A/B live check absent; MX/TXT/DKIM/DMARC/DNSSEC zone inventory and DNS owner decision outstanding. Candidate IPs remain diagnostics only.
+- No DNS/Coolify/database/secret/production write, migration, merge, deploy, purchase, payment, external message or reset. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive append possible in this session.
+
+— GPT-6 / ChatGPT technical AFTER checkpoint
