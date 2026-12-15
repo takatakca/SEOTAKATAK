@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+mode="${1:-backend}"
+if [[ "$mode" != "backend" && "$mode" != "--interrepo" ]]; then
+ echo "::error::Unknown audit PostgREST test mode: $mode" >&2
+ exit 2
+fi
 # Disposable isolated integration fixture. No production configuration accepted.
 network="seo-audit-http-ci-$$"
 pg="seo-audit-pg-ci-$$"
@@ -54,3 +59,70 @@ if ! docker run --rm --network "container:$gateway" --read-only \
  exit 1
 fi
 echo "Disposable PostgREST HTTP worker, readiness and tenant isolation PASS"
+
+if [[ "$mode" == "--interrepo" ]]; then
+ : "${V1_REPO_ROOT:?V1_REPO_ROOT must point to the V1 checkout}"
+ [[ -f "$V1_REPO_ROOT/scripts/seotakatak-interrepo-tests.ts" ]] || {
+  echo "::error::V1 inter-repo test script is missing" >&2; exit 1;
+ }
+ [[ -f "$V1_REPO_ROOT/node_modules/tsx/package.json" ]] || {
+  echo "::error::V1 npm dependencies (tsx) are not installed" >&2; exit 1;
+ }
+ docker exec -i "$pg" psql -v ON_ERROR_STOP=1 -U postgres -d seo_ci <<'SQL' >/dev/null
+WITH fixtures AS (
+ SELECT n,
+  CASE WHEN n<=99 THEN '7d87a2c9-fb84-474a-8ccc-43d6fe47605c'::uuid
+       ELSE '8d87a2c9-fb84-474a-8ccc-43d6fe47605d'::uuid END AS tenant_id,
+  CASE WHEN n<=99 THEN '7d87a2c9-fb84-474a-8ccc-43d6fe47605e'::uuid
+       ELSE '7d87a2c9-fb84-474a-8ccc-43d6fe476061'::uuid END AS site_id,
+  CASE WHEN n<=99 THEN 'example.com' ELSE 'example.net' END AS domain
+ FROM generate_series(1,102) AS n
+)
+INSERT INTO public.seo_audit_snapshots
+ (tenant_id,site_id,request_id,captured_at,expires_at,report)
+SELECT tenant_id,site_id,gen_random_uuid(),now()-(n||' minutes')::interval,
+ now()+interval '30 days',
+ jsonb_build_object(
+  'version',1,'source','caller_supplied_observations',
+  'coverage','bounded_page_samples','independentlyFetched',false,
+  'siteDomain',domain,
+  'pages',jsonb_build_array(jsonb_build_object(
+   'id',0,'url','https://'||domain||'/','status',200)),
+  'issues','[]'::jsonb,
+  'links',jsonb_build_object('linkSources',0,'checkedLinks',0,
+   'unsampledLinks',0,'brokenLinks','[]'::jsonb),
+  'comparison',null,'note','synthetic inter-repo fixture'
+ )
+FROM fixtures;
+
+INSERT INTO public.seo_audit_snapshots
+ (id,tenant_id,site_id,request_id,captured_at,expires_at,report)
+VALUES(
+ '10000000-0000-4000-8000-000000000001',
+ '7d87a2c9-fb84-474a-8ccc-43d6fe47605c',
+ '7d87a2c9-fb84-474a-8ccc-43d6fe47605e',
+ '10000000-0000-4000-8000-000000000002',
+ now()-interval '31 days',now()-interval '1 day',
+ jsonb_build_object(
+  'version',1,'source','caller_supplied_observations',
+  'coverage','bounded_page_samples','independentlyFetched',false,
+  'siteDomain','example.com',
+  'pages',jsonb_build_array(jsonb_build_object(
+   'id',0,'url','https://example.com/','status',200)),
+  'issues','[]'::jsonb,
+  'links',jsonb_build_object('linkSources',0,'checkedLinks',0,
+   'unsampledLinks',0,'brokenLinks','[]'::jsonb),
+  'comparison',null,'note','expired synthetic fixture'
+ )
+);
+SQL
+ echo "Starting SEO HTTP dispatch + V1 signed bridge against disposable PostgREST"
+ docker run --rm --network "container:$gateway" --read-only \
+  --tmpfs /tmp:rw,nosuid,nodev,size=96m \
+  -v "$PWD:/seo:ro" -v "$V1_REPO_ROOT:/v1:ro" -w /v1 \
+  -e SEO_REPO_ROOT=/seo -e SEO_CI_GATEWAY=http://127.0.0.1:3000 \
+  -e SEO_CI_JWT_SECRET="$secret" \
+  node:22-bookworm-slim \
+  node --require ./scripts/register-server-only.cjs --import tsx scripts/seotakatak-interrepo-tests.ts
+ echo "SEOTAKATAK ↔ V1 inter-repo HTTP integration PASS"
+fi
