@@ -17,7 +17,7 @@ const fetchImpl=async(input,init)=>{
  if(source.origin!==baseUrl||!source.pathname.startsWith('/rest/v1/')){
   throw new Error('Unexpected PostgREST destination in synthetic server');
  }
- return fetch(new URL(source.pathname+source.search,gateway),init);
+ return fetch(new URL(source.pathname.slice('/rest/v1'.length)+source.search,gateway),init);
 };
 const store=createStore({baseUrl,serviceKey,fetchImpl,auditHistoryEnabled:true});
 const port=Number(process.env.PORT||3001);
@@ -31,6 +31,11 @@ const server=http.createServer(async(req,res)=>{
  catch{res.writeHead(400).end();return;}
  if(req.method==='GET'&&url.pathname==='/health'){
   res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,synthetic:true}));
+  return;
+ }
+ if(req.method==='GET'&&url.searchParams.get('ci_redirect')==='1'&&
+   /^\/v1\/sites\/[0-9a-f-]{36}\/audit\/history(?:\/[0-9a-f-]{36}\/export)?$/i.test(url.pathname)){
+  res.writeHead(302,{Location:'https://redirect-test.invalid/should-not-follow','Cache-Control':'no-store'}).end();
   return;
  }
  let body;
