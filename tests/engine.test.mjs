@@ -96,6 +96,23 @@ test('technical audit and backlink observations are verified-site and tenant sco
   assert.equal((await req('POST',auditPath,auditBody,jwt(B,['seo:manage']))).code,404);
   assert.equal((await req('POST',auditPath,auditBody,jwt(A,['seo:view']))).code,403);
   assert.equal((await req('POST',auditPath,{...auditBody,url:'https://other.example/'},jwt(A,['seo:manage']))).code,400);
+  const pageExportPath='/v1/sites/'+siteId+'/audit/pages/export';
+  const auditPage=(path,extra={})=>({url:'https://takatak.ca/'+path,status:200,title:'SEO '+path,
+   description:'Description '+path,canonical:'/'+path,robots:'index',h1Count:1,
+   imagesWithoutAlt:0,viewport:true,...extra});
+  const pageExport=await req('POST',pageExportPath,{
+   pages:[auditPage('export'),auditPage('added',{viewport:false})],
+   previousPages:[auditPage('export',{title:''}),auditPage('not-resampled')]
+  },jwt(A,['seo:manage']));
+  assert.equal(pageExport.code,200);
+  assert.equal(pageExport.contentType,'text/csv; charset=utf-8');
+  assert.equal(pageExport.fileName.startsWith('seotakatak-audit-'),true);
+  assert.equal(pageExport.fileName.endsWith('.csv'),true);
+  assert.match(pageExport.raw,/caller_supplied_observations/);
+  assert.match(pageExport.raw,/no_longer_observed_not_verified_fixed/);
+  assert.match(pageExport.raw,/not_resampled/);
+  assert.equal((await req('POST',pageExportPath,{pages:[auditPage('x')]},jwt(B,['seo:manage']))).code,404);
+  assert.equal((await req('POST',pageExportPath,{pages:[auditPage('x')]},jwt(A,['seo:view']))).code,403);
   const backlinkPath='/v1/sites/'+siteId+'/backlinks/verify-observation';
   const backlinkBody={sourceUrl:'https://publisher.example/story',targetUrl:'https://takatak.ca/guide',status:200,contentType:'text/html',links:[{href:'https://takatak.ca/guide',rel:'nofollow',anchor:'Guide'}]};
   const backlink=await req('POST',backlinkPath,backlinkBody,jwt(A,['seo:manage']));

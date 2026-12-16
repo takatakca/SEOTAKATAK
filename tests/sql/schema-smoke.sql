@@ -109,3 +109,132 @@ begin
  end if;
 end $quota_test$;
 rollback;
+
+-- Deletion RPC runtime role fixture: disposable CI only. The managed database
+-- role/grants are an independent owner-approved production gate. All synthetic
+-- rows, role attributes and fixture grants below are rolled back.
+begin;
+do $fixture_guard$
+begin
+ if current_database() <> 'seo_ci' then
+  raise exception 'Deletion RPC role fixture requires disposable seo_ci';
+ end if;
+ if not exists(select 1 from pg_roles
+  where rolname='service_role' and not rolsuper and not rolbypassrls) then
+  raise exception 'Expected bare non-superuser service_role fixture';
+ end if;
+end $fixture_guard$;
+
+insert into public.seo_sites(id,tenant_id,domain,niche,market) values
+ ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','delete-a.test','SEO tests','Canada'),
+ ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','delete-b.test','SEO tests','Canada');
+insert into public.seo_opportunities(tenant_id,site_id,keyword,source,clicks,impressions,position,priority) values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','fixture A','search_console',1,10,2,60),
+ ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','fixture B','search_console',1,10,2,60);
+insert into public.seo_prospects(tenant_id,site_id,publication,url,relevance) values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','Fixture A','https://example.org/a','Synthetic relevant opportunity');
+insert into public.seo_briefs(tenant_id,site_id,keyword,angle) values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','fixture A','Synthetic research with primary sources');
+
+-- Test actual invocation, not just the ACL catalog.
+set local role anon;
+do $anon_denied$
+begin
+ begin
+  perform public.seo_delete_site_with_receipt('20000000-0000-4000-8000-000000000001',
+   '10000000-0000-4000-8000-000000000001','delete-a.test','fixture');
+  raise exception 'Anonymous deletion RPC invocation was not denied';
+ exception when insufficient_privilege then null;
+ end;
+end $anon_denied$;
+reset role;
+set local role authenticated;
+do $authenticated_denied$
+begin
+ begin
+  perform public.seo_delete_site_with_receipt('20000000-0000-4000-8000-000000000001',
+   '10000000-0000-4000-8000-000000000001','delete-a.test','fixture');
+  raise exception 'Authenticated browser deletion RPC invocation was not denied';
+ exception when insufficient_privilege then null;
+ end;
+end $authenticated_denied$;
+reset role;
+
+-- SECURITY INVOKER cannot substitute EXECUTE for table access.
+set local role service_role;
+do $bare_denied$
+begin
+ begin
+  perform public.seo_delete_site_with_receipt('20000000-0000-4000-8000-000000000001',
+   '10000000-0000-4000-8000-000000000001','delete-a.test','fixture');
+  raise exception 'Bare service_role unexpectedly has deletion table access';
+ exception when insufficient_privilege then null;
+ end;
+end $bare_denied$;
+reset role;
+
+-- Simulate the explicitly authorized server role in a disposable fixture,
+-- never as a migration or production grant recipe. FOR UPDATE requires
+-- UPDATE privilege on at least one column; receipt RETURNING requires SELECT.
+grant usage on schema public to service_role;
+grant select,delete on public.seo_sites to service_role;
+grant update(id) on public.seo_sites to service_role;
+grant select on public.seo_opportunities,public.seo_prospects,public.seo_briefs to service_role;
+grant select,insert on public.seo_site_deletion_receipts to service_role;
+set local role service_role;
+do $rls_denied$
+begin
+ if exists(select 1 from public.seo_delete_site_with_receipt(
+  '20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
+  'delete-a.test','fixture')) then
+  raise exception 'Non-bypass role must not see protected site through RLS';
+ end if;
+end $rls_denied$;
+reset role;
+
+alter role service_role bypassrls;
+set local role service_role;
+do $runtime_deletion$
+declare
+ a uuid:='20000000-0000-4000-8000-000000000001';
+ b uuid:='20000000-0000-4000-8000-000000000002';
+ sa uuid:='10000000-0000-4000-8000-000000000001';
+ sb uuid:='10000000-0000-4000-8000-000000000002';
+ receipt record;
+begin
+ if current_user <> 'service_role' or not exists(
+  select 1 from pg_roles where rolname=current_user and not rolsuper and rolbypassrls
+ ) then raise exception 'Deletion RPC test must execute as non-superuser server role'; end if;
+ if exists(select 1 from public.seo_delete_site_with_receipt(b,sa,'delete-a.test','fixture')) or
+    exists(select 1 from public.seo_delete_site_with_receipt(a,sa,'wrong.test','fixture')) then
+  raise exception 'Wrong tenant or domain accepted by server-role RPC';
+ end if;
+ if exists(select 1 from public.seo_site_deletion_receipts where site_id=sa) then
+  raise exception 'Invalid invocation emitted a receipt';
+ end if;
+ select * into strict receipt from public.seo_delete_site_with_receipt(a,sa,'delete-a.test','fixture');
+ if receipt.receipt_id is null or receipt.deleted_site_id is distinct from sa or
+    receipt.opportunities_removed is distinct from 1 or receipt.prospects_removed is distinct from 1 or
+    receipt.briefs_removed is distinct from 1 then
+  raise exception 'Runtime-role deletion receipt invalid';
+ end if;
+ if exists(select 1 from public.seo_delete_site_with_receipt(a,sa,'delete-a.test','fixture')) then
+  raise exception 'Repeated runtime-role deletion emitted another receipt';
+ end if;
+ if exists(select 1 from public.seo_sites where id=sa) or
+    exists(select 1 from public.seo_opportunities where site_id=sa) or
+    exists(select 1 from public.seo_prospects where site_id=sa) or
+    exists(select 1 from public.seo_briefs where site_id=sa) then
+  raise exception 'Runtime-role deletion did not cascade';
+ end if;
+ if not exists(select 1 from public.seo_sites where id=sb and tenant_id=b) or
+    not exists(select 1 from public.seo_opportunities where site_id=sb and tenant_id=b) then
+  raise exception 'Other tenant fixture was modified';
+ end if;
+ if (select count(*) from public.seo_site_deletion_receipts where tenant_id=a and site_id=sa) <> 1 then
+  raise exception 'Expected exactly one runtime-role receipt';
+ end if;
+end $runtime_deletion$;
+reset role;
+rollback;
+\echo Deletion RPC non-superuser fixture PASS (disposable PostgreSQL only)

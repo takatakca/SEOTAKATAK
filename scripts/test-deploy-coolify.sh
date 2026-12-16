@@ -41,8 +41,8 @@ if [[ "$url" == */api/v1/deployments/dep123456 ]]; then
   exit 0
 fi
 case "$url" in
-  */health) body='{"ok":true,"service":"seotakatak","status":"ok"}'; code=200;;
-  */ready) body='{"ok":true,"status":"ready","database":"reachable","schema":"verified"}'; code=200;;
+  */health) body='{"ok":true,"release_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","service":"seotakatak","status":"ok"}'; code=200;;
+  */ready) body='{"ok":true,"release_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ready","database":"reachable","schema":"verified"}'; code=200;;
   */v1/sites) body='{"ok":false,"error":"unauthorized"}'; code=401;;
   *) echo "unexpected URL: $url" >&2; exit 2;;
 esac

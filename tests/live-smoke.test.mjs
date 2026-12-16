@@ -7,13 +7,14 @@ const A='7d87a2c9-fb84-474a-8ccc-43d6fe47605c';
 const B='8d87a2c9-fb84-474a-8ccc-43d6fe47605d';
 const SITE_A='7d87a2c9-fb84-474a-8ccc-43d6fe47605e';
 const SITE_B='8d87a2c9-fb84-474a-8ccc-43d6fe47605e';
+const expectedSha='a'.repeat(40);
 const key='test-signing-key-that-is-long-enough-for-hs256';
 const now=1796432400;
 const tokens=(tenantA=A,tenantB=B)=>({
  tokenA:issueToken({tenantId:tenantA,subject:'test-actor-a',permissions:['seo:view'],now},key),
  tokenB:issueToken({tenantId:tenantB,subject:'test-actor-b',permissions:['seo:view'],now},key)
 });
-function fixture({portfolios={A:[{id:SITE_A,domain:'example.ca'}],
+function fixture({healthSha=expectedSha,readySha=expectedSha,exportsByTenant,portfolios={A:[{id:SITE_A,domain:'example.ca'}],
  B:[{id:SITE_B,domain:'example.org'}]},leak=false,emptyA=false}={}){
  const calls=[];
  const fetchImpl=async (url,options)=>{
@@ -22,8 +23,8 @@ function fixture({portfolios={A:[{id:SITE_A,domain:'example.ca'}],
   const t=options.headers.Authorization;
   const role=t==='Bearer '+tokens().tokenA?'A':t==='Bearer '+tokens().tokenB?'B':null;
   let status=200,body={ok:true};
-  if(path==='/health')body={ok:true,service:'seotakatak',status:'ok'};
-  else if(path==='/ready')body={ok:true,status:'ready',database:'reachable',schema:'verified'};
+  if(path==='/health')body={ok:true,service:'seotakatak',status:'ok',release_sha:healthSha};
+  else if(path==='/ready')body={ok:true,status:'ready',database:'reachable',schema:'verified',release_sha:readySha};
   else if(path==='/v1/sites'&&!role){status=401;body={ok:false,error:'unauthorized'};}
   else if(path==='/v1/sites'){
    body={ok:true,sites:emptyA&&role==='A'?[]:portfolios[role]||[]};
@@ -33,14 +34,14 @@ function fixture({portfolios={A:[{id:SITE_A,domain:'example.ca'}],
   }else if(path==='/v1/workspace/export?collection=sites&offset=0'){
    body={ok:true,export:{
     collection:'sites',pageSize:200,offset:0,coverage:{scope:'signed_takatak_client_workspace'},
-    records:portfolios[role]||[]
+    records:exportsByTenant?.[role]??portfolios[role]??[]
    }};
   }else throw Error('Unexpected test route '+path);
   return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
  };
  return {fetchImpl,calls};
 }
-const options=fn=>({origin:'https://seo.example.test',...tokens(),fetchImpl:fn,now});
+const options=fn=>({expectedSha,origin:'https://seo.example.test',...tokens(),fetchImpl:fn,now});
 test('live smoke verifies real API contract, tenant-scoped portfolio and export with read-only calls',async()=>{
  const f=fixture();const result=await verifyLiveTenants(options(f.fetchImpl));
  assert.equal(result.ok,true);
@@ -65,7 +66,7 @@ test('live smoke refuses same tenant, expired token and non-HTTPS origin before 
   {tokenA:'invalid',tokenB:tokens().tokenB,origin:'https://seo.example.test'},
   {...tokens(),origin:'https://seo.example.test',now:now+90}
  ]){
-  await assert.rejects(()=>verifyLiveTenants({fetchImpl,now,...entry}),SmokeError);
+  await assert.rejects(()=>verifyLiveTenants({fetchImpl,now,expectedSha,...entry}),SmokeError);
  }
  assert.equal(called,false);
 });
@@ -110,4 +111,55 @@ test('live smoke rejects oversized responses while streaming without accumulatin
  await assert.rejects(()=>verifyLiveTenants(options(fetchImpl)),
   e=>e instanceof SmokeError&&e.message.includes('response_too_large'));
  assert.equal(cancelled,true);
+});
+
+test('tenant smoke requires a known revision before any request',async()=>{
+ for(const invalid of [undefined,'main','a'.repeat(8)]){
+  const f=fixture();
+  await assert.rejects(()=>verifyLiveTenants({...options(f.fetchImpl),expectedSha:invalid}),
+   e=>e instanceof SmokeError&&e.message==='invalid_expected_revision');
+  assert.equal(f.calls.length,0);
+ }
+});
+test('tenant smoke never presents a token to a stale or unversioned service',async()=>{
+ for(const field of ['healthSha','readySha']){
+  for(const value of [null,'b'.repeat(40)]){
+   const f=fixture({[field]:value});
+   await assert.rejects(()=>verifyLiveTenants(options(f.fetchImpl)),
+    e=>e instanceof SmokeError&&e.message==='unexpected_public_revision');
+   assert.ok(f.calls.every(c=>!c.options.headers.Authorization));
+   assert.equal(f.calls.length,field==='healthSha'?1:2);
+  }
+ }
+});
+test('tenant smoke rejects one workspace represented with different UUID casing',async()=>{
+ const f=fixture();
+ await assert.rejects(()=>verifyLiveTenants({...options(f.fetchImpl),...tokens(A,A.toUpperCase())}),
+  e=>e instanceof SmokeError&&e.message==='smoke_tenants_must_differ');
+ assert.equal(f.calls.length,0);
+});
+test('tenant smoke compares all returned portfolio IDs across workspaces',async()=>{
+ const f=fixture({portfolios:{
+  A:[{id:SITE_A,domain:'a.test'},{id:SITE_B,domain:'b.test'}],
+  B:[{id:SITE_B.toUpperCase(),domain:'b.test'}]
+ }});
+ await assert.rejects(()=>verifyLiveTenants(options(f.fetchImpl)),
+  e=>e instanceof SmokeError&&e.message==='cross_tenant_portfolio_leak');
+});
+test('tenant smoke checks both export directions and overlap between first pages',async()=>{
+ const extra={id:'9d87a2c9-fb84-474a-8ccc-43d6fe47605e',domain:'other.test'};
+ for(const exportsByTenant of [
+  {A:[{id:SITE_B,domain:'b.test'}]},
+  {B:[{id:SITE_A,domain:'a.test'}]},
+  {A:[extra],B:[extra]}
+ ]){
+  const f=fixture({exportsByTenant});
+  await assert.rejects(()=>verifyLiveTenants(options(f.fetchImpl)),
+   e=>e instanceof SmokeError&&e.message==='cross_tenant_export_leak');
+ }
+});
+test('failed per-site checks redact the site ID from diagnostics',async()=>{
+ const f=fixture({leak:true});
+ await assert.rejects(()=>verifyLiveTenants(options(f.fetchImpl)),
+  e=>e instanceof SmokeError&&e.message.includes('unexpected_http_status')&&!e.message.includes(SITE_A));
 });

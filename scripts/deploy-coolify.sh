@@ -24,8 +24,7 @@ COOLIFY_API_URL="${COOLIFY_API_URL%/}"
 SEOTAKATAK_HEALTH_URL="${SEOTAKATAK_HEALTH_URL%/}"
 
 deploy_body=$(mktemp)
-probe_body=""
-trap 'rm -f "$deploy_body" "${probe_body:-}"' EXIT
+trap 'rm -f "$deploy_body"' EXIT
 
 request_deployment() {
   local payload=$1 status
@@ -92,21 +91,13 @@ if [[ "$complete" != true ]]; then
   echo "::error::Coolify did not complete within verification window."
   exit 1
 fi
-probe_body=$(mktemp)
-probe() {
-  local path=$1 expected=$2 predicate=$3 status
-  status=$(curl --silent --show-error --max-time 12 --max-filesize 8192 \
-    --output "$probe_body" --write-out '%{http_code}' "$SEOTAKATAK_HEALTH_URL$path") || return 1
-  [[ "$status" == "$expected" ]] && jq -es "length == 1 and (.[0] | $predicate)" "$probe_body" >/dev/null 2>&1
-}
+verifier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-origin.sh"
 for attempt in $(seq 1 12); do
-  if probe /health 200 '.ok == true and .service == "seotakatak" and .status == "ok"' &&
-     probe /ready 200 '.ok == true and .status == "ready" and .database == "reachable" and .schema == "verified"' &&
-     probe /v1/sites 401 '.ok == false and .error == "unauthorized"'; then
+  if bash "$verifier"; then
     echo "SEOTAKATAK production ready. Verified /health (200), /ready (200) and anonymous /v1/sites (401)."
     exit 0
   fi
-  sleep 5
+  if (( attempt < 12 )); then sleep 5; fi
 done
-echo "::error::The production origin failed its health, database readiness or anonymous-access check."
+echo "::error::The production origin failed its health, revision, database readiness or anonymous-access check."
 exit 1
