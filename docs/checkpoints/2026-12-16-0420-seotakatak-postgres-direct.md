@@ -38,9 +38,28 @@ Preuve LIVE précédente (15 déc. 13:15–13:19 UTC, même méthode que ci-dess
 
 Vérifications déjà faites : `npm run check` 115/115 en local ; 4/4 tests d'intégration sur PostgreSQL 16 réel créé par le script ; CI #198 verte sur la tête exacte (npm ci, check, syntaxe shell, régression file Coolify, `test-sql.sh`, étape PostgreSQL direct, build Docker).
 
-## PENDANT
+## PENDANT — 2026-12-16 04:21 EST (09:21 UTC) — Claude — sondes LIVE, passe 1
 
-_À compléter pendant la passe._
+Méthode : lecture seule (GET). DNS par `https://dns.google/resolve`. HTTP : HTTPS vers un nom existant de chaque serveur avec l'en-tête `Host: seo.takatak.ca` (Traefik route sur l'en-tête Host). Cela ne prouve pas le certificat de `seo.takatak.ca`, qui ne peut pas être émis tant que le nom ne résout pas.
+
+| Contrôle (09:21:06–09:21:12 UTC) | Résultat |
+|---|---|
+| `seo.takatak.ca` A et AAAA | **NXDOMAIN** (Status 3), SOA `ns1.mysecurecloudhost.com`, série `2026121001` (inchangée depuis le 10 déc.) |
+| NS de la zone `takatak.ca` | `ns1–ns4.mysecurecloudhost.com` |
+| `takatak.ca`, `www.takatak.ca`, `mimt.ca` | 31.220.96.134 (vps1) |
+| `coolify.takatak.ca`, `ocarinaspa.ca` | 209.145.49.63 (vps2) |
+| vps1, `Host: seo.takatak.ca`, `/health` | **200** `{"ok":true,"status":"ok","service":"seotakatak"}` |
+| vps1, `Host: seo.takatak.ca`, `/ready` | **503** `{"ok":false,"error":"database_unavailable"}` |
+| vps1, `Host: seo.takatak.ca`, `/v1/sites` | **401** `{"ok":false,"error":"unauthorized"}` (refus anonyme attendu) |
+| vps2, `Host: seo.takatak.ca`, `/health` | 503, page générique Coolify (3 684 o) : l'app n'est pas routée sur vps2 |
+| `http://mimt.ca/` (port 80 de vps1) | 302 vers HTTPS : port 80 ouvert (nécessaire au certificat Let's Encrypt) |
+| `https://takatak.ca/seo` | 200 (113 685 o) |
+| `https://coolify.takatak.ca/api/health` | 200 `OK` |
+| `https://seo.takatak.ca/health` en direct | échec : le proxy de sortie de cette session ne résout pas le nom (CONNECT 502), cohérent avec NXDOMAIN |
+
+Lecture : l'application SEOTAKATAK tourne et est routée sur vps1 (31.220.96.134), refuse l'anonyme et n'a pas de base (`/ready` 503). Rien n'a changé depuis la preuve du 15 déc. 13:15 UTC. Le SHA exact servi n'est pas exposé par le code de `main` (aucune route de révision) : non prouvé.
+
+GitHub pendant la passe : PR #18 inchangée (tête `e626e8b`, CI #198 SUCCESS, non fusionnée) ; note AVANT `5106ff3` sur `main` avec `[skip ci]` : 0 exécution d'Actions pour ce commit.
 
 ## APRÈS
 
