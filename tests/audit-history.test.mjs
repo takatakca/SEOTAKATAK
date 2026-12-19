@@ -177,6 +177,7 @@ test('stored CSV fails closed for inconsistent provenance, domain, counts or cap
   {...original,pages:[{id:0,url:'https://other.test/a',status:200}]},
   {...original,source:'independent_bounded_https_fetch',independentlyFetched:true,crawl:{requested:2,observed:1,robotsSkipped:0,nonHtmlSkipped:0,redirectsNotFollowed:0,bytes:0}},
   {...original,comparison:{notResampled:['https://example.com/a']}},
+  {...original,pages:original.pages.map(p=>({...p,checks:{title_missing:'measured'}}))},
   {...original,unexported:'x'.repeat(180001)}
  ]){
   store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',malformed);
@@ -186,4 +187,48 @@ test('stored CSV fails closed for inconsistent provenance, domain, counts or cap
  assert.equal((await req('GET',route)).code,503);
  store.getAuditSnapshot=async()=>snapshot(SECOND,'2026-12-11T00:00:00Z',original);
  assert.equal((await req('GET',route)).code,503);
+});
+
+test('independent snapshot CSV exports exact skipped paths without inventing observations',async()=>{
+ const {req,store}=setup(),route='history/'+FIRST+'/export';
+ const r=report([page('start'),page('redirect',302)]);
+ r.source='independent_bounded_https_fetch';r.independentlyFetched=true;
+ r.crawl={requested:4,observed:2,robotsSkipped:1,nonHtmlSkipped:1,redirectsNotFollowed:1,bytes:2048,
+  skippedPaths:[{path:'/denied',reason:'robots_disallowed'},{path:'/pdf',reason:'non_html'}]};
+ store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',r);
+ const out=await req('GET',route,null,null,A,['seo:view']);
+ assert.equal(out.code,200);
+ assert.ok(out.raw.includes('"skipped","https://example.com/denied","","","","robots_disallowed"'));
+ assert.ok(out.raw.includes('"skipped","https://example.com/pdf","200","","","non_html"'));
+ assert.ok(out.raw.includes('"check","https://example.com/start","200","title_missing","","measured"'));
+ assert.ok(out.raw.includes('"check","https://example.com/start","200","ai_js_dependency","","unknown"'));
+ assert.match(out.raw,/no page request or content check was performed/);
+ assert.match(out.raw,/HTML checks were not performed/);
+ // Old immutable reports remain exportable without fabricated URLs.
+ delete r.crawl.skippedPaths;
+ const old=await req('GET',route);
+ assert.equal(old.code,200);assert.ok(!old.raw.includes('"skipped","https://'));
+});
+test('independent snapshot CSV rejects malformed skipped-path provenance',async()=>{
+ const {req,store}=setup(),route='history/'+FIRST+'/export';
+ const r=report([page('start')]);r.source='independent_bounded_https_fetch';r.independentlyFetched=true;
+ const robots={path:'/denied',reason:'robots_disallowed'},nonHtml={path:'/pdf',reason:'non_html'};
+ for(const bad of [null,[],[robots,robots],[robots,{...nonHtml,path:'/start'}],
+  [robots,{...nonHtml,path:'/x?token=private'}],[robots,{...nonHtml,path:'//else.test/a'}],
+  [robots,{...nonHtml,path:'/a/../b'}],[robots,{...nonHtml,path:'/api/private'}],
+  [robots,{...nonHtml,reason:'robots_disallowed'}],[robots,{...nonHtml,raw:'private'}]]){
+  r.crawl={requested:3,observed:1,robotsSkipped:1,nonHtmlSkipped:1,redirectsNotFollowed:0,bytes:128,skippedPaths:bad};
+  store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',r);
+  const out=await req('GET',route);assert.equal(out.code,503);assert.equal(out.raw,undefined);
+ }
+});
+
+test('legacy stored snapshot keeps per-check state unknown instead of inferring clean coverage',async()=>{
+ const {req,store}=setup(),route='history/'+FIRST+'/export';
+ const legacy=report([page('legacy')]);delete legacy.pages[0].checks;
+ store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',legacy);
+ const out=await req('GET',route,null,null,A,['seo:view']);
+ assert.equal(out.code,200);
+ assert.ok(out.raw.includes('"check","https://example.com/legacy","200","title_missing","","unknown"'));
+ assert.match(out.raw,/Legacy snapshot has no explicit per-check measurement metadata; state remains unknown/);
 });

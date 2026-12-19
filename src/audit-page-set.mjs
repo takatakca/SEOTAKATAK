@@ -1,4 +1,6 @@
-import {auditOwnedPage} from './technical-audit.mjs';
+import {auditOwnedPage,PAGE_CHECK_IDS} from './technical-audit.mjs';
+
+export const AUDIT_CHECK_IDS=Object.freeze([...PAGE_CHECK_IDS,'duplicate_title','duplicate_description','internal_link_error']);
 
 // No fetch or storage. The two samples must belong to the same verified site.
 // Page indexes keep the size of the grouped result independent of URL length.
@@ -28,7 +30,11 @@ function sample(domain, pages) {
   const hrefs=input.internalLinks;
   if (hrefs!==undefined && (!Array.isArray(hrefs)||hrefs.length>50)) throw new TypeError('invalid links');
   const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
-  index.set(url,{id:index.size,url,status:input.status,findings,links,input});
+  const checks={...audit.checks,
+   duplicate_title:input.status===200?'measured':'unknown',
+   duplicate_description:input.status===200?'measured':'unknown',
+   internal_link_error:input.status===200&&hrefs!==undefined?'measured':'unknown'};
+  index.set(url,{id:index.size,url,status:input.status,findings,links,checks,input});
  }
  return index;
 }
@@ -126,7 +132,7 @@ export function auditPageSet(domain,{pages,previousPages}={}) {
  return {
   version:1,source:'caller_supplied_observations',coverage:'bounded_page_samples',
   independentlyFetched:false,siteDomain:domain,
-  pages:[...current.values()].map(({id,url,status})=>({id,url,status})),
+  pages:[...current.values()].map(({id,url,status,checks})=>({id,url,status,checks})),
   issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
   note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
  };
@@ -165,6 +171,12 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
   if(!p||!Number.isSafeInteger(p.id)||p.id<0||p.id>=25||ids.has(p.id)||
      !Number.isInteger(p.status)||p.status<100||p.status>599||
      typeof p.url!=='string'||p.url.length>2048||urls.has(p.url))invalid();
+  if(p.checks!==undefined){
+   if(!p.checks||typeof p.checks!=='object'||Array.isArray(p.checks))invalid();
+   const keys=Object.keys(p.checks);
+   if(keys.length!==AUDIT_CHECK_IDS.length||
+      AUDIT_CHECK_IDS.some(id=>!Object.hasOwn(p.checks,id)||!['measured','unknown'].includes(p.checks[id])))invalid();
+  }
   let u;try{u=new URL(p.url);}catch{invalid();}
   if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port||u.search||u.hash||
      !(u.hostname===siteDomain||u.hostname.endsWith('.'+siteDomain))||
@@ -194,6 +206,23 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
      crawl.requested!==crawl.observed+crawl.robotsSkipped+crawl.nonHtmlSkipped||
      !count(crawl.redirectsNotFollowed,8)||crawl.redirectsNotFollowed!==report.pages.filter(p=>p.status>=300&&p.status<400).length||
      !count(crawl.bytes,1048576))invalid();
+  // Legacy immutable snapshots contain only aggregate counts. Never invent URLs.
+  if(crawl.skippedPaths!==undefined){
+   if(!Array.isArray(crawl.skippedPaths)||crawl.skippedPaths.length!==crawl.robotsSkipped+crawl.nonHtmlSkipped)invalid();
+   const seen=new Set();let robots=0,nonHtml=0;
+   for(const entry of crawl.skippedPaths){
+    if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.keys(entry).length!==2||
+       typeof entry.path!=='string'||!/^\/[A-Za-z0-9/_.~-]{0,511}$/.test(entry.path)||
+       entry.path.includes('//')||entry.path.split('/').some(s=>s==='.'||s==='..')||
+       entry.path==='/robots.txt'||/(?:^|\/)(?:api|admin|auth|login|logout|signout|checkout|cart|order|pay|delete|reset|unsubscribe)(?:\/|$)/i.test(entry.path)||
+       seen.has(entry.path)||urls.has('https://'+siteDomain+entry.path))invalid();
+    seen.add(entry.path);
+    if(entry.reason==='robots_disallowed')robots++;
+    else if(entry.reason==='non_html')nonHtml++;
+    else invalid();
+   }
+   if(robots!==crawl.robotsSkipped||nonHtml!==crawl.nonHtmlSkipped)invalid();
+  }
  }else if(report.crawl!==undefined)invalid();
  const result=renderAuditCsv(report,{capturedAt:new Date(capturedAt).toISOString(),crawl,independent});
  if(Buffer.byteLength(result,'utf8')>2_000_000)invalid();
@@ -225,6 +254,18 @@ function renderAuditCsv(report,snapshot) {
  };
  const pageById=new Map(report.pages.map(page=>[page.id,page]));
  for(const page of report.pages) {
+  if(snapshot){
+   const explicit=page.checks;
+   for(const id of AUDIT_CHECK_IDS){
+    const state=explicit?.[id]??'unknown';
+    const message=!explicit
+     ?'Legacy snapshot has no explicit per-check measurement metadata; state remains unknown.'
+     :state==='measured'
+      ?'Rule was measured for this page in the bounded sample; absence of a finding is not site-wide certification.'
+      :'Rule was not measured for this page; no clean result is inferred.';
+    add('check',page.url,page.status,id,'',state,message);
+   }
+  }
   const findings=report.issues.filter(issue=>Array.isArray(issue.pages)&&issue.pages.includes(page.id));
   if(!findings.length) {
    add('page',page.url,page.status,'','','no_finding_observed',
@@ -234,6 +275,15 @@ function renderAuditCsv(report,snapshot) {
   }
   for(const issue of findings)
    add('finding',page.url,page.status,issue.id,issue.severity,'observed',issue.message);
+ }
+ // Only newer independent snapshots include validated per-path evidence.
+ if(independent&&Array.isArray(crawl?.skippedPaths)){
+  for(const entry of crawl.skippedPaths){
+   const robots=entry.reason==='robots_disallowed';
+   add('skipped','https://'+report.siteDomain+entry.path,robots?'':200,'','',entry.reason,
+    robots?'Disallowed by robots policy; no page request or content check was performed.':
+    'HTTP 200 returned non-HTML content; HTML checks were not performed.');
+  }
  }
  // Preserve actionable source-to-target evidence without fetching any URL.
  for(const link of Array.isArray(links.brokenLinks)?links.brokenLinks:[]) {

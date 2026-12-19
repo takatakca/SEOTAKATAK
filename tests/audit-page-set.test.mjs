@@ -15,6 +15,10 @@ test('groups duplicates, sorts by severity and count, and uses a distinct page i
   ['http_status',[3]],['duplicate_title',[0,1]],['viewport_missing',[2]],['duplicate_description',[0,1]]]);
  assert.equal(r.independentlyFetched,false);
  assert.equal(r.comparison,null);
+ assert.equal(r.pages[0].checks.title_missing,'measured');
+ assert.equal(r.pages[0].checks.duplicate_title,'measured');
+ assert.equal(r.pages[0].checks.internal_link_error,'unknown');
+ assert.equal(r.pages[3].checks.title_missing,'unknown');
  assert.ok(!JSON.stringify(r).includes('Café'));
 });
 
@@ -39,6 +43,8 @@ test('a link is checked only against a supplied target, with per-source deduplic
  const r=report([page('a',{internalLinks:['/b','/b#fragment','/other','/c?x=1']}),
   page('b',{status:503}),page('c?x=1')]);
  assert.deepEqual(r.links,{linkSources:1,checkedLinks:2,unsampledLinks:1,brokenLinks:[{from:0,to:1,status:503}]});
+ assert.equal(r.pages[0].checks.internal_link_error,'measured');
+ assert.equal(r.pages[1].checks.internal_link_error,'unknown');
  assert.deepEqual(r.issues.find(f=>f.id==='internal_link_error').pages,[0]);
 });
 
