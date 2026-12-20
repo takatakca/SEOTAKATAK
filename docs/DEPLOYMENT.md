@@ -680,3 +680,18 @@ Aucun merge, dispatch/deploy, DNS/Coolify/DB/V1 write, secret, email, achat, pai
 - GitHub release state remains: main `62cd1921195890aa6a043354e07a89620d213c77`, `protected=false`; PR #14 OPEN/DRAFT/UNMERGED, documentation HEAD `3b6aed4a179739c50dcbdcef9aafec64b6e4cbfc`; latest code SHA `766b5a7259b93654dcbdd7a00d9d7b40bd2076de`, CI #184 / `49221371953` SUCCESS on that code SHA; production workflow #181 / `49221442006` SKIPPED. Do not transfer CI status to the later docs-only HEAD.
 - Production database checks remain core `0/14` and optional worker `0/49` executed = NOT TESTED, not failures. No approved production PostgreSQL/PostgREST target, Coolify running image SHA, trusted TLS, backup/restore, effective runtime grants or production migration evidence was obtained. Optional 0006 remains separately gated.
 - No DNS, routing, Coolify, DB or V1 mutation; no merge, dispatch/rerun, deploy, live crawl/scheduler, secret access, email, purchase/payment, reset, disconnect or external send. Owner gates and next actions are unchanged. Verdict: NO-GO / NOT LIVE.
+
+## 2026-12-14 06:19 EST — Bounded static JSON-LD evidence (PR #14 draft)
+
+Independent, offline/source-only sub-scope completed on the existing PR #14 branch; no new branch or PR. Commit `e56115f002996c9867f0b2bfecad092f8caaf5d0` changes only the static collector, page-set response, their tests and crawler-readiness documentation.
+
+- Static HTML collector now inspects only top-level `script[type=application/ld+json]` blocks; it does not execute scripts or fetch additional resources.
+- Bounds: at most 16 JSON-LD scripts, 65,536 aggregate UTF-8 bytes, 2,048 JSON nodes, depth 16 and 32 unique types per page.
+- Only bounded schema.org type IRIs and simple type tokens are exposed; schema.org URLs are normalized to type names. Raw JSON-LD is not returned or persisted.
+- Page summaries now distinguish `structuredDataTypes: []` (bounded scan found no recognized types), a populated array (recognized types observed), and `null` (unknown, unsupported, over-budget or non-200 content). Malformed or unsupported JSON-LD fails to unknown rather than generating a false “no structured data” finding. JSON-LD inside inert templates is ignored.
+- Added synthetic fixture regressions for nested @graph/@type, schema.org URL normalization, malformed/over-budget input and inert template markup, plus page-summary tri-state tests.
+- Local isolated parser harness: 7/7 checks passed (nested types, empty input, malformed JSON, unsupported external type, byte limit, script-count limit, type-count limit). This is not a substitute for repository CI.
+- GitHub Actions exact-head lookup for `e56115f002996c9867f0b2bfecad092f8caaf5d0` returned 0 workflow runs, 0 check-runs and 0 status contexts. Therefore repository CI is **NOT VERIFIED** for this commit; no green result is claimed. No workflow dispatch or rerun was attempted.
+- PR #14 remains OPEN/DRAFT/UNMERGED and non-mergeable against main. No merge, rebase, retarget, deployment, live crawl, scheduler activation, DNS/Coolify/database/V1 mutation or production migration.
+
+This is an independent static-analysis improvement only. It does not resolve the production blockers: Matt's DNS authority/vps1 IPv4 decision; API-origin versus global-301 decision; read-only Coolify context; approved PostgreSQL target/backup/migration evidence; V1 CSV bridge and real tenant A/B/GSC/Merchant acceptance; main branch protection and exact-SHA release authorization. Keep release NO-GO / NOT LIVE.

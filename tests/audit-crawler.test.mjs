@@ -84,3 +84,35 @@ test('rate-limit response stops further requests and cannot manufacture a report
  const f=fixture({'/robots.txt':response(404),'/':response(429)});
  await assert.rejects(()=>f.run(['/','/next']),e=>e.kind==='origin_backoff');assert.equal(f.calls.length,2);
 });
+
+
+test('extracts bounded JSON-LD schema types from static HTML without exposing raw JSON',async()=>{
+ const data={'@context':'https://schema.org','@graph':[
+  {'@type':'Organization'},
+  {'@type':['Article','https://schema.org/NewsArticle'],'mainEntity':{'@type':'Person'}}
+ ]};
+ const pageHtml=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(data)}</script></head>`);
+ const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+ const r=await f.run(['/']);
+ assert.deepEqual(r.pages[0].structuredDataTypes,['Article','NewsArticle','Organization','Person']);
+ assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'));
+ assert.ok(!JSON.stringify(r).includes('"@context"'));
+ assert.ok(!JSON.stringify(r).includes('https://schema.org/NewsArticle'));
+});
+
+test('malformed and over-budget JSON-LD stays unknown, while inert template JSON-LD is not counted',async()=>{
+ const malformed=html.replace('</head>','<script type="application/ld+json">{bad json}</script></head>');
+ const tooLarge=JSON.stringify({'@type':'Article',description:'x'.repeat(65536)});
+ const oversized=html.replace('</head>',`<script type="application/ld+json">${tooLarge}</script></head>`);
+ for(const pageHtml of [malformed,oversized]){
+  const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+  const r=await f.run(['/']);
+  assert.equal(r.pages[0].structuredDataTypes,null);
+  assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'));
+ }
+ const inert=html.replace('</head>','<template><script type="application/ld+json">{"@type":"Article"}</script></template></head>');
+ const f=fixture({'/robots.txt':response(404),'/':response(200,inert)});
+ const r=await f.run(['/']);
+ assert.deepEqual(r.pages[0].structuredDataTypes,[]);
+ assert.ok(r.issues.some(i=>i.id==='structured_data_missing'));
+});
