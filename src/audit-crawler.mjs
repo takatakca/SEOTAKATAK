@@ -221,13 +221,13 @@ export function createAuditCollector({resolveHost=host=>lookup(host,{all:true,ve
   if([404,410].includes(robots.status))permits=()=>true;
   else if(robots.status===200&&mime(robots.headers,'text/plain'))permits=compileRobots(utf8(robots.body));
   else throw new CrawlError('robots_unavailable');
-  const observed=[],stats={requested:target.paths.length,observed:0,robotsSkipped:0,nonHtmlSkipped:0,redirectsNotFollowed:0,bytes:0};
+  const observed=[],stats={requested:target.paths.length,observed:0,robotsSkipped:0,nonHtmlSkipped:0,redirectsNotFollowed:0,bytes:0,skippedPaths:[]};
   for(const path of target.paths){
-   if(!permits(path)){stats.robotsSkipped++;continue;}
+   if(!permits(path)){stats.robotsSkipped++;stats.skippedPaths.push({path,reason:'robots_disallowed'});continue;}
    const r=await fetchPath(path,CRAWL_LIMITS.bodyBytes);
    if(r.status===429||r.status===503)throw new CrawlError('origin_backoff');
    if(r.status>=300&&r.status<400)stats.redirectsNotFollowed++;
-   if(r.status===200&&!mime(r.headers,'text/html')){stats.nonHtmlSkipped++;continue;}
+   if(r.status===200&&!mime(r.headers,'text/html')){stats.nonHtmlSkipped++;stats.skippedPaths.push({path,reason:'non_html'});continue;}
    observed.push(observe(r.url,r.status,r.body,r.headers,target));
   }
   aborted(jobSignal);if(!observed.length)throw new CrawlError('no_observations');

@@ -8,6 +8,16 @@ const page=(path,extra={})=>({url:'https://example.com/'+path,status:200,title:'
  imagesWithoutAlt:0,viewport:true,...extra});
 const report=(pages,previousPages)=>auditPageSet(domain,{pages,previousPages});
 
+test('coverage stays with the current URL when the previous sample reverses status and order',()=>{
+ const current=[page('a',{internalLinks:[]}),page('b',{status:404})];
+ const previous=[page('b',{internalLinks:[]}),page('a',{status:404})];
+ const result=report(current,previous);
+ assert.deepEqual(result.pages.map(p=>[p.url,p.checks.title_missing,p.checks.internal_link_error]),[
+  ['https://example.com/a','measured','measured'],
+  ['https://example.com/b','unknown','unknown']
+ ]);
+});
+
 test('groups duplicates, sorts by severity and count, and uses a distinct page index for each affected URL',()=>{
  const r=report([page('1',{title:' Café   jeudi ',description:'A'}),page('2',{title:'cafe\u0301 Jeudi',description:'a'}),
   page('3',{title:'Different',viewport:false}),page('4',{status:404,title:'',h1Count:0})]);
@@ -15,6 +25,10 @@ test('groups duplicates, sorts by severity and count, and uses a distinct page i
   ['http_status',[3]],['duplicate_title',[0,1]],['viewport_missing',[2]],['duplicate_description',[0,1]]]);
  assert.equal(r.independentlyFetched,false);
  assert.equal(r.comparison,null);
+ assert.equal(r.pages[0].checks.title_missing,'measured');
+ assert.equal(r.pages[0].checks.duplicate_title,'measured');
+ assert.equal(r.pages[0].checks.internal_link_error,'unknown');
+ assert.equal(r.pages[3].checks.title_missing,'unknown');
  assert.ok(!JSON.stringify(r).includes('Café'));
 });
 
@@ -39,6 +53,8 @@ test('a link is checked only against a supplied target, with per-source deduplic
  const r=report([page('a',{internalLinks:['/b','/b#fragment','/other','/c?x=1']}),
   page('b',{status:503}),page('c?x=1')]);
  assert.deepEqual(r.links,{linkSources:1,checkedLinks:2,unsampledLinks:1,brokenLinks:[{from:0,to:1,status:503}]});
+ assert.equal(r.pages[0].checks.internal_link_error,'measured');
+ assert.equal(r.pages[1].checks.internal_link_error,'unknown');
  assert.deepEqual(r.issues.find(f=>f.id==='internal_link_error').pages,[0]);
 });
 

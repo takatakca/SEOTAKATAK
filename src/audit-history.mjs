@@ -1,4 +1,4 @@
-import {auditPageSet,compareAuditReports} from './audit-page-set.mjs';
+import {auditPageSet,compareAuditReports,auditSnapshotCsv} from './audit-page-set.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ok=(body,code=200)=>({code,result:{ok:true,...body}});
 const fail=(code,error)=>({code,result:{ok:false,error}});
@@ -54,6 +54,18 @@ export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId
    return ok({siteId,snapshots:r.items.map(snapshotFields),offset,limit:25,hasMore:r.hasMore,
     nextOffset:r.hasMore?offset+r.items.length:null});
   }
+ }
+ // Export the immutable, active, tenant-scoped snapshot, never browser-supplied evidence.
+ if(parts.length===7&&parts[4]==='history'&&ID.test(parts[5])&&parts[6]==='export'&&method==='GET'){
+  if(query&&Object.keys(query).length)return fail(400,'invalid_audit_export_query');
+  const current=await store.getAuditSnapshot(tenantId,siteId,parts[5]);
+  if(!current)return fail(404,'audit_snapshot_not_found');
+  if(typeof current.id!=='string'||current.id.toLowerCase()!==parts[5].toLowerCase())
+   return fail(503,'audit_history_unavailable');
+  try{
+   return {code:200,raw:auditSnapshotCsv(current.report,{siteDomain:site.domain,capturedAt:current.captured_at}),
+    contentType:'text/csv; charset=utf-8',fileName:'seotakatak-audit-'+parts[5].toLowerCase()+'.csv'};
+  }catch(error){if(error instanceof TypeError)return fail(503,'audit_history_unavailable');throw error;}
  }
  if(parts.length===6&&parts[4]==='history'&&method==='GET'&&ID.test(parts[5])){
   const compareTo=query?.compareTo;
