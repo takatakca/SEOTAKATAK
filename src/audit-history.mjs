@@ -23,7 +23,8 @@ export function historyReport(domain,pages){
  return report;
 }
 export async function auditHistoryRoute({parts,method,json,query,tenantId,siteId,site,store,signal}){
- if(store?.auditHistoryEnabled!==true)return fail(503,'audit_history_disabled');
+ const readOnlyHistory=store?.auditHistoryReadOnly===true&&method==='GET'&&parts[4]==='history';
+ if(store?.auditHistoryEnabled!==true&&!readOnlyHistory)return fail(503,'audit_history_disabled');
  if(!site.verified_at)return fail(409,'site_not_dns_verified');
  if(parts.length===5&&parts[4]==='policy'){
   if(method==='GET')return ok({siteId,policy:policyFields(await store.getAuditPolicy(tenantId,siteId))});

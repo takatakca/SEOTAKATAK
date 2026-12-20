@@ -65,7 +65,9 @@ Backlink verification makes a separate network request only on the independent v
 
 ## Install & deploy
 
-Requires Node 22. Run npm run check. No third-party NPM packages required.
+Requires Node 22. Run `npm ci` then `npm run check`. One runtime dependency, pinned by the lockfile: `pg` 8.23.1 (node-postgres), used only when `SEO_DATABASE_URL` is set.
+
+**Datastore, recommended path (Coolify PostgreSQL, no PostgREST):** create a PostgreSQL database in Coolify on the same server as the app, then run the owner-only `scripts/db-provision.mjs` once from the app's terminal (dry run first; `--apply --confirm-database=<name>` applies `sql/provision/before-migrations.sql`, migrations 0001→0005 and the least-privilege `seotakatak_app` role in one transaction). Set `SEO_DATABASE_URL=postgres://seotakatak_app:<password>@<internal host>:5432/<db>` as a Coolify runtime secret and redeploy. `/ready` refuses a superuser or a role without `BYPASSRLS`, and logs a credential-free `datastore_readiness` line explaining why. Step-by-step: `docs/DEPLOYMENT.md` (2026-12-15 section). The legacy PostgREST settings below remain supported when `SEO_DATABASE_URL` is unset.
 
 1. Review and apply `sql/0001_seo_core.sql` followed by `sql/0002_domain_verification.sql`, `sql/0003_brief_editorial_review.sql`, `sql/0004_site_deletion_receipts.sql` and `sql/0005_shared_rate_limits.sql`, in that order, on the approved existing Coolify PostgreSQL instance with a compatible PostgREST gateway. This is a new schema: DO NOT change the TAKATAK V1 production DB without the database release coordinator approval.
 2. Set all variables in .env.example as runtime secrets in Coolify, never at build time. The service role key must never be sent to a browser.
