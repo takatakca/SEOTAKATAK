@@ -65,7 +65,9 @@ assert.deepEqual(stored.report.crawl.skippedPaths,[{path:'/denied',reason:'robot
 assert.equal(stored.report.pages[0].checks.title_missing,'measured');
 assert.equal(stored.report.pages[0].checks.ai_html_heavy,'measured');
 assert.equal(stored.report.pages[0].checks.ai_js_dependency,'unknown');
-assert.equal(stored.report.pages[0].checks.structured_data_missing,'unknown');
+assert.deepEqual(stored.report.pages[0].structuredDataTypes,[]);
+assert.equal(stored.report.pages[0].checks.structured_data_missing,'measured');
+assert.ok(stored.report.issues.some(issue=>issue.id==='structured_data_missing'&&issue.pages.includes(0)));
 assert.equal(stored.report.pages[0].checks.internal_link_error,'measured');
 assert.equal(await store.getAuditSnapshot(B,SITE,id),null);
 assert.equal(await store.getAuditSnapshot(A,OTHER,id),null);
@@ -78,6 +80,7 @@ assert.match(csv.raw,/"independent_bounded_https_fetch","bounded_page_samples","
 assert.match(csv.raw,/"3","1","1","1","0",/);
 assert.match(csv.raw,/"check","https:\/\/example\.com\/","200","title_missing","","measured"/);
 assert.match(csv.raw,/"check","https:\/\/example\.com\/","200","ai_js_dependency","","unknown"/);
+assert.match(csv.raw,/"check","https:\/\/example\.com\/","200","structured_data_missing","","measured"/);
 assert.ok(csv.raw.includes('"skipped","https://example.com/denied","","","","robots_disallowed"'));
 assert.ok(csv.raw.includes('"skipped","https://example.com/pdf","200","","","non_html"'));
 assert.match(csv.raw,/not_computed/);
