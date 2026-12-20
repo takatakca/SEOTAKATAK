@@ -8,6 +8,16 @@ const page=(path,extra={})=>({url:'https://example.com/'+path,status:200,title:'
  imagesWithoutAlt:0,viewport:true,...extra});
 const report=(pages,previousPages)=>auditPageSet(domain,{pages,previousPages});
 
+test('coverage stays with the current URL when the previous sample reverses status and order',()=>{
+ const current=[page('a',{internalLinks:[]}),page('b',{status:404})];
+ const previous=[page('b',{internalLinks:[]}),page('a',{status:404})];
+ const result=report(current,previous);
+ assert.deepEqual(result.pages.map(p=>[p.url,p.checks.title_missing,p.checks.internal_link_error]),[
+  ['https://example.com/a','measured','measured'],
+  ['https://example.com/b','unknown','unknown']
+ ]);
+});
+
 test('groups duplicates, sorts by severity and count, and uses a distinct page index for each affected URL',()=>{
  const r=report([page('1',{title:' Café   jeudi ',description:'A'}),page('2',{title:'cafe\u0301 Jeudi',description:'a'}),
   page('3',{title:'Different',viewport:false}),page('4',{status:404,title:'',h1Count:0})]);

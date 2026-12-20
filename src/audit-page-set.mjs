@@ -18,7 +18,7 @@ function pageKey(value, domain, base) {
  return url.href;
 }
 
-function sample(domain, pages) {
+function sample(domain, pages, coverage) {
  if (!Array.isArray(pages) || !pages.length || pages.length>25) throw new TypeError('invalid page count');
  const index = new Map();
  for (const input of pages) {
@@ -29,12 +29,12 @@ function sample(domain, pages) {
   const findings=audit.findings.filter(f=>input.status===200 || ['http_status','https'].includes(f.id));
   const hrefs=input.internalLinks;
   if (hrefs!==undefined && (!Array.isArray(hrefs)||hrefs.length>50)) throw new TypeError('invalid links');
-  const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
-  const checks={...audit.checks,
+  coverage?.set(url,{...audit.checks,
    duplicate_title:input.status===200?'measured':'unknown',
    duplicate_description:input.status===200?'measured':'unknown',
-   internal_link_error:input.status===200&&hrefs!==undefined?'measured':'unknown'};
-  index.set(url,{id:index.size,url,status:input.status,findings,links,checks,input});
+   internal_link_error:input.status===200&&hrefs!==undefined?'measured':'unknown'});
+  const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
+  index.set(url,{id:index.size,url,status:input.status,findings,links,input});
  }
  return index;
 }
@@ -95,7 +95,9 @@ export function compareAuditReports(previous,current){
 }
 
 export function auditPageSet(domain,{pages,previousPages}={}) {
- const current=sample(domain,pages);
+ // Keep measurement state separate from the page summary and the comparison sample.
+ const coverage=new Map();
+ const current=sample(domain,pages,coverage);
  const comparison=previousPages===undefined?null:compare(sample(domain,previousPages),current);
  duplicateFindings(current,'title','duplicate_title','warning',
   'Give distinct pages specific titles. Check canonical intent for equivalent pages.');
@@ -129,13 +131,15 @@ export function auditPageSet(domain,{pages,previousPages}={}) {
  }
  const issues=[...groups.values()].sort((a,b)=>severityOrder.indexOf(a.severity)-severityOrder.indexOf(b.severity)
   || b.pages.length-a.pages.length || a.id.localeCompare(b.id));
- return {
+ const report={
   version:1,source:'caller_supplied_observations',coverage:'bounded_page_samples',
   independentlyFetched:false,siteDomain:domain,
-  pages:[...current.values()].map(({id,url,status,checks})=>({id,url,status,checks})),
+  pages:[...current.values()].map(({id,url,status})=>({id,url,status})),
   issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
   note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
  };
+ for (const page of report.pages) page.checks=coverage.get(page.url);
+ return report;
 }
 
 
