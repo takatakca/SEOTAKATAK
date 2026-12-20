@@ -33,7 +33,16 @@ test('approved static sample records source, scope, broken link and redirect wit
  assert.equal(r.pages[0].checks.title_missing,'measured');
  assert.equal(r.pages[0].checks.ai_html_heavy,'measured');
  assert.equal(r.pages[0].checks.ai_js_dependency,'unknown');
- assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
+ // The parent collector reports an empty array after inspecting this HTML.
+ // A collector without schema extraction must not claim it measured absence.
+ if(Object.hasOwn(r.pages[0],'structuredDataTypes')){
+  assert.deepEqual(r.pages[0].structuredDataTypes,[]);
+  assert.equal(r.pages[0].checks.structured_data_missing,'measured');
+  assert.ok(r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(0)));
+ }else{
+  assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
+ }
+ assert.equal(r.pages[1].checks.structured_data_missing,'unknown');
  assert.equal(r.pages[0].checks.ai_crawler_blocked,'unknown');
  assert.equal(r.pages[0].checks.internal_link_error,'measured');
  assert.equal(r.pages[1].checks.title_missing,'unknown');
