@@ -143,3 +143,13 @@ test('page summaries distinguish observed schema types, measured absence, and un
  assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(2)));
  assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(3)));
 });
+
+test('coverage stays with the current URL when the previous sample reverses status and order',()=>{
+ const current=[page('a',{internalLinks:[]}),page('b',{status:404})];
+ const previous=[page('b',{internalLinks:[]}),page('a',{status:404})];
+ const result=report(current,previous);
+ assert.deepEqual(result.pages.map(p=>[p.url,p.checks.title_missing,p.checks.internal_link_error]),[
+  ['https://example.com/a','measured','measured'],
+  ['https://example.com/b','unknown','unknown']
+ ]);
+});
