@@ -18,7 +18,7 @@ function pageKey(value, domain, base) {
  return url.href;
 }
 
-function sample(domain, pages, coverage) {
+function sample(domain, pages) {
  if (!Array.isArray(pages) || !pages.length || pages.length>25) throw new TypeError('invalid page count');
  const index = new Map();
  for (const input of pages) {
@@ -29,12 +29,12 @@ function sample(domain, pages, coverage) {
   const findings=audit.findings.filter(f=>input.status===200 || ['http_status','https'].includes(f.id));
   const hrefs=input.internalLinks;
   if (hrefs!==undefined && (!Array.isArray(hrefs)||hrefs.length>50)) throw new TypeError('invalid links');
-  coverage?.set(url,{...audit.checks,
+  const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
+  const checks={...audit.checks,
    duplicate_title:input.status===200?'measured':'unknown',
    duplicate_description:input.status===200?'measured':'unknown',
-   internal_link_error:input.status===200&&hrefs!==undefined?'measured':'unknown'});
-  const links=new Set((hrefs??[]).map(href=>pageKey(href,domain,url)));
-  index.set(url,{id:index.size,url,status:input.status,findings,links,input,
+   internal_link_error:input.status===200&&hrefs!==undefined?'measured':'unknown'};
+  index.set(url,{id:index.size,url,status:input.status,findings,links,checks,input,
    structuredDataTypes:audit.aiDiscoverability.observedStructuredDataTypes});
  }
  return index;
@@ -96,9 +96,7 @@ export function compareAuditReports(previous,current){
 }
 
 export function auditPageSet(domain,{pages,previousPages}={}) {
- // Keep measurement state separate from the page summary and the comparison sample.
- const coverage=new Map();
- const current=sample(domain,pages,coverage);
+ const current=sample(domain,pages);
  const comparison=previousPages===undefined?null:compare(sample(domain,previousPages),current);
  duplicateFindings(current,'title','duplicate_title','warning',
   'Give distinct pages specific titles. Check canonical intent for equivalent pages.');
@@ -132,15 +130,13 @@ export function auditPageSet(domain,{pages,previousPages}={}) {
  }
  const issues=[...groups.values()].sort((a,b)=>severityOrder.indexOf(a.severity)-severityOrder.indexOf(b.severity)
   || b.pages.length-a.pages.length || a.id.localeCompare(b.id));
- const report={
+ return {
   version:1,source:'caller_supplied_observations',coverage:'bounded_page_samples',
   independentlyFetched:false,siteDomain:domain,
-  pages:[...current.values()].map(({id,url,status,structuredDataTypes})=>({id,url,status,structuredDataTypes})),
+  pages:[...current.values()].map(({id,url,status,checks,structuredDataTypes})=>({id,url,status,checks,structuredDataTypes})),
   issues,links:{linkSources,checkedLinks,unsampledLinks,brokenLinks},comparison,
   note:'Only the supplied observations were evaluated. Missing URLs are untested. No indexing, ranking or repair is confirmed.'
  };
- for (const page of report.pages) page.checks=coverage.get(page.url);
- return report;
 }
 
 
@@ -181,6 +177,15 @@ export function auditSnapshotCsv(report,{siteDomain,capturedAt}={}){
    const keys=Object.keys(p.checks);
    if(keys.length!==AUDIT_CHECK_IDS.length||
       AUDIT_CHECK_IDS.some(id=>!Object.hasOwn(p.checks,id)||!['measured','unknown'].includes(p.checks[id])))invalid();
+  }
+  // New integrated snapshots carry explicit type tokens and their matching
+  // measurement state. Older snapshots may lack either field; do not invent it.
+  if(Object.hasOwn(p,'structuredDataTypes')){
+   const types=p.structuredDataTypes;
+   if(types!==null&&(!Array.isArray(types)||types.length>32||p.status!==200||
+      types.some(t=>typeof t!=='string'||!/^[A-Za-z][A-Za-z0-9._:-]{0,79}$/.test(t))||
+      new Set(types).size!==types.length))invalid();
+   if(p.checks&&p.checks.structured_data_missing!==(types===null?'unknown':'measured'))invalid();
   }
   let u;try{u=new URL(p.url);}catch{invalid();}
   if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port||u.search||u.hash||

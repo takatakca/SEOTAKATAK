@@ -33,16 +33,8 @@ test('approved static sample records source, scope, broken link and redirect wit
  assert.equal(r.pages[0].checks.title_missing,'measured');
  assert.equal(r.pages[0].checks.ai_html_heavy,'measured');
  assert.equal(r.pages[0].checks.ai_js_dependency,'unknown');
- // The parent collector reports an empty array after inspecting this HTML.
- // A collector without schema extraction must not claim it measured absence.
- if(Object.hasOwn(r.pages[0],'structuredDataTypes')){
-  assert.deepEqual(r.pages[0].structuredDataTypes,[]);
-  assert.equal(r.pages[0].checks.structured_data_missing,'measured');
-  assert.ok(r.issues.some(i=>i.id==='structured_data_missing'&&i.pages.includes(0)));
- }else{
-  assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
- }
- assert.equal(r.pages[1].checks.structured_data_missing,'unknown');
+ assert.equal(r.pages[0].checks.structured_data_missing,'measured');
+ assert.deepEqual(r.pages[0].structuredDataTypes,[]);
  assert.equal(r.pages[0].checks.ai_crawler_blocked,'unknown');
  assert.equal(r.pages[0].checks.internal_link_error,'measured');
  assert.equal(r.pages[1].checks.title_missing,'unknown');
@@ -85,7 +77,6 @@ test('rate-limit response stops further requests and cannot manufacture a report
  await assert.rejects(()=>f.run(['/','/next']),e=>e.kind==='origin_backoff');assert.equal(f.calls.length,2);
 });
 
-
 test('extracts bounded JSON-LD schema types from static HTML without exposing raw JSON',async()=>{
  const data={'@context':'https://schema.org','@graph':[
   {'@type':'Organization'},
@@ -95,6 +86,7 @@ test('extracts bounded JSON-LD schema types from static HTML without exposing ra
  const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
  const r=await f.run(['/']);
  assert.deepEqual(r.pages[0].structuredDataTypes,['Article','NewsArticle','Organization','Person']);
+ assert.equal(r.pages[0].checks.structured_data_missing,'measured');
  assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'));
  assert.ok(!JSON.stringify(r).includes('"@context"'));
  assert.ok(!JSON.stringify(r).includes('https://schema.org/NewsArticle'));
@@ -108,11 +100,70 @@ test('malformed and over-budget JSON-LD stays unknown, while inert template JSON
   const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
   const r=await f.run(['/']);
   assert.equal(r.pages[0].structuredDataTypes,null);
+  assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
   assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'));
  }
  const inert=html.replace('</head>','<template><script type="application/ld+json">{"@type":"Article"}</script></template></head>');
  const f=fixture({'/robots.txt':response(404),'/':response(200,inert)});
  const r=await f.run(['/']);
  assert.deepEqual(r.pages[0].structuredDataTypes,[]);
+ assert.equal(r.pages[0].checks.structured_data_missing,'measured');
  assert.ok(r.issues.some(i=>i.id==='structured_data_missing'));
+});
+
+test('JSON-LD only treats bare types as schema.org when the inline context proves the mapping',async()=>{
+ const accepted=[
+  {'@context':{'@vocab':'https://schema.org/','schema':{'@id':'https://schema.org/','@prefix':true},
+   'OrganizationAlias':'https://schema.org/Organization'},
+   '@graph':[{'@type':'Product'},{'@type':'schema:Article'},{'@type':'OrganizationAlias'}]},
+  {'@context':'https://schema.org/docs/jsonldcontext.jsonld','@type':'NewsArticle'}
+ ];
+ for(const data of accepted){
+  const pageHtml=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(data)}</script></head>`);
+  const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+  const r=await f.run(['/']);
+  assert.ok(Array.isArray(r.pages[0].structuredDataTypes));
+  assert.equal(r.pages[0].checks.structured_data_missing,'measured');
+ }
+ const data=accepted[0];
+ const pageHtml=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(data)}</script></head>`);
+ const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+ const r=await f.run(['/']);
+ assert.deepEqual(r.pages[0].structuredDataTypes,['Article','Organization','Product']);
+});
+test('unknown remote JSON-LD context never manufactures a schema.org type finding',async()=>{
+ const data={'@context':'https://example.invalid/unknown-context.jsonld','@type':'Product'};
+ const pageHtml=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(data)}</script></head>`);
+ const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+ const r=await f.run(['/']);
+ assert.equal(r.pages[0].structuredDataTypes,null);
+ assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
+ assert.ok(!r.issues.some(i=>i.id==='structured_data_missing'));
+});
+test('absolute schema.org IRIs remain measurable without a context; foreign ports are unknown',async()=>{
+ const cases=[
+  [{'@context':'https://example.invalid/context.jsonld','@type':'https://schema.org/Product'},['Product']],
+  [{'@context':'https://schema.org','@type':'https://schema.org:444/Product'},null],
+  [{'@context':{'schema':'https://schema.org:444/'},'@type':'schema:Product'},null],
+  [{'@context':{'schema':{'@id':'https://schema.org/','@prefix':false}},'@type':'schema:Product'},null]
+ ];
+ for(const [data,expected] of cases){
+  const pageHtml=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(data)}</script></head>`);
+  const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+  const r=await f.run(['/']);
+  assert.deepEqual(r.pages[0].structuredDataTypes,expected);
+  assert.equal(r.pages[0].checks.structured_data_missing,expected===null?'unknown':'measured');
+ }
+});
+test('nested JSON-LD contexts are scoped and unknown contexts cannot inherit schema vocabulary',async()=>{
+ const data={'@context':'https://schema.org','@graph':[
+  {'@type':'Organization'},
+  {'@context':'https://example.invalid/other.jsonld','@type':'Product'},
+  {'@context':{'@vocab':'https://schema.org/'},'@type':'Article'}
+ ]};
+ const pageHtml=html.replace('</head>',`<script type="application/ld+json">${JSON.stringify(data)}</script></head>`);
+ const f=fixture({'/robots.txt':response(404),'/':response(200,pageHtml)});
+ const r=await f.run(['/']);
+ assert.equal(r.pages[0].structuredDataTypes,null);
+ assert.equal(r.pages[0].checks.structured_data_missing,'unknown');
 });

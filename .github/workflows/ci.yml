@@ -13,10 +13,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Validate shell syntax
         run: |
-          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh scripts/test-release-gate.sh scripts/verify-origin.sh; do
+          for script in scripts/deploy-coolify.sh scripts/test-deploy-coolify.sh scripts/test-sql.sh scripts/test-release-gate.sh scripts/verify-origin.sh scripts/test-image-release.sh; do
             bash -n "$script"
           done
       - name: Release qualification regression (mock GitHub only)
@@ -25,6 +27,109 @@ jobs:
         run: bash scripts/test-deploy-coolify.sh
       - name: PostgreSQL migration and tenant isolation checks
         run: bash scripts/test-sql.sh
+      - name: Direct PostgreSQL adapter and owner provisioning (disposable)
+        run: bash -n scripts/test-pg-direct.sh && bash scripts/test-pg-direct.sh
       - name: Disposable PostgREST HTTP audit integration
         run: bash scripts/test-audit-postgrest.sh
-      - run: docker build -t seotakatak:ci .
+      - name: Build candidate image with checkout revision
+        run: docker build --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" -t seotakatak:ci .
+      - name: Verify image revision through HTTP without network
+        run: bash scripts/test-image-release.sh seotakatak:ci "$(git rev-parse HEAD)"
+
+
+  # Public-only, read-only release diagnostic. This conditional is limited to
+  # the SEO qualification PR; it uses no repository secrets or production writes.
+  public-dns-sni-probe:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'agent/seotakatak-qualification-20261214' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install DNS tools if the hosted image lacks dig
+        shell: bash
+        run: |
+          if ! command -v dig >/dev/null 2>&1; then
+            echo "::error::dig is not present on the hosted runner; refusing to infer DNS."
+            exit 1
+          fi
+      - name: Compare recursive, parent and child DNS answers (GET only)
+        shell: bash
+        run: |
+          set -u
+          host=seo.takatak.ca
+          zone=takatak.ca
+          for resolver in local 8.8.8.8 1.1.1.1; do
+            for type in A AAAA CNAME; do
+              echo "DNS resolver=$resolver name=$host type=$type"
+              if [[ "$resolver" == local ]]; then
+                dig +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
+              else
+                dig @"$resolver" +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
+              fi
+            done
+          done
+          echo "ZONE_SOA:"
+          dig +time=4 +tries=1 +comments +question +answer +authority "$zone" SOA || true
+          echo "PARENT_CA_DELEGATION:"
+          parent_ns=$(dig +time=4 +tries=1 +short NS ca. | sort -u || true)
+          if [[ -z "$parent_ns" ]]; then
+            echo "PARENT_NS_DISCOVERY=unavailable"
+          else
+            while IFS= read -r parent; do
+              [[ -n "$parent" ]] || continue
+              echo "PARENT_AUTHORITY=$parent"
+              dig @"$parent" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+            done <<< "$parent_ns"
+          fi
+          child_ns=$(dig +time=4 +tries=1 +short NS "$zone" | sort -u || true)
+          if [[ -z "$child_ns" ]]; then
+            echo "CHILD_NS_DISCOVERY=unavailable"
+          else
+            while IFS= read -r ns; do
+              [[ -n "$ns" ]] || continue
+              echo "CHILD_AUTHORITY=$ns"
+              echo "CHILD_ZONE_SOA"
+              dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" SOA || true
+              echo "CHILD_ZONE_NS"
+              dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$zone" NS || true
+              for type in A AAAA CNAME; do
+                echo "CHILD $host $type"
+                dig @"$ns" +norecurse +time=4 +tries=1 +comments +question +answer +authority "$host" "$type" || true
+              done
+            done <<< "$child_ns"
+          fi
+      - name: Probe historical candidate IPs with strict SNI/TLS and safe GETs
+        shell: bash
+        run: |
+          set -u
+          host=seo.takatak.ca
+          for ip in 31.220.96.134 209.145.49.63; do
+            echo "DIAGNOSTIC_CANDIDATE_IP=$ip (not an assertion of the assigned SEO app IP)"
+            cert=$(mktemp)
+            body=$(mktemp)
+            err=$(mktemp)
+            if timeout 12 openssl s_client -connect "$ip:443" -servername "$host" -showcerts </dev/null >"$cert" 2>&1; then
+              echo "TLS_HANDSHAKE=true"
+            else
+              echo "TLS_HANDSHAKE=false"
+            fi
+            awk '/BEGIN CERTIFICATE/{flag=1} flag{print} /END CERTIFICATE/{exit}' "$cert" |
+              openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || true
+            for path in /health /ready /v1/sites; do
+              strict=$(curl --disable --silent --show-error --connect-timeout 5 --max-time 12 --max-filesize 8192                 --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}'                 "https://$host$path" 2>"$err") || true
+              echo "STRICT_TLS $path HTTP=$strict"
+              : >"$body"
+              insecure=$(curl --disable --insecure --silent --show-error --connect-timeout 5 --max-time 12 --max-filesize 8192                 --resolve "$host:443:$ip" --output "$body" --write-out '%{http_code}'                 "https://$host$path" 2>"$err") || true
+              echo "INSECURE_DIAGNOSTIC_ONLY $path HTTP=$insecure"
+              if jq -e 'type == "object"' "$body" >/dev/null 2>&1; then
+                jq -c '{ok:(.ok // null),error:(.error // null),service:(.service // null),status:(.status // null),database:(.database // null),schema:(.schema // null),release_sha:(.release_sha // null)}' "$body"
+              else
+                echo "SAFE_JSON_FIELDS=not-json"
+              fi
+              if grep -q "This site is not available at the moment" "$body"; then
+                echo "COOLIFY_DEFAULT_503_PAGE=true"
+              else
+                echo "COOLIFY_DEFAULT_503_PAGE=false"
+              fi
+            done
+            rm -f "$cert" "$body" "$err"
+          done

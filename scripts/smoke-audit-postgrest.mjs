@@ -46,7 +46,7 @@ const collector=createAuditCollector({resolveHost:async()=>[{address:'93.184.216
   if(url.pathname==='/robots.txt')return {status:200,headers:{'content-type':'text/plain'},body:Buffer.from('User-agent: *\nDisallow: /denied\n')};
   if(url.pathname==='/pdf')return {status:200,headers:{'content-type':'application/pdf'},body:Buffer.from('synthetic non-HTML')};
   assert.equal(url.pathname,'/');
-  return {status:200,headers:{'content-type':'text/html; charset=utf-8'},body:Buffer.from('<html><head><title>Fixture</title><meta name="description" content="Synthetic"><link rel="canonical" href="/"><meta name="viewport" content="width=device-width"></head><body><h1>Fixture</h1></body></html>')};
+  return {status:200,headers:{'content-type':'text/html; charset=utf-8'},body:Buffer.from('<html><head><title>Fixture</title><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"synthetic raw label"}</script><meta name="description" content="Synthetic"><link rel="canonical" href="/"><meta name="viewport" content="width=device-width"></head><body><h1>Fixture</h1></body></html>')};
  }});
 let proofs=0;
 const worker=createAuditWorker({store,enabled:true,collector,verifyProof:async(domain,hash)=>{
@@ -65,9 +65,9 @@ assert.deepEqual(stored.report.crawl.skippedPaths,[{path:'/denied',reason:'robot
 assert.equal(stored.report.pages[0].checks.title_missing,'measured');
 assert.equal(stored.report.pages[0].checks.ai_html_heavy,'measured');
 assert.equal(stored.report.pages[0].checks.ai_js_dependency,'unknown');
-assert.deepEqual(stored.report.pages[0].structuredDataTypes,[]);
 assert.equal(stored.report.pages[0].checks.structured_data_missing,'measured');
-assert.ok(stored.report.issues.some(issue=>issue.id==='structured_data_missing'&&issue.pages.includes(0)));
+assert.deepEqual(stored.report.pages[0].structuredDataTypes,['Organization']);
+assert.ok(!JSON.stringify(stored.report).includes('synthetic raw label'));
 assert.equal(stored.report.pages[0].checks.internal_link_error,'measured');
 assert.equal(await store.getAuditSnapshot(B,SITE,id),null);
 assert.equal(await store.getAuditSnapshot(A,OTHER,id),null);
@@ -80,9 +80,9 @@ assert.match(csv.raw,/"independent_bounded_https_fetch","bounded_page_samples","
 assert.match(csv.raw,/"3","1","1","1","0",/);
 assert.match(csv.raw,/"check","https:\/\/example\.com\/","200","title_missing","","measured"/);
 assert.match(csv.raw,/"check","https:\/\/example\.com\/","200","ai_js_dependency","","unknown"/);
-assert.match(csv.raw,/"check","https:\/\/example\.com\/","200","structured_data_missing","","measured"/);
 assert.ok(csv.raw.includes('"skipped","https://example.com/denied","","","","robots_disallowed"'));
 assert.ok(csv.raw.includes('"skipped","https://example.com/pdf","200","","","non_html"'));
+assert.ok(csv.raw.includes('"check","https://example.com/","200","structured_data_missing","","measured"'));
 assert.match(csv.raw,/not_computed/);
 assert.equal((await req(B,SITE,'GET',csvRoute)).code,404);
 assert.equal((await req(A,OTHER,'GET',csvRoute)).code,404);

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dispatch} from '../src/app.mjs';
 import {issueToken} from '../src/auth.mjs';
-import {createStore} from '../src/store.mjs';
+import {createStore,POSTGREST_REQUEST_TIMEOUT_MS} from '../src/store.mjs';
+import {AUDIT_HISTORY_DEADLINE_MS} from '../src/app.mjs';
 import {historyReport} from '../src/audit-history.mjs';
 import {compareAuditReports} from '../src/audit-page-set.mjs';
 
@@ -231,4 +232,34 @@ test('legacy stored snapshot keeps per-check state unknown instead of inferring 
  assert.equal(out.code,200);
  assert.ok(out.raw.includes('"check","https://example.com/legacy","200","title_missing","","unknown"'));
  assert.match(out.raw,/Legacy snapshot has no explicit per-check measurement metadata; state remains unknown/);
+});
+
+test('integrated stored CSV rejects contradictory type evidence and keeps legacy snapshots readable',async()=>{
+ const {req,store}=setup(),route='history/'+FIRST+'/export';
+ const original=report([{...page('schema'),structuredDataTypes:['Organization']}]);
+ const p=original.pages[0];
+ assert.deepEqual(p.structuredDataTypes,['Organization']);assert.equal(p.checks.structured_data_missing,'measured');
+ store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',original);
+ let out=await req('GET',route,null,null,A,['seo:view']);
+ assert.equal(out.code,200);
+ assert.ok(out.raw.includes('"check","https://example.com/schema","200","structured_data_missing","","measured"'));
+ for(const bad of [
+  {...p,structuredDataTypes:null},
+  {...p,structuredDataTypes:['Organization','Organization']},
+  {...p,structuredDataTypes:['https://example.com/private']},
+  {...p,structuredDataTypes:Array.from({length:33},(_,i)=>'Type'+i)},
+  {...p,status:404},
+  {...p,checks:{...p.checks,structured_data_missing:'unknown'}}
+ ]){
+  store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',{...original,pages:[bad]});
+  out=await req('GET',route);assert.equal(out.code,503);assert.equal(out.raw,undefined);
+ }
+ const legacy={...p};delete legacy.structuredDataTypes;
+ store.getAuditSnapshot=async()=>snapshot(FIRST,'2026-12-11T00:00:00Z',{...original,pages:[legacy]});
+ assert.equal((await req('GET',route)).code,200);
+});
+
+test('history deadline exceeds the PostgREST request timeout at the approved budgets',()=>{
+ assert.equal(POSTGREST_REQUEST_TIMEOUT_MS,8000);
+ assert.equal(AUDIT_HISTORY_DEADLINE_MS,26000);
 });

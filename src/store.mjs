@@ -1,5 +1,6 @@
 // PostgREST server-side adapter. No service key is ever exposed to a browser.
 export class DatabaseError extends Error{constructor(status){super('SEO datastore unavailable');this.status=status;}}
+export const POSTGREST_REQUEST_TIMEOUT_MS=8000;
 const TABLES=new Set(['seo_sites','seo_opportunities','seo_prospects','seo_briefs','seo_site_deletion_receipts','seo_api_rate_buckets','seo_audit_policies','seo_audit_jobs','seo_active_audit_snapshots']);
 const RPC_DELETE='rpc/seo_delete_site_with_receipt';
 const RPC_QUOTA='rpc/seo_consume_api_quota';
@@ -8,7 +9,7 @@ const RPC_AUDIT_CLAIM='rpc/seo_claim_audit_job',RPC_AUDIT_FINISH='rpc/seo_finish
 export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnabled=false}){
  if(!baseUrl||!serviceKey||!/^https:\/\//.test(baseUrl))throw new Error('Server-side Supabase configuration required');
  const root=new URL('/rest/v1/',baseUrl);
- async function request(table,{method='GET',filter={},body,order,limit,offset,select='*',upsert=false}={}){
+ async function request(table,{method='GET',filter={},body,order,limit,offset,select='*',upsert=false,signal:parentSignal}={}){
   if(!TABLES.has(table)&&![RPC_DELETE,RPC_QUOTA,RPC_AUDIT_POLICY,RPC_AUDIT_CAPTURE,RPC_AUDIT_CLAIM,RPC_AUDIT_FINISH,RPC_AUDIT_ACTIVE,RPC_AUDIT_COMMIT,RPC_AUDIT_PURGE].includes(table))throw new Error('Unknown table');
   const url=new URL(table,root);
   for(const [key,value] of Object.entries(filter))url.searchParams.set(key,value);
@@ -20,9 +21,10 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnab
   const headers={apikey:serviceKey,Authorization:'Bearer '+serviceKey,Accept:'application/json'};
   if(body!==undefined)headers['Content-Type']='application/json';
   if(method!=='GET')headers.Prefer=(upsert?'resolution=merge-duplicates,':'')+'return=representation';
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+  const timeoutController=new AbortController(),timeout=setTimeout(()=>timeoutController.abort(),POSTGREST_REQUEST_TIMEOUT_MS);
+  const requestSignal=parentSignal?AbortSignal.any([timeoutController.signal,parentSignal]):timeoutController.signal;
   try{
-   const response=await fetchImpl(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,redirect:'error'});
+   const response=await fetchImpl(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:requestSignal,redirect:'error'});
    if(!response.ok)throw new DatabaseError(response.status);
    // Enforce the response limit *while streaming*, before untrusted PostgREST
    // bytes can accumulate in process memory. Content-Length is only a hint.
@@ -95,10 +97,10 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnab
    })();
    return readinessPending;
   },
-  async consumeQuota(tenantId,subject,bucket){
+  async consumeQuota(tenantId,subject,bucket,{signal}={}){
    const rows=await request(RPC_QUOTA,{method:'POST',body:{
     p_tenant_id:tenantId,p_subject:subject,p_bucket:bucket
-   }});
+   },signal});
    const row=rows[0];
    if(!row||typeof row.allowed!=='boolean'||!Number.isInteger(row.retry_after)||
      row.retry_after<0||row.retry_after>60)throw new DatabaseError(503);
@@ -135,15 +137,15 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnab
   async purgeExpiredAuditHistory(tenantId,siteId){
    return request(RPC_AUDIT_PURGE,{method:'POST',body:{p_tenant_id:tenantId,p_site_id:siteId}});
   },
-  async listAuditSnapshots(tenantId,siteId,offset){
+  async listAuditSnapshots(tenantId,siteId,offset,{signal}={}){
    if(!Number.isSafeInteger(offset)||offset<0||offset>100)throw new DatabaseError(400);
    const rows=await request('seo_active_audit_snapshots',{filter:filter(tenantId,siteId),
-    select:'id,captured_at,expires_at',order:'captured_at.desc,id.desc',limit:26,offset});
+    select:'id,captured_at,expires_at',order:'captured_at.desc,id.desc',limit:26,offset,signal});
    return {items:rows.slice(0,25),hasMore:rows.length>25};
   },
-  async getAuditSnapshot(tenantId,siteId,id){
+  async getAuditSnapshot(tenantId,siteId,id,{signal}={}){
    const rows=await request('seo_active_audit_snapshots',{filter:{...filter(tenantId,siteId),id:eq(id)},
-    select:'id,captured_at,expires_at,report',limit:1});
+    select:'id,captured_at,expires_at,report',limit:1,signal});
    return rows[0]??null;
   },
   async exportWorkspacePage(tenantId,collection,offset,pageSize=200){
@@ -168,7 +170,7 @@ export function createStore({baseUrl,serviceKey,fetchImpl=fetch,auditHistoryEnab
     tenant_id:eq(tenantId),id:eq(id),...(expectedToken?{verification_token:eq(expectedToken)}:{})
    },body:updates});
   },
-  async ownedSite(tenantId,id){const rows=await request('seo_sites',{filter:{tenant_id:eq(tenantId),id:eq(id)},limit:1});return rows[0]||null;},
+  async ownedSite(tenantId,id,{signal}={}){const rows=await request('seo_sites',{filter:{tenant_id:eq(tenantId),id:eq(id)},limit:1,signal});return rows[0]||null;},
   async deleteSite(tenantId,id,expectedDomain,actor){
    return request(RPC_DELETE,{method:'POST',body:{
     p_tenant_id:tenantId,p_site_id:id,p_expected_domain:expectedDomain,

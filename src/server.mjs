@@ -1,14 +1,29 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { createStore } from './store.mjs';
+import { createPgStore } from './pg-store.mjs';
 import { dispatch } from './app.mjs';
+import { resolveReleaseSha, readImageRevision } from './release-revision.mjs';
 const key=process.env.SEOTAKATAK_SIGNING_KEY;
-// Only publish the full revision supplied by the deployment platform.
-const revision=process.env.SOURCE_COMMIT;
-const releaseSha=/^[0-9a-f]{40}$/i.test(revision??'') ? revision.toLowerCase() : null;
+// In production the build-time image marker is authoritative. A runtime
+// override can invalidate the evidence, but cannot relabel the image.
+const production=process.env.NODE_ENV==='production';
+const releaseSha=resolveReleaseSha({
+ production,buildRevision:production?readImageRevision():undefined,
+ runtimeRevision:process.env.SOURCE_COMMIT
+});
 let store=null;
-try{store=createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY,auditHistoryEnabled:process.env.SEO_AUDIT_HISTORY_ENABLED==='true'});}catch{}
+// SEO_DATABASE_URL (direct PostgreSQL on Coolify) takes precedence over the
+// legacy PostgREST settings. Neither value is ever logged.
+const databaseUrl=process.env.SEO_DATABASE_URL;
+const auditHistoryEnabled=process.env.SEO_AUDIT_HISTORY_ENABLED==='true';
+try{
+ store=databaseUrl
+  ?createPgStore({connectionString:databaseUrl,auditHistoryReadOnly:auditHistoryEnabled})
+  :createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY,auditHistoryEnabled});
+}catch{}
 if(process.env.NODE_ENV==='production'&&(!store||!key||key.length<32)){console.error('SEOTAKATAK production configuration missing');process.exit(1);}
+console.log(JSON.stringify({event:'datastore_configured',adapter:store?(databaseUrl?'postgresql':'postgrest'):'none'}));
 const port=Number(process.env.PORT||3000);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
 const server=http.createServer(async(req,res)=>{

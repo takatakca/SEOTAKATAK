@@ -116,37 +116,93 @@ function tagAt(html,start){
  return null;
 }
 const JSON_LD_LIMITS=Object.freeze({scripts:16,bytes:65536,nodes:2048,depth:16,types:32});
-function normalizeSchemaType(value){
+const SCHEMA_HOSTS=new Set(['schema.org','www.schema.org']);
+function schemaUrl(value){
  if(typeof value!=='string'||value.length>512)return null;
- let name=value.trim();if(!name)return null;
- if(/^https?:\/\//i.test(name)){
-  let url;try{url=new URL(name);}catch{return null;}
-  if(!['schema.org','www.schema.org'].includes(url.hostname.toLowerCase())||url.username||url.password||url.search||url.hash)return null;
-  const parts=url.pathname.split('/').filter(Boolean);if(parts.length!==1)return null;
-  name=parts[0];
+ let url;try{url=new URL(value);}catch{return null;}
+ if(!['http:','https:'].includes(url.protocol)||!SCHEMA_HOSTS.has(url.hostname.toLowerCase())||
+    url.port||url.username||url.password||url.search||url.hash)return null;
+ return url;
+}
+function normalizeSchemaIri(value){
+ const url=schemaUrl(value);if(!url)return null;
+ const parts=url.pathname.split('/').filter(Boolean);
+ if(parts.length!==1||!/^[A-Za-z][A-Za-z0-9._:-]{0,79}$/.test(parts[0]))return null;
+ return parts[0];
+}
+function isSchemaContext(value){
+ const url=schemaUrl(value);if(!url)return false;
+ return url.pathname===''||url.pathname==='/'||url.pathname==='/docs/jsonldcontext.jsonld';
+}
+function emptySchemaContext(){return {vocab:false,prefixes:new Set(),terms:new Map()};}
+function applySchemaContext(parent,value){
+ if(value===undefined)return parent;
+ const state={vocab:parent.vocab,prefixes:new Set(parent.prefixes),terms:new Map(parent.terms)};
+ const contexts=Array.isArray(value)?value:[value];
+ for(const context of contexts){
+  if(context===null){state.vocab=false;state.prefixes.clear();state.terms.clear();continue;}
+  if(typeof context==='string'){
+   if(isSchemaContext(context)){state.vocab=true;state.prefixes.add('schema');}
+   else{state.vocab=false;state.prefixes.clear();state.terms.clear();}
+   continue;
+  }
+  if(!context||typeof context!=='object'||Array.isArray(context))return null;
+  if(Object.hasOwn(context,'@vocab')){
+   const vocab=schemaUrl(context['@vocab']);
+   state.vocab=!!vocab&&(vocab.pathname===''||vocab.pathname==='/');
+  }
+  for(const [term,definition] of Object.entries(context)){
+   if(term.startsWith('@'))continue;
+   let id=null,prefixDisabled=false;
+   if(typeof definition==='string')id=definition;
+   else if(definition&&typeof definition==='object'&&!Array.isArray(definition)){
+    id=definition['@id'];prefixDisabled=definition['@prefix']===false;
+   }
+   if(typeof id!=='string'){state.prefixes.delete(term);state.terms.delete(term);continue;}
+   const base=schemaUrl(id);
+   if(base&&(base.pathname===''||base.pathname==='/')&&!prefixDisabled){
+    state.prefixes.add(term);state.terms.delete(term);continue;
+   }
+   state.prefixes.delete(term);
+   const type=normalizeSchemaIri(id);
+   if(type)state.terms.set(term,type);else state.terms.delete(term);
+  }
  }
- return /^[A-Za-z][A-Za-z0-9._:-]{0,79}$/.test(name)?name:null;
+ return state;
+}
+function normalizeSchemaType(value,context){
+ if(typeof value!=='string'||value.length>512)return null;
+ const name=value.trim();if(!name)return null;
+ const iri=normalizeSchemaIri(name);if(iri)return iri;
+ if(context.terms.has(name))return context.terms.get(name);
+ const colon=name.indexOf(':');
+ if(colon>0){
+  const prefix=name.slice(0,colon),local=name.slice(colon+1);
+  return context.prefixes.has(prefix)&&/^[A-Za-z][A-Za-z0-9._:-]{0,79}$/.test(local)?local:null;
+ }
+ return context.vocab&&/^[A-Za-z][A-Za-z0-9._:-]{0,79}$/.test(name)?name:null;
 }
 function collectJsonLdTypes(source,types){
  let root;try{root=JSON.parse(source);}catch{return false;}
  if(!root||typeof root!=='object'||(Array.isArray(root)&&root.some(item=>!item||typeof item!=='object')))return false;
- const pending=[{node:root,depth:0}];let visited=0;
+ const pending=[{node:root,depth:0,context:emptySchemaContext()}];let visited=0;
  while(pending.length){
-  const {node,depth}=pending.pop();
+  const {node,depth,context}=pending.pop();
   if(!node||typeof node!=='object')continue;
   if(depth>JSON_LD_LIMITS.depth||++visited>JSON_LD_LIMITS.nodes)return false;
   if(Array.isArray(node)){
    if(node.length>JSON_LD_LIMITS.nodes)return false;
-   for(const child of node)if(child&&typeof child==='object')pending.push({node:child,depth:depth+1});
+   for(const child of node)if(child&&typeof child==='object')pending.push({node:child,depth:depth+1,context});
    continue;
   }
+  const current=applySchemaContext(context,node['@context']);if(!current)return false;
   if(Object.hasOwn(node,'@type')){
    const values=Array.isArray(node['@type'])?node['@type']:[node['@type']];
    if(!values.length||values.length>JSON_LD_LIMITS.types)return false;
-   for(const value of values){const type=normalizeSchemaType(value);if(!type)return false;types.add(type);if(types.size>JSON_LD_LIMITS.types)return false;}
+   for(const value of values){const type=normalizeSchemaType(value,current);if(!type)return false;types.add(type);if(types.size>JSON_LD_LIMITS.types)return false;}
   }
   for(const [key,child] of Object.entries(node)){
-   if(key!=='@context'&&key!=='@type'&&child&&typeof child==='object')pending.push({node:child,depth:depth+1});
+   if(key!=='@context'&&key!=='@type'&&child&&typeof child==='object')pending.push({node:child,depth:depth+1,context:current});
   }
  }
  return true;
