@@ -1,0 +1,35 @@
+name: SEOTAKATAK public DNS and SNI probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/coolify-deployment-detail-probe.yml'
+      - 'scripts/probe-public-dns.sh'
+      - 'scripts/test-probe-public-dns.sh'
+  workflow_dispatch:
+    inputs:
+      confirm_public_probe:
+        description: Run fresh public DNS and strict HTTPS diagnostics
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/test-probe-public-dns.sh
+  inspect:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_public_probe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/probe-public-dns.sh

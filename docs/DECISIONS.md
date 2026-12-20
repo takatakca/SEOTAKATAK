@@ -1,3 +1,7 @@
+## 2026-12-20 — Déclenchement des diagnostics publics
+
+La PR #13 vérifie ses commandes sur des réponses simulées. Les sondes publiques sont lancées manuellement sur `main` et les GET HTTPS exigent un certificat vérifié. La compilation du candidat et la décision de livrer Coolify restent distinctes.
+
 ## 2026-12-11 12:44 EST — Continuation release and safety decisions
 
 - Keep release gate NOT LIVE. The latest public probe #11 proves authoritative NXDOMAIN for seo.takatak.ca, a parent/child NS mismatch, default Traefik certificates on both candidate IPs, and readiness 503 on the app candidate.

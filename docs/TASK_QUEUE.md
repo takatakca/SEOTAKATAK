@@ -1,3 +1,7 @@
+## 2026-12-20 — Reprise du diagnostic DNS/TLS
+
+Vérifier les contrôles GitHub du candidat #13. Garder la branche en brouillon tant que le `push` sur `main` déclencherait une livraison sans fenêtre autorisée. Après une évolution DNS ou cible documentée, reprendre un diagnostic public autorisé et vérifier TLS, disponibilité et SHA.
+
 ## 2026-12-11 12:46 EST — Drive sync restored
 
 Drive handoff read, appended and read back successfully; GitHub handoff commit 521154ce3356e9b9fbdd59332091747b590e405b records synchronization. Latest production #142 remains failed at public gate despite Coolify finished record; public probe #11 shows NXDOMAIN, parent/child NS mismatch, default TLS cert and readiness 503. Owner next: confirm vps1 IP, align DNS, trusted TLS, PostgreSQL readiness, V1 tenant/OAuth proof. No production mutation, email, reset, purchase, logout or merge. NOT LIVE.

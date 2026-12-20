@@ -1,3 +1,7 @@
+## 2026-12-20 — PR #13, diagnostic DNS et TLS
+
+Le candidat est réaligné sur `b9b8ca667fdf5c74f518b3771efbff32c4913431`. La recette de PR simule les commandes DNS et TLS sans réseau. Une observation publique exige un lancement manuel sur `main`, sans identifiant ni environnement de production. Le test d’une cible TLS avec un certificat invalide rend le statut `HTTP=unavailable`. La [preuve publique antérieure](https://github.com/takatakca/SEOTAKATAK/actions/runs/49535825687/job/152511731725) reste datée et le [checkpoint historique](checkpoints/2026-12-14-1244-public-dns-tls-and-route-coverage.md) reste accessible. Une fusion vers `main` lancerait la CI de livraison et rendrait le déploiement Coolify éligible si elle réussit. La PR reste en brouillon jusqu’à une fenêtre de mise en production autorisée.
+
 ## 2026-12-13 02:15 EST — Checkpoint: no owner decision · Claude (Opus 5.5)
 
 - Since the 01:30 EST pass: **no change**. main `b152218`; no new commit, workflow run or PR/issue comment. PR #13 and #14 still open/draft (PR #14 head `90a5f84c`, behind main; rebase needed before any merge).

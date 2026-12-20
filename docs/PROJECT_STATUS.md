@@ -1,3 +1,7 @@
+## 2026-12-20 — Diagnostic DNS et preuve de livraison
+
+Le diagnostic #13 a été réaligné sur `b9b8ca6`. Les fixtures hors réseau réussissent. La [dernière tentative de livraison pour ce SHA](https://github.com/takatakca/SEOTAKATAK/actions/runs/50299749099) a échoué. La publication publique reste à vérifier. Voir le [point de reprise](AGENT_HANDOFF.md#2026-12-20--pr-13-diagnostic-dns-et-tls).
+
 ## 2026-12-11 12:46 EST — Drive sync restored
 
 Drive handoff read, appended and read back successfully; GitHub handoff commit 521154ce3356e9b9fbdd59332091747b590e405b records synchronization. Latest production #142 remains failed at public gate despite Coolify finished record; public probe #11 shows NXDOMAIN, parent/child NS mismatch, default TLS cert and readiness 503. Owner next: confirm vps1 IP, align DNS, trusted TLS, PostgreSQL readiness, V1 tenant/OAuth proof. No production mutation, email, reset, purchase, logout or merge. NOT LIVE.

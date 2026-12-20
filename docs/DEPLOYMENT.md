@@ -1,3 +1,7 @@
+## 2026-12-20 — Étapes du diagnostic public
+
+Le workflow de la PR #13 vérifie les fixtures DNS/TLS à chaque modification de ses scripts. Son job public exige un `workflow_dispatch` confirmé sur `main`. Le workflow `Deploy SEOTAKATAK production` reste éligible quand `SEOTAKATAK CI` réussit après un `push` sur `main`. La fusion reste soumise à une fenêtre de livraison autorisée. Voir le [point de reprise](AGENT_HANDOFF.md#2026-12-20--pr-13-diagnostic-dns-et-tls).
+
 ## 2026-12-11 12:44 EST — Deployment and origin recheck
 
 - Main at recheck start: d8cf09cdc9d8b0d4ce29759e8d0536ce30619850; PR #12 merged; PR #13 remains open/draft/unmerged.
