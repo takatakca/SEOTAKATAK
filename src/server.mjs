@@ -3,15 +3,24 @@ import { randomUUID } from 'node:crypto';
 import { createStore } from './store.mjs';
 import { createPgStore } from './pg-store.mjs';
 import { dispatch } from './app.mjs';
+import { resolveReleaseSha, readImageRevision } from './release-revision.mjs';
 const key=process.env.SEOTAKATAK_SIGNING_KEY;
+// In production the build-time image marker is authoritative. A runtime
+// override can invalidate the evidence, but cannot relabel the image.
+const production=process.env.NODE_ENV==='production';
+const releaseSha=resolveReleaseSha({
+ production,buildRevision:production?readImageRevision():undefined,
+ runtimeRevision:process.env.SOURCE_COMMIT
+});
 let store=null;
 // SEO_DATABASE_URL (direct PostgreSQL on Coolify) takes precedence over the
 // legacy PostgREST settings. Neither value is ever logged.
 const databaseUrl=process.env.SEO_DATABASE_URL;
+const auditHistoryEnabled=process.env.SEO_AUDIT_HISTORY_ENABLED==='true';
 try{
  store=databaseUrl
-  ?createPgStore({connectionString:databaseUrl})
-  :createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY});
+  ?createPgStore({connectionString:databaseUrl,auditHistoryReadOnly:auditHistoryEnabled})
+  :createStore({baseUrl:process.env.SEO_SUPABASE_URL,serviceKey:process.env.SEO_SUPABASE_SERVICE_ROLE_KEY,auditHistoryEnabled});
 }catch{}
 if(process.env.NODE_ENV==='production'&&(!store||!key||key.length<32)){console.error('SEOTAKATAK production configuration missing');process.exit(1);}
 console.log(JSON.stringify({event:'datastore_configured',adapter:store?(databaseUrl?'postgresql':'postgrest'):'none'}));
@@ -67,7 +76,9 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Disposition','attachment; filename="'+response.fileName+'"');
   res.writeHead(response.code).end(response.raw);
  }else{
-  res.writeHead(response.code).end(JSON.stringify(response.result));
+  const result=routeGroup==='health'||routeGroup==='ready'
+   ? {...response.result,release_sha:releaseSha} : response.result;
+  res.writeHead(response.code).end(JSON.stringify(result));
  }
 });
 server.requestTimeout=12000;server.headersTimeout=10000;

@@ -69,6 +69,19 @@ test('every read and write binds the signed tenant as a parameter, never as SQL 
  assert.match(calls[5].text,/on conflict \(tenant_id,site_id,keyword,source\) do update set/);
 });
 
+test('history snapshot reads bind both scope keys and never fetch the report for a list',async()=>{
+ const {calls,pool}=fakePool(()=>({rows:[{id:site}]}));
+ const store=createPgStore({pool,auditHistoryReadOnly:true});
+ assert.equal(store.auditHistoryReadOnly,true);
+ assert.deepEqual(await store.listAuditSnapshots(tenant,site,25),{items:[{id:site}],hasMore:false});
+ assert.deepEqual(await store.getAuditSnapshot(tenant,site,site),{id:site});
+ assert.deepEqual(calls.map(({values})=>values),[[tenant,site,25],[tenant,site,site]]);
+ assert.match(calls[0].text,/^select id,captured_at,expires_at from public\.seo_active_audit_snapshots\s+where tenant_id=\$1 and site_id=\$2 .*limit 26 offset \$3$/);
+ assert.match(calls[1].text,/^select id,captured_at,expires_at,report from public\.seo_active_audit_snapshots\s+where tenant_id=\$1 and site_id=\$2 and id=\$3 limit 1$/);
+ await assert.rejects(store.listAuditSnapshots(tenant,site,101),e=>e.status===400);
+ assert.equal(calls.length,2);
+});
+
 test('unknown or missing columns are refused before any SQL is sent',async()=>{
  const {calls,pool}=fakePool();
  const store=createPgStore({pool});
@@ -164,7 +177,7 @@ function run(env){
 
 test('server selects PostgreSQL from SEO_DATABASE_URL, never logs it, and fails closed when invalid',async()=>{
  const secretUrl='postgres://seotakatak_app:never-log-this-secret@127.0.0.1:1/seotakatak';
- const {child,root,logs}=await run({NODE_ENV:'production',SEO_DATABASE_URL:secretUrl});
+ const {child,root,logs}=await run({NODE_ENV:'production',SEO_DATABASE_URL:secretUrl,SOURCE_COMMIT:'HEAD'});
  try{
   let ready=null;
   for(let attempt=0;attempt<80&&!ready;attempt++){
@@ -172,7 +185,7 @@ test('server selects PostgreSQL from SEO_DATABASE_URL, never logs it, and fails 
   }
   assert.ok(ready,'server did not start: '+logs());
   assert.equal(ready.status,503);
-  assert.deepEqual(await ready.json(),{ok:false,error:'database_unavailable'});
+  assert.deepEqual(await ready.json(),{ok:false,error:'database_unavailable',release_sha:null});
   assert.match(logs(),/"adapter":"postgresql"/);
   assert.equal(logs().includes('never-log-this-secret'),false);
   const diagnostic=/"event":"datastore_readiness","state":"database_error","code":"ECONNREFUSED"/;

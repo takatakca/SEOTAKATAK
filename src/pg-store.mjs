@@ -20,6 +20,8 @@ const OPPORTUNITY_COLUMNS='id,site_id,keyword,source,clicks,impressions,position
 const PROSPECT_COLUMNS='id,site_id,publication,url,relevance,status,created_at,updated_at';
 const BRIEF_COLUMNS='id,site_id,keyword,angle,status,created_at,reviewed_at,review_note';
 const RECEIPT_COLUMNS='id,site_id,deleted_at,opportunities_removed,prospects_removed,briefs_removed';
+const SNAPSHOT_COLUMNS='id,captured_at,expires_at';
+const ACTIVE_SNAPSHOTS='public.seo_active_audit_snapshots';
 // Writable columns per operation. Unknown keys are refused, never interpolated.
 const WRITABLE={
  site:['domain','niche','market','locale'],
@@ -88,7 +90,7 @@ export function validateDatabaseUrl(connectionString){
  }catch{return false;}
 }
 
-export function createPgStore({connectionString,pool,log=line=>console.log(line)}={}){
+export function createPgStore({connectionString,pool,auditHistoryReadOnly=false,log=line=>console.log(line)}={}){
  if(!pool){
   if(!validateDatabaseUrl(connectionString))throw new Error('Server-side PostgreSQL configuration required');
   pool=new pg.Pool({
@@ -117,6 +119,7 @@ export function createPgStore({connectionString,pool,log=line=>console.log(line)
  let readinessUntil=0,readinessResult=null,readinessPending=null;
  return {
   adapter:'postgresql',
+  auditHistoryReadOnly:auditHistoryReadOnly===true,
   async schemaReady(){
    if(readinessResult!==null&&Date.now()<readinessUntil){
     if(!readinessResult)throw new DatabaseError(503);
@@ -130,6 +133,8 @@ export function createPgStore({connectionString,pool,log=line=>console.log(line)
      try{
       await Promise.all(READY_TABLES.map(([table,columns])=>
        rawQuery(`select ${columns} from public.${table} limit 0`)));
+      if(auditHistoryReadOnly===true)
+       await rawQuery(`select tenant_id,site_id,${SNAPSHOT_COLUMNS},report from ${ACTIVE_SNAPSHOTS} limit 0`);
       [checks]=await rawQuery(READY_PRIVILEGES);
      }catch(error){
       noteReadiness('database_error',diagnosticCode(error));
@@ -160,6 +165,17 @@ export function createPgStore({connectionString,pool,log=line=>console.log(line)
    if(!row||typeof row.allowed!=='boolean'||!Number.isInteger(row.retry_after)||
      row.retry_after<0||row.retry_after>60)throw new DatabaseError(503);
    return {allowed:row.allowed,retryAfter:row.retry_after};
+  },
+  async listAuditSnapshots(tenantId,siteId,offset){
+   if(!Number.isSafeInteger(offset)||offset<0||offset>100)throw new DatabaseError(400);
+   const rows=await query(`select ${SNAPSHOT_COLUMNS} from ${ACTIVE_SNAPSHOTS}
+    where tenant_id=$1 and site_id=$2 order by captured_at desc,id desc limit 26 offset $3`,[tenantId,siteId,offset]);
+   return {items:rows.slice(0,25),hasMore:rows.length>25};
+  },
+  async getAuditSnapshot(tenantId,siteId,id){
+   const rows=await query(`select ${SNAPSHOT_COLUMNS},report from ${ACTIVE_SNAPSHOTS}
+    where tenant_id=$1 and site_id=$2 and id=$3 limit 1`,[tenantId,siteId,id]);
+   return rows[0]??null;
   },
   async exportWorkspacePage(tenantId,collection,offset,pageSize=200){
    const allowed={

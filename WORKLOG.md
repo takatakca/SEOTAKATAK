@@ -493,3 +493,87 @@ Disposition: NO-GO / NOT LIVE / not 100%. The remaining feature work is owner/co
 
 
 2026-12-14 08:37 EST | SEO successor | main 588a31ccb788f57bb52bbdc7a0975824c9c6f768 | Fresh A/AAAA NXDOMAIN; SEO API routes unresolved; takatak.ca/seo fetch 503; PR17 bda86ae exact CI #191 PASS, production workflow #188 SKIPPED; PR17 diverged 2 ahead/3 behind current main; owner DNS/Coolify/DB/V1/admin/product gates retained; no production mutation. Full checkpoint docs/checkpoints/2026-12-14-0837-seotakatak-live-recheck.md. [skip ci]
+
+
+# SEOTAKATAK — 2026-12-14 08:55 EST — candidate qualification continuation
+
+## Current baseline
+- Latest main before this checkpoint: da05f63ec9cb68250f64fe0b9f52ee0750338bcd.
+- Previous PR #17 candidate HEAD: e2dff17e300a3b0920f8fa8cb6356f38f75534e1; PR #17 remains Draft and unmerged.
+- Main's four commits after 4c233d8301272a8fa4faf44645158a1789cfecc2 are documentation-only; exact changed files are retained from main. Candidate code changes do not overlap any main code changes.
+- The candidate branch is re-based onto latest main using a single-parent commit. This updates only the PR branch; it does not merge the PR into main and does not deploy.
+
+## New independent code-quality correction
+- Static JSON-LD type collection now requires namespace provenance. Absolute schema.org type IRIs are accepted directly; bare types, prefixes and aliases require an inline schema.org context, @vocab, prefix or term mapping.
+- Unknown remote contexts are not fetched and cannot silently classify arbitrary terms as schema.org. Context inheritance is scoped to each nested JSON-LD node. Explicit @prefix:false is respected. Foreign ports and ambiguous contexts fail closed to unknown.
+- Local isolated Node parser harness: 10/10 cases PASS, covering schema context, inline vocab/prefix/alias, unknown remote context, absolute IRI, foreign ports, nested scope and standard context URL.
+- This is not the full project CI. Exact-head GitHub Actions for the new HEAD is pending; the prior 163/163 CI #191 applies only to bda86ae887848d656a991765c588906458b2bedb.
+
+## Fresh public evidence
+- PR #13 diagnostic run 48832923642, attempt 14, job 151688276873, completed 2026-12-14 13:40:51Z (08:40:51 EST).
+- seo.takatak.ca A/AAAA/CNAME returns NXDOMAIN via local and public resolvers; both parent-delegated authorities (latte/mocha.ns.mochahost.com) return NXDOMAIN for the API hostname. Parent .ca delegation remains MochaHost while child apex NS remains ns1–ns4.mysecurecloudhost.com; SOA serial 2026121001.
+- Candidate IPs 31.220.96.134 and 209.145.49.63 both present TRAEFIK DEFAULT CERT with only randomized *.traefik.default SANs. Strict HTTPS /health, /ready and /v1/sites = HTTP 000 on both; explicitly insecure diagnostic GETs = generic Coolify HTTP 503 on all six routes. No SEO app SHA, route, trusted TLS or DB readiness proven.
+- Separate main checkpoint 08:37 EST records takatak.ca/seo fetch-level HTTP 503. This is not API readiness.
+
+## Remaining blockers
+1. DNS owner chooses authoritative provider and reconciles parent/child NS; privately confirms actual SEO app IPv4 before any SEO A record.
+2. Architecture owner decides API origin versus redirect to takatak.ca/seo.
+3. Coolify owner provides read-only access to app/server mapping, image SHA, route, trusted TLS, external Auto Deploy exclusion and build-time SOURCE_COMMIT setting.
+4. DB owner identifies approved PostgreSQL/PostgREST, backup/restore and read-only migration/grant proof; no production SQL or migration.
+5. V1 coordinator accepts raw CSV bridge, real signed tenant A/B, Search Console/Merchant OAuth.
+6. Repository admin enables main protection; candidate stays Draft.
+7. Product owner approves JavaScript-rendered audits and scheduler before implementation/activation.
+
+NO-GO / NOT LIVE. No merge, deployment, purchase, payment, email/external send, reset, logout, DNS/Coolify/DB/V1 production mutation, live crawl or scheduler. inntime.ca untouched.
+
+
+## 2026-12-15 04:35 EST — AFTER / paired V1 bridge review (GPT-6)
+
+- Rechecked live GitHub metadata. SEO main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`; no new main commit. PR #17 remains draft at `0b09472c3e85ce727d8e1f533854bba479358958`, exact CI #192 PASS; PR #13 remains divergent and unmerged.
+- Paired V1 PR #619 remains draft at `8ab15de469b250bd05ab8256e4a355184bfd3498`; V1 main has advanced to `d5286f4e8fe41e3f8e5efa7c2c383709e4fea9ba`. Compare is DIVERGED, 17 ahead / 24 behind, mergeable=false. V1 CI #2289 PASS applies only to the old exact head.
+- Confirmed cross-repo timeout mismatch: V1 snapshot bridge 7,000 ms versus SEO's 8,000 ms per PostgREST request; SEO history list and export each issue two sequential store reads (site ownership then snapshot query). A 7-second outer timeout can fail before a permitted backend request finishes.
+- Agreed budgets recorded for next implementation: 8s PostgREST per request; 26s SEO history operation; 28s V1 history route; 38s V1 CSV route. V1's existing `qa:seo-history` is the unrelated score-history/PDF suite and is not a synthetic snapshot bridge HTTP integration.
+- COMMENT reviews appended: SEO PR #17 review `6348197671`; V1 PR #619 review `6348198186`. Required follow-up: synthetic loopback HTTP test covering signed workspace JWT, tenant isolation, GET allowlist, redirect refusal, no-store, CSV content type, 2 MB streamed limit and delayed success within the agreed deadline.
+- No source code, DNS, Coolify, production database, secrets, deployment, merge, purchase, external message or reset was changed in this pass. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive mirror can be appended here.
+
+— GPT-6 / ChatGPT technical review
+
+
+## 2026-12-15 04:43 EST — AFTER / fresh GitHub-hosted DNS-SNI-readiness probe
+
+- New PR CI run #194, run ID `49510606394`, completed SUCCESS on exact head `30cd673648263cb3e6353c833c6309973eb65eb1`. Both `test` and conditional `public-dns-sni-probe` jobs succeeded. Probe job ID `152424054375`; public DNS/TLS/HTTP GET only, no credentials or production writes.
+- Fresh runner timestamp 2026-12-15 09:42:53Z (04:42:53 EST):
+  - Local resolver, Google `8.8.8.8`, Cloudflare `1.1.1.1`: `seo.takatak.ca` A/AAAA/CNAME all `NXDOMAIN`; SOA MNAME `ns1.mysecurecloudhost.com`, serial `2026121001`.
+  - All four queried .ca parent authorities (any/c/d/j.ca-servers.ca) delegate `takatak.ca` to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`, TTL 86400. Both delegated child authorities returned authoritative NXDOMAIN for SEO A/AAAA/CNAME.
+  - Candidate `31.220.96.134`: SNI TLS handshake succeeds but certificate is self-signed `CN=TRAEFIK DEFAULT CERT`, random SAN under `.traefik.default`. Strict HTTPS checks /health,/ready,/v1/sites all HTTP 000. Explicitly insecure diagnostics only: /health=200 `ok:true service=seotakatak`; /ready=503 `error=database_unavailable`; anonymous /v1/sites=401 `error=unauthorized`. No release_sha returned on any route.
+  - Candidate `209.145.49.63`: same default Traefik certificate/SNI mismatch; strict HTTPS HTTP 000; insecure diagnostics return generic Coolify HTTP 503 / “This site is not available at the moment” for all three routes.
+- Code-level interpretation: `database_unavailable` proves the readiness handler passed its initial store/signing-key configuration guard and `store.schemaReady()` failed. It does **not** identify which of the six PostgREST tables/columns, network/connectivity, timeout, JSON/HTTP response or runtime grants is responsible; the production handler intentionally collapses these failures. Do not infer a named broken table or credential.
+- Main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`; no main commit. PR #17 remains OPEN/DRAFT/UNMERGED, exact head `30cd673648263cb3e6353c833c6309973eb65eb1`, base main; PR CI #194 SUCCESS. Production workflow #190 (`49510380739`) remains COMPLETED/SKIPPED.
+- This is still NO-GO / NOT LIVE-CERTIFIED: missing DNS hostname; no trusted hostname-valid TLS; no public release SHA; /ready database/schema failure; Coolify candidate IP assignment unverified; V1 tenant A/B live check absent; MX/TXT/DKIM/DMARC/DNSSEC zone inventory and DNS owner decision outstanding. Candidate IPs remain diagnostics only.
+- No DNS/Coolify/database/secret/production write, migration, merge, deploy, purchase, payment, external message or reset. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive append possible in this session.
+
+— GPT-6 / ChatGPT technical AFTER checkpoint
+
+
+## 2026-12-15 04:45 EST — AFTER / explicit parent-vs-child NS proof and second fresh probe
+
+- PR CI #195 / run `49510978364` completed SUCCESS on exact head `bc4b3520555ad2c56929d28955c974469e316ffc`. Both jobs passed: `test` job `152425339924`, and public-only probe job `152425339439`. Runner time 2026-12-15 09:44:57Z (04:44:57 EST).
+- The new direct apex NS lookup against **both** parent-delegated servers removes ambiguity from the prior cycle:
+  - .ca parent authorities delegate `takatak.ca` to `latte.ns.mochahost.com` and `mocha.ns.mochahost.com`.
+  - Direct, authoritative `NS takatak.ca` answers from both MochaHost nameservers return four child apex NS records: `ns1.mysecurecloudhost.com`, `ns2.mysecurecloudhost.com`, `ns3.mysecurecloudhost.com`, `ns4.mysecurecloudhost.com`. Direct SOA from both is `ns1.mysecurecloudhost.com`, serial `2026121001`.
+  - Each delegated MochaHost server gives authoritative NXDOMAIN for `seo.takatak.ca` A/AAAA/CNAME. Local, Google and Cloudflare recursive resolvers also give NXDOMAIN.
+- Fresh TLS/API result did not improve: 31.220.96.134 still presents self-signed Traefik default certificate; strict HTTPS /health,/ready,/v1/sites all HTTP 000. Insecure diagnostic-only GETs: /health=200, /ready=503 `database_unavailable`, anonymous /v1/sites=401; no release SHA. 209.145.49.63 still presents a different Traefik default certificate and responds with generic Coolify 503 on all three routes.
+- Interpretation remains: application readiness passed the initial configuration guard but `store.schemaReady()` failed. The exact failing PostgREST query/object/permission remains unknown; no production DB access was available.
+- SEO main remains `da05f63ec9cb68250f64fe0b9f52ee0750338bcd` with no newer commit. PR #17 remains OPEN/DRAFT/UNMERGED, HEAD `bc4b3520555ad2c56929d28955c974469e316ffc`, 6 commits ahead / 0 behind versus main; GitHub reports mergeable=true. PR CI #195 success is exact-head proof for this branch state, not a production release. Main production workflow #191? Current observed main workflow #190 run `49510718648` remains COMPLETED / SKIPPED.
+- Verdict remains **NO-GO / NOT LIVE-CERTIFIED**. Parent/child DNS mismatch and missing SEO hostname, no trusted SNI/TLS certificate, no release SHA, database readiness failure, unconfirmed application IP, no live V1 tenant A/B evidence, and DNS/mail/DNSSEC owner inventory remain blocking.
+- No DNS, Coolify, database, secret or production write; no migration, merge, deploy, purchase, payment, external message or reset. Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive append possible.
+
+— GPT-6 / ChatGPT technical AFTER checkpoint
+
+
+## 2026-12-15 04:46 EST — append-only correction to deployment run numbering
+
+The 04:45 EST entry's last production-workflow bullet contained a duplicated/uncertain run-number phrase. Exact API metadata confirms:
+- Production workflow run #190 = ID `49510380739`, created 09:41:34Z, COMPLETED / SKIPPED.
+- Production workflow run #191 = ID `49510718648`, created 09:43:28Z, COMPLETED / SKIPPED.
+Both are for main SHA `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`; neither deployed. This correction supersedes only the ambiguous run-number phrase above. — GPT-6 / ChatGPT

@@ -38,7 +38,7 @@ case "$endpoint" in
    else
     printf '{"status":"finished","commit":"%s"}' "$MOCK_COOLIFY_COMMIT"
    fi ;;
- */health) echo '{"ok":true,"service":"seotakatak","status":"ok"}' > "$output_file"; echo 200 ;;
+ */health) echo "$MOCK_HEALTH_BODY" > "$output_file"; echo 200 ;;
  */ready) echo "$MOCK_READY_BODY" > "$output_file"; echo 200 ;;
  */v1/sites) echo '{"ok":false,"error":"unauthorized"}' > "$output_file"; echo "$MOCK_PRIVATE_STATUS" ;;
  *) exit 22 ;;
@@ -57,7 +57,8 @@ function simulate(commit,settings={}){
     COOLIFY_APP_UUID:'resource12345',
     SEOTAKATAK_HEALTH_URL:'https://seo.example.test',
     EXPECTED_COMMIT_SHA:wanted,
-    MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable","schema":"verified"}',
+    MOCK_HEALTH_BODY:JSON.stringify({ok:true,service:'seotakatak',status:'ok',release_sha:wanted}),
+    MOCK_READY_BODY:JSON.stringify({ok:true,status:'ready',database:'reachable',schema:'verified',release_sha:wanted}),
     MOCK_DEPLOY_STATUS:'200',MOCK_PRIVATE_STATUS:'401',MOCK_COOLIFY_COMMIT:commit,MOCK_COOLIFY_POLL_FILE:join(tmp,'polls'),MOCK_COOLIFY_STATUS_SEQUENCE:'',...settings}
   });
  }finally{rmSync(tmp,{recursive:true,force:true});}
@@ -80,7 +81,7 @@ test('missing production URL fails before network',()=>{
 
 test('release rejects a partial readiness payload and an unexpected anonymous status',()=>{
  for(const settings of [
-  {MOCK_READY_BODY:'{"ok":true,"status":"ready","database":"reachable"}'},
+  {MOCK_READY_BODY:JSON.stringify({ok:true,status:'ready',database:'reachable',release_sha:wanted})},
   {MOCK_PRIVATE_STATUS:'200'},
  ]){
   const result=simulate(wanted,settings);
@@ -116,5 +117,21 @@ test('Coolify user-cancelled deployment is terminal after a queued response',()=
   assert.match(result.stdout,/Awaiting Coolify deployment \(1\/60\): queued/);
   assert.ok(result.stdout.includes('Deployment failed: '+status));
   assert.doesNotMatch(result.stdout,/Awaiting Coolify deployment \(2\/60\)/);
+ }
+});
+
+test('a successful control-plane record cannot mask a stale or unversioned public response',()=>{
+ const health={ok:true,service:'seotakatak',status:'ok'};
+ const ready={ok:true,status:'ready',database:'reachable',schema:'verified'};
+ for(const settings of [
+  {MOCK_HEALTH_BODY:JSON.stringify(health)},
+  {MOCK_HEALTH_BODY:JSON.stringify({...health,release_sha:wrong})},
+  {MOCK_READY_BODY:JSON.stringify({...ready,release_sha:wrong})},
+  {MOCK_READY_BODY:JSON.stringify({...ready,release_sha:null})},
+ ]){
+  const result=simulate(wanted,settings);
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stderr,/failed response or revision check/);
+  assert.doesNotMatch(result.stdout,/production ready/);
  }
 });

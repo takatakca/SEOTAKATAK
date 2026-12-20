@@ -39,3 +39,13 @@ SEO_TEST_DATABASE_URL="postgres://seotakatak_app:${app_password}@127.0.0.1:${por
 SEO_TEST_ADMIN_DATABASE_URL="$admin_url" \
   node --test tests/pg-store.integration.mjs
 echo "Direct PostgreSQL adapter PASS"
+
+# The optional history schema is intentionally excluded from the ordinary
+# provisioner. Apply it only in this disposable database for the read-only API.
+docker exec -i "$name" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U postgres -d seo_provision_ci \
+  < sql/0006_audit_history.sql >/dev/null
+docker exec "$name" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U postgres -d seo_provision_ci \
+  -c 'GRANT SELECT ON public.seo_audit_snapshots, public.seo_active_audit_snapshots TO seotakatak_app' >/dev/null
+SEO_TEST_DATABASE_URL="postgres://seotakatak_app:${app_password}@127.0.0.1:${port}/seo_provision_ci" \
+SEO_TEST_ADMIN_DATABASE_URL="$admin_url" \
+  node --test tests/pg-audit-history.integration.mjs
