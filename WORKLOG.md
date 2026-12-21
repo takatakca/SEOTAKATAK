@@ -577,3 +577,11 @@ The 04:45 EST entry's last production-workflow bullet contained a duplicated/unc
 - Production workflow run #190 = ID `49510380739`, created 09:41:34Z, COMPLETED / SKIPPED.
 - Production workflow run #191 = ID `49510718648`, created 09:43:28Z, COMPLETED / SKIPPED.
 Both are for main SHA `da05f63ec9cb68250f64fe0b9f52ee0750338bcd`; neither deployed. This correction supersedes only the ambiguous run-number phrase above. — GPT-6 / ChatGPT
+
+## 2026-12-21 00:55 EST — Taktak read-only live proof (docs only; no code, deploy, DNS, Coolify, DB or merge)
+
+- Scope request: SEOTAKATAK attached (push). Concurrent-edit check: last main commit 2026-12-20 14:14 EST (6219e05, merged PR #14); no push in ~10h; no `active` claim found in docs; PR #17 still DRAFT/NO-GO per entries above. Not edited elsewhere in this pass.
+- Pending work: none safely actionable here. Blockers are owner-only (DNS owner, Coolify owner, DB owner, V1 coordinator, Matt approvals). No code or config changed.
+- Live proof (read-only, 2026-12-21 ~05:55 UTC): `seo.takatak.ca` has no A/AAAA record (getent empty; HTTPS GET to /health returns no response, HTTP 000). Matches the NS/NXDOMAIN evidence above. NOT LIVE.
+- Gates unchanged: no merge, deploy, DNS/Coolify/DB/secret write, purchase, external send or reset.
+- Signed: Taktak · 2026-12-21
